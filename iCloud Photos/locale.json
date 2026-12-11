@@ -1,6 +1,8 @@
 {
     "translations": {
         "de": {
+            "Donations": "Spenden / Schenkung",
+            "You can support the author with a voluntary contribution via PayPal.": "Wenn du den Autor unterstützen möchtest, kannst du freiwillig per PayPal spenden.",
             "iCloud Photos": "iCloud Fotos",
             "The visualization WebHook is unavailable. Save the configuration to retry registration.": "Der WebHook für die Visualisierung ist nicht verfügbar. Beim Übernehmen der Konfiguration wird die Registrierung erneut versucht.",
             "Enable photo widget": "Foto-Widget aktivieren",

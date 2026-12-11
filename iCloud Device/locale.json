@@ -1,6 +1,8 @@
 {
     "translations": {
         "de": {
+            "Donations": "Spenden / Schenkung",
+            "You can support the author with a voluntary contribution via PayPal.": "Wenn du den Autor unterstützen möchtest, kannst du freiwillig per PayPal spenden.",
             "Device ID": "Geräte-ID",
             "WoIst address source (optional)": "WoIst-Adressquelle (optional)",
             "Without a selection, exactly one WoIst map with address resolution enabled on the same account is used. Multiple maps require an explicit selection.": "Ohne Auswahl wird genau eine WoIst-Karte mit aktivierter Adressauflösung am selben Konto verwendet. Bei mehreren Karten ist eine ausdrückliche Auswahl erforderlich.",

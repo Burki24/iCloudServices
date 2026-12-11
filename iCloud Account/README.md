@@ -376,3 +376,7 @@ Zugriffsstatus; `success=false` ist kein Beweis für eine leere Fotobibliothek.
 ## Lizenz
 
 PolyForm Noncommercial License 1.0.0; siehe [LICENSE](../LICENSE).
+
+## Spenden
+
+In der Instanzkonfiguration öffnet das PayPal-Logo unter **Spenden / Schenkung** die PayPal.Me-Seite des Autors.

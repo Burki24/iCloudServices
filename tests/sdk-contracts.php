@@ -165,6 +165,13 @@ foreach ($knownModules as $moduleID => $folder) {
         IPS_ApplyChanges($instanceID);
     }
     $form = json_decode(IPS_GetConfigurationForm($instanceID), true, 512, JSON_THROW_ON_ERROR);
+    $donation = array_column($form['actions'] ?? [], null, 'name')['PayPalDonation'] ?? [];
+    $payPalLink = $donation['items'][2] ?? [];
+    $check(
+        ($payPalLink['type'] ?? '') === 'Image' && ($payPalLink['link'] ?? false) === true
+        && ($payPalLink['onClick'] ?? '') === "echo 'https://www.paypal.com/paypalme/BurkhardKneiseler';",
+        'The configuration form must offer a clickable PayPal donation image.'
+    );
     $defaults = json_decode(IPS_GetConfiguration($instanceID), true, 512, JSON_THROW_ON_ERROR);
     if ($module['prefix'] === 'ICPR') {
         // A dynamic List form has its own scope and the row's id is not an
@@ -210,6 +217,9 @@ foreach ($knownModules as $moduleID => $folder) {
         $collect($form[$section] ?? []);
         foreach ($buttons as $callback) {
             $button = $callback['item'];
+            if ($button === $payPalLink) {
+                continue;
+            }
             $check(is_string($button['caption'] ?? null), 'Button caption must be a string.');
             $check(!isset($button['confirm']) || is_string($button['confirm']), 'Button confirmation must be a string.');
             foreach (validateButtonScript($callback['script'], $scope, $module) as [$function, $arguments]) {

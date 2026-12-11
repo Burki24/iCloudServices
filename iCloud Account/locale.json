@@ -1,6 +1,8 @@
 {
     "translations": {
         "de": {
+            "Donations": "Spenden / Schenkung",
+            "You can support the author with a voluntary contribution via PayPal.": "Wenn du den Autor unterstützen möchtest, kannst du freiwillig per PayPal spenden.",
             "Allow new sign-ins and verification on this system": "Neue Anmeldungen und Bestätigungen auf diesem System erlauben",
             "New authentication disabled on this system": "Neue Anmeldung auf diesem System ausgeschaltet",
             "Apple has not completed authentication (HTTP 202). This is not a successful sign-in or proof of an invalid code. Check the account in an iCloud browser session before trying again. No automatic retry was started.": "Apple hat die Authentifizierung noch nicht abgeschlossen (HTTP 202). Das ist weder eine erfolgreiche Anmeldung noch ein Nachweis für einen ungültigen Code. Vor einem weiteren Versuch das Konto in einer iCloud-Browsersitzung prüfen. Es wurde keine automatische Wiederholung gestartet.",

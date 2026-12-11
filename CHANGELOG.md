@@ -1,5 +1,9 @@
 # Unveröffentlicht
 
+## Neu
+
+- Unter **Spenden / Schenkung** öffnet das PayPal-Logo in jeder Instanzkonfiguration die PayPal.Me-Seite des Autors.
+
 ## Fixes
 
 - **iCloud Anwesenheit:** Der Zonendialog prüft die Zonen-ID beim

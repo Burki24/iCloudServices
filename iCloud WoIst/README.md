@@ -511,3 +511,7 @@ Eigenes Modul: [PolyForm Noncommercial License 1.0.0](../LICENSE).
 Leaflet 1.9.4: BSD-2-Clause, siehe [Leaflet-Lizenz](../libs/vendor/leaflet/LICENSE).
 Weitere Kartenkomponenten: [Lizenzhinweise](../libs/helper/maps/vendor/NOTICE.json).
 Kartendaten: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+## Spenden
+
+In der Instanzkonfiguration öffnet das PayPal-Logo unter **Spenden / Schenkung** die PayPal.Me-Seite des Autors.

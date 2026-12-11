@@ -1,6 +1,8 @@
 {
     "translations": {
         "de": {
+            "Donations": "Spenden / Schenkung",
+            "You can support the author with a voluntary contribution via PayPal.": "Wenn du den Autor unterstützen möchtest, kannst du freiwillig per PayPal spenden.",
             "Connect an iCloud account and enable read-only Contacts access there. Search and browsing use the cache; only Refresh contacts contacts Apple.": "Ein iCloud-Konto verbinden und dort den lesenden Kontaktzugriff aktivieren. Suche und Blättern verwenden den Cache; nur Kontakte aktualisieren fragt Apple ab.",
             "No contact editing or message delivery. Missing numbers and email addresses are shown as Not available.": "Kontakte können nicht bearbeitet und Nachrichten nicht versendet werden. Fehlende Nummern und E-Mail-Adressen werden als Nicht verfügbar angezeigt.",
             "No contact snapshot available.": "Noch kein Kontaktbestand verfügbar.",
