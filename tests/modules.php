@@ -11,6 +11,7 @@ class DeviceFixtureAccount extends IPSModuleStrict
     public array $result = ['success' => false, 'state' => 'signedOut', 'updatedAt' => 0, 'devices' => [], 'error' => 'Sign in required.'];
     /** @var list<string> */
     public array $commands = [];
+    public ?string $forwardWarning = null;
 
     public function ForwardData(string $JSONString): string
     {
@@ -18,6 +19,9 @@ class DeviceFixtureAccount extends IPSModuleStrict
         $this->commands[] = $request['Command'];
         if (!in_array($request['Command'], ['GetDevices', 'RefreshDevices'], true)) {
             throw new RuntimeException('Unexpected account command.');
+        }
+        if ($this->forwardWarning !== null) {
+            trigger_error($this->forwardWarning, E_USER_WARNING);
         }
         return json_encode($this->result, JSON_THROW_ON_ERROR);
     }
@@ -105,6 +109,28 @@ $check($value($firstDevice, 'LocationTimestamp') === 1700000000, 'Location times
 $variable = IPS_GetVariable(IPS_GetObjectIDByIdent('BatteryLevel', $firstDevice));
 $check(($variable['VariableCustomAction'] ?? 0) === 0, 'Device variables must have no write action.');
 $check(IPS_GetVariablePresentation(IPS_GetObjectIDByIdent('BatteryLevel', $firstDevice))['PRESENTATION'] === VARIABLE_PRESENTATION_VALUE_PRESENTATION, 'Battery must use a native value presentation.');
+
+$warnings = [];
+set_error_handler(static function (int $severity, string $message) use (&$warnings): bool
+{
+    $warnings[] = $message;
+    return true;
+}, E_USER_WARNING);
+try {
+    $firstBoundary->forwardWarning = 'Cannot find interface for instance #' . $firstAccount;
+    IPS_ApplyChanges($firstDevice);
+    $check($warnings === [], 'A temporarily missing account interface must not emit a warning during ApplyChanges.');
+    $check(IPS_GetInstance($firstDevice)['InstanceStatus'] === 202 && !$value($firstDevice, 'DataAvailable'), 'A missing account interface must mark device data as unavailable.');
+    $check($value($firstDevice, 'LocationTimestamp') === 1700000000, 'A temporary interface loss must preserve the last location.');
+
+    $firstBoundary->forwardWarning = 'Unrelated synthetic warning';
+    $check(ICID_Update($firstDevice) && $value($firstDevice, 'DataAvailable'), 'Device data must recover once the interface is available again.');
+    trigger_error('Warning outside account data flow', E_USER_WARNING);
+    $check($warnings === ['Unrelated synthetic warning', 'Warning outside account data flow'], 'Unrelated warnings must reach the original error handler during and after the call.');
+} finally {
+    $firstBoundary->forwardWarning = null;
+    restore_error_handler();
+}
 
 $firstBoundary->result['updatedAt'] = 1700000200;
 $firstBoundary->result['devices'][0]['location'] = null;

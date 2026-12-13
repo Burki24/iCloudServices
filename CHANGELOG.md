@@ -6,6 +6,11 @@
 
 ## Fixes
 
+- **iCloud WoIst:** Beim Modulupdate überspringt die Adressweitergabe Geräteinstanzen,
+  deren Schnittstelle gerade neu geladen wird. Erreichbare Geräte erhalten ihre
+  Adressen weiterhin.
+- **iCloud Services:** Eine vorübergehend fehlende Kontoschnittstelle wird
+  beim Modulupdate als Verbindungsfehler der betroffenen Instanz behandelt.
 - **iCloud Anwesenheit:** Der Zonendialog prüft die Zonen-ID beim
   Bestätigen. Eingaben mit Leerzeichen oder unzulässigen Sonderzeichen
   müssen direkt im Dialog korrigiert werden.

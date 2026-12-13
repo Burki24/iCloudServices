@@ -111,15 +111,31 @@ trait WoIstGeocoding
         if ($parent <= 0) {
             return;
         }
-        foreach (\IPS_GetInstanceListByModuleID('{DEA72AD7-7877-4392-B64F-055B63D1E5C4}') as $instanceID) {
-            try {
-                $source = (int) \IPS_GetProperty($instanceID, 'AddressSource');
-                if ((int) \IPS_GetInstance($instanceID)['ConnectionID'] === $parent && ($source === 0 || $source === $this->InstanceID)) {
-                    \ICID_Update($instanceID);
-                }
-            } catch (\Throwable) {
-                // A removed or broken optional consumer cannot interrupt map updates.
+        // A registered device can lose its interface between the instance check and a module call.
+        $previousHandler = set_error_handler(static function (int $severity, string $message, string $file, int $line) use (&$previousHandler): bool
+        {
+            if (in_array($severity, [E_WARNING, E_USER_WARNING], true) && $message === 'InstanceInterface is not available') {
+                throw new \RuntimeException('Device interface temporarily unavailable.');
             }
+            return $previousHandler !== null && $previousHandler($severity, $message, $file, $line) !== false;
+        });
+        try {
+            foreach (\IPS_GetInstanceListByModuleID('{DEA72AD7-7877-4392-B64F-055B63D1E5C4}') as $instanceID) {
+                try {
+                    $device = \IPS_GetInstance($instanceID);
+                    if (($device['ConnectionID'] ?? 0) !== $parent || ($device['InstanceStatus'] ?? IS_CREATING) === IS_CREATING) {
+                        continue;
+                    }
+                    $source = \IPS_GetProperty($instanceID, 'AddressSource');
+                    if ($source === 0 || $source === $this->InstanceID) {
+                        \ICID_Update($instanceID);
+                    }
+                } catch (\Throwable) {
+                    // A removed or broken optional consumer cannot interrupt map updates.
+                }
+            }
+        } finally {
+            restore_error_handler();
         }
     }
     /** Registers optional settings and a dormant, documented Symcon timer. */

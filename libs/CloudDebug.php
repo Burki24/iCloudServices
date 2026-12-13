@@ -136,7 +136,19 @@ trait CloudDebug
         $command = in_array($data['Command'] ?? null, $commands, true) ? $data['Command'] : 'Nicht freigegebener Befehl';
         $this->DebugFlowEvent($function, $line, 'SENDEN', 'Eine definierte Anfrage wird an das verbundene Konto übergeben. Zugangsdaten und Anfrageinhalt bleiben geschützt.', ['Schnittstelle' => 'Kontodatenfluss', 'KontoInstanz' => $this->GetParentID(), 'Befehl' => $command]);
         try {
-            $reply = $this->SendDataToParent($request);
+            // A parent can still be connected while Symcon reloads its interface.
+            $previousHandler = set_error_handler(static function (int $severity, string $message, string $file, int $line) use (&$previousHandler): bool
+            {
+                if (in_array($severity, [E_WARNING, E_USER_WARNING], true) && preg_match('/\ACannot find interface for instance #[0-9]+\z/', $message) === 1) {
+                    throw new \RuntimeException('Account interface temporarily unavailable.');
+                }
+                return $previousHandler !== null && $previousHandler($severity, $message, $file, $line) !== false;
+            });
+            try {
+                $reply = $this->SendDataToParent($request);
+            } finally {
+                restore_error_handler();
+            }
         } catch (\Throwable $exception) {
             $this->DebugFlowException($function, $line, $exception);
             throw $exception;
