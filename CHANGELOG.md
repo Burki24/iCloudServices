@@ -6,6 +6,9 @@
 
 ## Fixes
 
+- **iCloud Konto:** Die Anmeldung sendet den von Apple erwarteten Header
+  `X-Apple-Frame-Id`, damit der erste Anmeldeschritt nicht wegen des fehlenden
+  Headers mit HTTP 503 abbricht.
 - **iCloud WoIst:** Beim Modulupdate überspringt die Adressweitergabe Geräteinstanzen,
   deren Schnittstelle gerade neu geladen wird. Erreichbare Geräte erhalten ihre
   Adressen weiterhin.

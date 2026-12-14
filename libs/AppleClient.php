@@ -409,6 +409,7 @@ final class AppleClient
             'X-Apple-OAuth-Require-Grant-Code' => 'true',
             'X-Apple-OAuth-Response-Mode'      => 'web_message',
             'X-Apple-OAuth-Response-Type'      => 'code',
+            'X-Apple-Frame-Id'                 => $this->session['clientId'],
             'X-Apple-OAuth-State'              => $this->session['clientId']
         ];
         foreach (['scnt', 'x-apple-id-session-id'] as $name) {

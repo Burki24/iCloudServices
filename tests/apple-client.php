@@ -112,9 +112,20 @@ $transport = new ScriptedAppleTransport([
     }]
 ]);
 $client = new AppleClient($transport);
+$frameId = $client->session()['clientId'];
 check($client->login($vector['username'], $vector['password']) === 'awaiting2FA', 'Login state');
+$client = new AppleClient($transport, $client->session());
 check($client->verifyCode('123456') === 'authenticated', 'Verification state');
 $devices = $client->devices();
+foreach ($transport->calls as $call) {
+    $headers = $call['headers'];
+    if (parse_url($call['url'], PHP_URL_HOST) === 'idmsa.apple.com') {
+        check(($headers['X-Apple-Frame-Id'] ?? null) === $frameId, 'Apple authentication must use the same frame ID through sign-in and 2FA.');
+        check(($headers['X-Apple-OAuth-State'] ?? null) === $frameId, 'Frame ID and OAuth state must identify the same session.');
+    } else {
+        check(!array_key_exists('X-Apple-Frame-Id', $headers), 'The frame ID must be limited to Apple authentication requests.');
+    }
+}
 check(count($devices) === 2 && $devices[0]['batteryLevel'] === 0.5, 'Inventory normalization');
 check($devices[0]['location']['timestamp'] === 1700000000, 'Timestamp conversion');
 check(!isset($devices[0]['privateUnexpectedField']) && $devices[1]['batteryLevel'] === null && $devices[1]['location'] === null, 'Unsafe raw/missing data');
