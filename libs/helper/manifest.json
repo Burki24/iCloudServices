@@ -27,10 +27,10 @@
             "source_sha": "d9e6bcf6036fee370a7cbce8ef737234886e36c3"
         },
         "VisualizationAssetHelper": {
-            "version": "1.1.4",
-            "sha256": "28d2dbdb7c86c45986b78ba391c260510d4f1c6427481298a00cc775983cee47",
+            "version": "1.1.5",
+            "sha256": "cdb0525571bb004342dc061cf4641454b1815bb5fa32768edd4c3a16afec0bde",
             "path": "libs/helper/VisualizationAssetHelper.php",
-            "source_sha": "cb8906845b8fe3acb25ae0f3e8233c0382a66816",
+            "source_sha": "ed82d1ac1e606fabd6f7826de944dce9f30f0802",
             "assets": [
                 {
                     "path": "libs/helper/visualization/http-origin.js",
@@ -38,11 +38,11 @@
                 },
                 {
                     "path": "libs/helper/visualization/interaction.js",
-                    "sha256": "48f9b1cef490201ab8cde9bdc2367c3c897d34e7f4427da114035c1ca62950c2"
+                    "sha256": "1592282d39ec2925004582434e2db3e08d70f29a46f6c18049ab0f102757c3d3"
                 },
                 {
                     "path": "libs/helper/visualization/interaction.min.js",
-                    "sha256": "282d9c70995471a58aa06670b310a578a2358b19ea22478448c857c2892dcdf2"
+                    "sha256": "fc6a80968c5fea47834aaf230bafeaf4036bdcd4c0b3166abde2b07e72570242"
                 }
             ]
         },
@@ -79,10 +79,10 @@
                 },
                 {
                     "name": "VisualizationAssetHelper",
-                    "version": "1.1.4",
-                    "sha256": "28d2dbdb7c86c45986b78ba391c260510d4f1c6427481298a00cc775983cee47",
+                    "version": "1.1.5",
+                    "sha256": "cdb0525571bb004342dc061cf4641454b1815bb5fa32768edd4c3a16afec0bde",
                     "path": "libs/helper/VisualizationAssetHelper.php",
-                    "source_sha": "cb8906845b8fe3acb25ae0f3e8233c0382a66816",
+                    "source_sha": "ed82d1ac1e606fabd6f7826de944dce9f30f0802",
                     "assets": [
                         {
                             "path": "libs/helper/visualization/http-origin.js",
@@ -90,11 +90,11 @@
                         },
                         {
                             "path": "libs/helper/visualization/interaction.js",
-                            "sha256": "48f9b1cef490201ab8cde9bdc2367c3c897d34e7f4427da114035c1ca62950c2"
+                            "sha256": "1592282d39ec2925004582434e2db3e08d70f29a46f6c18049ab0f102757c3d3"
                         },
                         {
                             "path": "libs/helper/visualization/interaction.min.js",
-                            "sha256": "282d9c70995471a58aa06670b310a578a2358b19ea22478448c857c2892dcdf2"
+                            "sha256": "fc6a80968c5fea47834aaf230bafeaf4036bdcd4c0b3166abde2b07e72570242"
                         }
                     ]
                 }
@@ -161,10 +161,10 @@
                 },
                 {
                     "name": "VisualizationAssetHelper",
-                    "version": "1.1.4",
-                    "sha256": "28d2dbdb7c86c45986b78ba391c260510d4f1c6427481298a00cc775983cee47",
+                    "version": "1.1.5",
+                    "sha256": "cdb0525571bb004342dc061cf4641454b1815bb5fa32768edd4c3a16afec0bde",
                     "path": "libs/helper/VisualizationAssetHelper.php",
-                    "source_sha": "cb8906845b8fe3acb25ae0f3e8233c0382a66816",
+                    "source_sha": "ed82d1ac1e606fabd6f7826de944dce9f30f0802",
                     "assets": [
                         {
                             "path": "libs/helper/visualization/http-origin.js",
@@ -172,11 +172,11 @@
                         },
                         {
                             "path": "libs/helper/visualization/interaction.js",
-                            "sha256": "48f9b1cef490201ab8cde9bdc2367c3c897d34e7f4427da114035c1ca62950c2"
+                            "sha256": "1592282d39ec2925004582434e2db3e08d70f29a46f6c18049ab0f102757c3d3"
                         },
                         {
                             "path": "libs/helper/visualization/interaction.min.js",
-                            "sha256": "282d9c70995471a58aa06670b310a578a2358b19ea22478448c857c2892dcdf2"
+                            "sha256": "fc6a80968c5fea47834aaf230bafeaf4036bdcd4c0b3166abde2b07e72570242"
                         }
                     ]
                 }
