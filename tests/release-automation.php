@@ -12,7 +12,7 @@ $check = static function (bool $ok, string $message): void
 $workflowPath = $root . '/.github/workflows/update-library-metadata.yml';
 $check(is_file($workflowPath), 'Automatic library metadata workflow is missing.');
 $workflow = file_get_contents($workflowPath);
-foreach (['Burki24/Symcon_ModuleCI/library-metadata@dev', 'HELPER_SYNC_APP_CLIENT_ID', 'HELPER_SYNC_APP_PRIVATE_KEY', 'permission-contents: write', 'fetch-depth: 0', 'CHORE: Update library metadata', 'cancel-in-progress: false', 'git add library.json', 'Source-Commit:', 'test-command: php tests/run.php', 'bcmath, dom, gd, exif', 'node-version:'] as $needle) {
+foreach (['Burki24/Symcon_ModuleCI/library-metadata@v1.2.0', 'HELPER_SYNC_APP_CLIENT_ID', 'HELPER_SYNC_APP_PRIVATE_KEY', 'permission-contents: write', 'fetch-depth: 0', 'CHORE: Update library metadata', 'cancel-in-progress: false', 'git add library.json', 'Source-Commit:', 'test-command: php tests/run.php', 'bcmath, dom, gd, exif', 'node-version:'] as $needle) {
     $check(str_contains($workflow, $needle), 'Metadata workflow contract missing: ' . $needle);
 }
 $check(!str_contains($workflow, '--force') && !str_contains($workflow, 'pull_request_target'), 'Metadata automation must never force-push or run on untrusted PR code.');

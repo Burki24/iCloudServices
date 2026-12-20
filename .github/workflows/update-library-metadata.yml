@@ -54,10 +54,9 @@ jobs:
           php-extensions: curl, bcmath, dom, gd, exif
           test-command: php tests/run.php
 
-      # New central action: exercise dev until its next tagged ModuleCI release.
       - name: Determine and update library metadata
         id: metadata
-        uses: Burki24/Symcon_ModuleCI/library-metadata@dev
+        uses: Burki24/Symcon_ModuleCI/library-metadata@v1.2.0
         with:
           source-sha: ${{ github.sha }}
           before-sha: ${{ github.event.before }}
