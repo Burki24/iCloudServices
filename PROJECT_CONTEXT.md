@@ -1,5 +1,22 @@
 # Entwicklungsstand
 
+## Native Instanzkonfiguration des Kontos
+
+Das Kontoformular verwendet die nativen Symcon-Elemente und den vorhandenen
+`ConfigurationFormHelper`. Die oberen Bereiche zeigen den gespeicherten
+Stand. Die Aktionsauswahl folgt dem lokal gespeicherten Sitzungszustand.
+Die Wartezeit ist eine Momentaufnahme aus Passwortlimit und allgemeiner
+Abfragefrist. Eine laufende Codebestätigung hat Vorrang vor der Anzeige
+der Passwortwartezeit. Bei einer Sperrantwort öffnet sich die Hilfe mit
+festem Apple-Link vor der bestätigten Freigabe.
+
+Die Formularstruktur verwendet benannte Felder. Für die Anmeldeaktion
+bleibt genau ein Aufruf von `LoginFromForm` im Formular. Die Kontologik
+entscheidet weiterhin über Pausen, Sperren, Anmeldeberechtigung und Limits.
+`tests/account-form.php` prüft die Zustände und die Übereinstimmung mit den
+registrierten Properties anhand synthetischer Sitzungen. Öffnen und
+Aufklappen erfordern weder einen Apple-Zugriff noch eine Migration.
+
 ## Apple-Fehler -20209 und erfolgreiche Wiederanmeldung (24.12.2026)
 
 Nach einem Neustart scheiterte die Geräteabfrage mit HTTP 450 und die

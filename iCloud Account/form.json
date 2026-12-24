@@ -1,66 +1,125 @@
 {
     "elements": [
         {
-            "type": "CheckBox",
-            "name": "Enabled",
-            "caption": "Enable account"
-        },
-        {
-            "type": "CheckBox",
-            "name": "PauseRequests",
-            "caption": "Pause Apple requests (keep session)"
+            "type": "Label",
+            "name": "SessionSummary",
+            "caption": "Session state",
+            "bold": true
         },
         {
             "type": "Label",
-            "caption": "Pause stops Apple requests, including sign-in and device commands, without deleting the session or cache. Apply the configuration to change the pause."
-        },
-        {
-            "type": "CheckBox",
-            "name": "AllowAuthentication",
-            "caption": "Allow new sign-ins and verification on this system"
-        },
-        {
-            "type": "Label",
-            "caption": "For a secondary or test system, disable new authentication after signing in. The existing session and token renewal remain usable; password sign-ins, code checks and code requests are blocked. Limits and holds are local to this instance and are not shared with other servers. Pause Apple requests on unused systems."
-        },
-        {
-            "type": "ValidationTextBox",
-            "name": "Username",
-            "caption": "Apple account"
-        },
-        {
-            "type": "PasswordTextBox",
-            "name": "Password",
-            "caption": "Apple account password"
-        },
-        {
-            "type": "NumberSpinner",
-            "name": "RefreshInterval",
-            "caption": "Refresh interval in seconds",
-            "minimum": 60,
-            "maximum": 86400
-        },
-        {
-            "type": "CheckBox",
-            "name": "FastLocationUpdates",
-            "caption": "Faster location updates (60 seconds, active location request)"
-        },
-        {
-            "type": "Label",
-            "caption": "Fast mode replaces the interval above with 60 seconds and requests a fresh position at most once per minute. Apple may still return an older position. May increase device battery use. Account protection and GPS confirmation remain active."
-        },
-        {
-            "type": "Label",
-            "caption": "Use the account password, not an app-specific password. Save settings before signing in."
+            "name": "RequestStatus",
+            "caption": "",
+            "link": false
         },
         {
             "type": "ExpansionPanel",
-            "caption": "iCloud Photos (optional)",
+            "name": "SystemSettings",
+            "caption": "This system",
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "Enabled",
+                    "caption": "Enable account"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Disabling the account deletes the local session and all caches."
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "PauseRequests",
+                    "caption": "Pause Apple requests (keep session)"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Pausing also stops sign-ins and device commands. The session and caches are kept."
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "AllowAuthentication",
+                    "caption": "Allow new sign-ins and verification on this system"
+                },
+                {
+                    "type": "Label",
+                    "caption": "On a test system, turn this off after signing in. The existing session can still renew."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Pause unused systems. Each instance has its own attempt limits and holds."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "Credentials",
+            "caption": "Sign-in details",
+            "items": [
+                {
+                    "type": "ValidationTextBox",
+                    "name": "Username",
+                    "caption": "Apple account"
+                },
+                {
+                    "type": "PasswordTextBox",
+                    "name": "Password",
+                    "caption": "Apple account password"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Use the account password, not an app-specific password. Save settings before signing in."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Changing credentials clears the local session, devices, contacts and photo previews.",
+                    "bold": true
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "LocationSettings",
+            "caption": "Devices and location",
+            "items": [
+                {
+                    "type": "NumberSpinner",
+                    "name": "RefreshInterval",
+                    "caption": "Refresh interval in seconds",
+                    "minimum": 60,
+                    "maximum": 86400
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "FastLocationUpdates",
+                    "caption": "Faster location updates (60 seconds, active location request)"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Fast mode overrides the interval and requests a position at most once per minute."
+                },
+                {
+                    "type": "Label",
+                    "caption": "This may use more battery. Apple may still return an older position."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Account protection and GPS confirmation stay active."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "PhotoSettings",
+            "caption": "iCloud Photos",
             "items": [
                 {
                     "type": "CheckBox",
                     "name": "EnablePhotos",
                     "caption": "Enable read-only Photos access"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Allow iCloud web access. You may need to approve access on a trusted device."
                 },
                 {
                     "type": "Select",
@@ -86,6 +145,14 @@
                     ]
                 },
                 {
+                    "type": "Label",
+                    "caption": "The first limit reached removes older previews. Larger albums remain browsable."
+                },
+                {
+                    "type": "Label",
+                    "caption": "The following values only apply to the custom profile."
+                },
+                {
                     "type": "NumberSpinner",
                     "name": "PhotoCacheImages",
                     "caption": "Custom maximum cached images",
@@ -98,25 +165,13 @@
                     "caption": "Custom disk cache in MiB",
                     "minimum": 1,
                     "maximum": 65536
-                },
-                {
-                    "type": "Label",
-                    "caption": "One disk cache per account. The first count or byte limit reached applies. Older images are evicted as needed; larger albums remain browsable. Custom limits apply only to the Custom profile."
-                },
-                {
-                    "type": "Label",
-                    "caption": "Photos require iCloud web access. Advanced Data Protection may require approval on a trusted device. This module does not change Apple protection settings."
-                },
-                {
-                    "type": "Button",
-                    "caption": "Check Photos access and load albums",
-                    "onClick": "ICAC_RefreshPhotoAlbums($id);"
                 }
             ]
         },
         {
             "type": "ExpansionPanel",
-            "caption": "iCloud Contacts (optional)",
+            "name": "ContactSettings",
+            "caption": "iCloud Contacts",
             "items": [
                 {
                     "type": "CheckBox",
@@ -132,7 +187,7 @@
                 },
                 {
                     "type": "Label",
-                    "caption": "Contacts use the existing account session and protection limits. No password sign-in is started by the Contacts timer."
+                    "caption": "Choose 15 minutes to 7 days. The timer only uses the existing session."
                 }
             ]
         }
@@ -140,17 +195,15 @@
     "actions": [
         {
             "type": "Label",
-            "caption": "Session state"
+            "name": "AuthenticationResult",
+            "caption": "",
+            "link": false
         },
         {
             "type": "Label",
-            "name": "AuthenticationResult",
-            "caption": ""
-        },
-        {
-            "type": "Button",
-            "caption": "Sign in",
-            "onClick": "ICAC_LoginFromForm($id, false);"
+            "name": "LoginWait",
+            "caption": "",
+            "bold": true
         },
         {
             "type": "ExpansionPanel",
@@ -158,6 +211,10 @@
             "caption": "Two-factor authentication",
             "visible": false,
             "items": [
+                {
+                    "type": "Label",
+                    "caption": "Enter the six-digit code from your trusted device. Sign in again only after the ten-minute challenge expires."
+                },
                 {
                     "type": "PasswordTextBox",
                     "name": "Code",
@@ -173,45 +230,136 @@
                     "caption": "Request new code",
                     "onClick": "ICAC_ResendCode($id);"
                 }
+            ],
+            "expanded": true
+        },
+        {
+            "type": "Button",
+            "name": "SignIn",
+            "caption": "Sign in",
+            "onClick": "ICAC_LoginFromForm($id, false);"
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "SignInHelp",
+            "caption": "Sign-in options and help",
+            "items": [
+                {
+                    "type": "Label",
+                    "name": "AppleAccountRecoveryHint",
+                    "caption": "For Apple error -20209, check your account even if iCloud works in your browser.",
+                    "bold": true,
+                    "link": false
+                },
+                {
+                    "type": "Button",
+                    "name": "AppleAccountRecovery",
+                    "caption": "Check account at iforgot.apple.com",
+                    "link": true,
+                    "onClick": "echo 'https://iforgot.apple.com/';"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Follow Apple’s instructions. If your password changes, save it in Sign-in details."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Back in Symcon, confirm the local release when signing in. Then enter the code if prompted.",
+                    "name": "RecoveryInstructions"
+                }
             ]
         },
         {
             "type": "Label",
-            "name": "AppleAccountRecoveryHint",
-            "caption": "If Apple reports error -20209, check your account before signing in again, even if iCloud.com works."
+            "caption": "Release only the local hold without signing in. Waiting periods and limits still apply.",
+            "name": "ReleaseHint"
         },
         {
             "type": "Button",
-            "name": "AppleAccountRecovery",
-            "caption": "Check account at iforgot.apple.com",
-            "link": true,
-            "onClick": "echo 'https://iforgot.apple.com/';"
-        },
-        {
-            "type": "Button",
-            "caption": "Refresh devices",
-            "onClick": "ICAC_RefreshDevices($id);"
-        },
-        {
-            "type": "Button",
-            "caption": "Delete local session",
-            "onClick": "ICAC_Logout($id);",
-            "confirm": "Delete the local session and cached device data?"
-        },
-        {
-            "type": "Label",
-            "caption": "Account protection: at most 3 password logins per 30 minutes, at least 60 seconds apart; 5 code checks and 3 code requests per 10 minutes. Limits persist after restart, logout and credential changes."
-        },
-        {
-            "type": "Button",
+            "name": "ReleaseHold",
             "caption": "Resume after checking the Apple account",
             "onClick": "ICAC_ResumeAccountRequests($id);",
             "confirm": "Have you checked or unlocked the Apple account? This only releases the local hold. Existing cooldowns and attempt limits remain; no sign-in is started."
         },
         {
             "type": "Button",
+            "name": "RefreshDeviceList",
+            "caption": "Refresh devices",
+            "onClick": "ICAC_RefreshDevices($id);"
+        },
+        {
+            "type": "Label",
+            "name": "ContactResult",
+            "caption": "",
+            "link": false
+        },
+        {
+            "type": "Button",
+            "name": "RefreshContactList",
             "caption": "Refresh contacts",
             "onClick": "ICAC_RefreshContacts($id);"
+        },
+        {
+            "type": "Label",
+            "name": "PhotoResult",
+            "caption": "",
+            "link": false
+        },
+        {
+            "type": "Button",
+            "name": "LoadAlbums",
+            "caption": "Check Photos access and load albums",
+            "onClick": "ICAC_RefreshPhotoAlbums($id);"
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "AccountProtection",
+            "caption": "Account protection",
+            "items": [
+                {
+                    "type": "Label",
+                    "name": "ProtectionWait",
+                    "caption": "Password login wait in seconds"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Password sign-ins: 3 in 30 minutes, at least 60 seconds apart."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Code checks: 5 in 10 minutes."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Code requests: 3 in 10 minutes, at least 60 seconds apart, including the first delivery."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Limits survive restarts, sign-out and credential changes."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "LocalSession",
+            "caption": "Session and local data",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Pause requests for a temporary stop. Signing in again keeps the caches."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Deleting the session removes all local device, contact and photo caches.",
+                    "bold": true
+                },
+                {
+                    "type": "Button",
+                    "caption": "Delete local session",
+                    "onClick": "ICAC_Logout($id);",
+                    "confirm": "Delete the local session and all device, contact and photo caches? Data at Apple is unaffected."
+                }
+            ]
         },
         {
             "type": "ColumnLayout",

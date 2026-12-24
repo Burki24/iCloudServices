@@ -122,9 +122,15 @@ $t->enqueue('POST', '/signin/complete', 403, ['serviceErrors' => [['code' => '-2
 $check(!$a->LoginFromForm(true) && count($t->requests) === 4 && $attrs($a)['AccountBlock'] === 'accountLocked', 'Recovery must respect a new Apple refusal without retry.');
 $blocked = $attrs($a);
 $blockedForm = json_decode($a->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR);
-$actions = array_column($blockedForm['actions'], null, 'name');
-$check(str_contains($feedback($a), 'iforgot.apple.com') && ($actions['AppleAccountRecovery']['link'] ?? false)
-    && isset($blockedForm['actions'][2]['confirm']), 'A blocked sign-in must offer Apple recovery separately from confirmed local release.');
+$help = array_column($blockedForm['actions'], null, 'name')['SignInHelp'];
+$actions = array_column($help['items'], null, 'name');
+$check(
+    str_contains($feedback($a), 'iforgot.apple.com') && ($actions['AppleAccountRecovery']['link'] ?? false)
+    && $help['expanded'] && $actions['ReleaseHold']['visible'] && !empty($actions['ReleaseHold']['confirm'])
+    && !empty($actions['SignIn']['confirm']) && $actions['SignIn']['onClick'] === 'ICAC_LoginFromForm($id, true);'
+    && array_search('AppleAccountRecovery', array_keys($actions), true) < array_search('SignIn', array_keys($actions), true),
+    'A blocked sign-in must offer Apple recovery before confirmed sign-in and separate local release.'
+);
 $check($attrs($a) === $blocked && count($t->requests) === 4, 'Showing recovery help must preserve the hold and all account data without contacting Apple.');
 $check($a->restoredSessions[1] === [], 'Start with an empty transport cookie jar even for legacy sessions.');
 $init = $t->requests[2]['headers'];

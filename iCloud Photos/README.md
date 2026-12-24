@@ -14,7 +14,7 @@ ist für die Dokumentation unkenntlich gemacht.*
 Symcon 9.0, PHP 8.5 mit `curl` und `bcmath` sowie ein bereits angemeldetes
 [iCloud Konto](../iCloud%20Account/README.md) mit aktiviertem „Wo ist?“.
 
-1. Im Konto unter **iCloud Fotos (optional)** den lesenden Fotozugriff aktivieren,
+1. Im Konto unter **iCloud Fotos** den lesenden Fotozugriff aktivieren,
    Ressourcenprofil auswählen und die Konfiguration übernehmen.
 2. **Fotozugriff prüfen und Alben laden** wählen. Fotos benötigen den
    [iCloud-Webzugriff](https://support.apple.com/de-de/102630). Bei erweitertem

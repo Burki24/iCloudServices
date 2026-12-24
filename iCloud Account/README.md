@@ -8,8 +8,8 @@ sowie ein vertrauenswürdiges Gerät. Eine zusätzliche I/O-Instanz ist nicht n�
 
 ## Ersteinrichtung
 
-1. **iCloud Konto** als Instanz anlegen und **Konto aktivieren** einschalten.
-2. Apple-Account und reguläres Passwort eingeben. Kein anwendungsspezifisches
+1. **iCloud Konto** als Instanz anlegen und unter **Dieses System** das Konto aktivieren.
+2. Unter **Zugangsdaten** Apple-Account und reguläres Passwort eingeben. Kein anwendungsspezifisches
    Passwort für CalDAV/CardDAV verwenden.
 3. **Übernehmen** wählen und danach **Anmelden** anklicken. Die Rückmeldung im
    Formular zeigt das Ergebnis und einen gegebenenfalls erforderlichen nächsten Schritt.
@@ -23,6 +23,24 @@ Fotos und Kontakte sind zunächst ausgeschaltet. Sie können später unabhängig
 voneinander aktiviert werden; für Geräte, Karte und Anwesenheit bleiben sie aus.
 
 ## Konfiguration
+
+Oben siehst du den Sitzungsstatus und gegebenenfalls den letzten Geräteabruf
+oder den Grund für eine Abfragepause. Die Überschriften zeigen die beim Öffnen
+gespeicherten Einstellungen. Änderungen werden mit **Übernehmen** wirksam.
+
+- **Dieses System** enthält Aktivierung, Abfragepause und Anmeldeberechtigung.
+  Bei der Ersteinrichtung öffnen sich dieser Bereich und **Zugangsdaten** automatisch.
+- **Geräte und Standort**, **iCloud Fotos** und **iCloud Kontakte** enthalten
+  die Intervalle und Dienstoptionen. Nach dem Aktivieren eines Dienstes findest
+  du dessen Abrufschaltfläche im Aktionsbereich.
+- Bei aktiver Sitzung steht **Geräte aktualisieren** zuerst. Unter
+  **Anmeldeoptionen und Hilfe** erreichst du weiterhin **Anmelden** und
+  den Link zur Kontoprüfung. Bei einer offenen Bestätigung ist das Codefeld
+  aufgeklappt. Nach Ablauf der zehn Minuten erscheint beim erneuten Öffnen
+  wieder **Anmelden**.
+- **Kontoschutz** zeigt die Wartezeit beim Öffnen und die Versuchslimits.
+  **Sitzung und lokale Daten** enthält **Lokale Sitzung löschen** mit
+  Sicherheitsabfrage. Beide Diagnoseverläufe lassen sich getrennt öffnen.
 
 | Formularfeld | Property | Typ | Standard | Bedeutung |
 | --- | --- | --- | --- | --- |
@@ -42,7 +60,7 @@ voneinander aktiviert werden; für Geräte, Karte und Anwesenheit bleiben sie au
 
 Einstellungen speichern, **Anmelden** wählen und den sechsstelligen Code des vertrauenswürdigen Gerätes bestätigen. **Neuen Code anfordern** sendet eine neue Anfrage für die laufende Bestätigung. Nach zehn Minuten ist eine neue Anmeldung erforderlich. Alternative Verfahren mit SMS oder Hardware-Sicherheitsschlüsseln sind nicht enthalten.
 
-Direkt über **Anmelden** erscheint das Ergebnis der letzten Anmeldeaktion:
+Der Aktionsbereich zeigt das Ergebnis der letzten Anmeldeaktion. Dazu gehören
 erfolgreiche Anmeldung, Weiterverwendung einer vorhandenen Sitzung, benötigter
 Bestätigungscode oder eine konkrete Ablehnung. Bei einer Wartefrist werden die
 noch verbleibenden Sekunden zum Zeitpunkt des Klicks angezeigt. Die Rückmeldung
@@ -84,8 +102,8 @@ in Symcon kann schon vor der Codeabfrage scheitern, während iCloud.com im
 Browser weiterhin funktioniert. Der Code allein verrät weder den Auslöser
 noch, ob das gespeicherte Passwort falsch ist.
 
-1. Stoppe weitere Anmeldeversuche. Wähle in **iCloud Konto** unter den
-   Anmeldeaktionen **Konto auf iforgot.apple.com prüfen**. Der Link öffnet
+1. Stoppe weitere Anmeldeversuche. Bei einer Sperrantwort öffnet sich
+   **Apple-Account prüfen**. Wähle **Konto auf iforgot.apple.com prüfen**. Der Link öffnet
    [Apples Kontowiederherstellung](https://iforgot.apple.com/) im Browser.
 2. Folge den Anweisungen von Apple. Falls du dort dein Passwort ändern musst,
    aktualisiere es auch in der Kontoinstanz und wähle **Übernehmen**.
@@ -125,7 +143,7 @@ weitere neuere Position. Bestehende Konten bleiben standardmäßig im passiven M
 
 ## Lesender Kontaktzugriff
 
-Unter **iCloud Kontakte (optional)** den Zugriff aktivieren und die Konfiguration
+Unter **iCloud Kontakte** den Zugriff aktivieren und die Konfiguration
 übernehmen. **Kontakte aktualisieren** liest das iCloud-Adressbuch mit derselben
 Kontositzung. Ein eigener Timer aktualisiert es standardmäßig stündlich;
 manuelle Versuche benötigen mindestens 60 Sekunden Abstand. Weder der Timer
@@ -350,7 +368,7 @@ an Kinder weitergereicht.
 
 ## Optionaler Fotozugriff
 
-Unter **iCloud Fotos (optional)** wird der lesende Fotozugriff ausdrücklich
+Unter **iCloud Fotos** wird der lesende Fotozugriff ausdrücklich
 aktiviert und das gemeinsame Ressourcenprofil gewählt: **Kompakt** (Standard:
 50 Bilder/100 MiB), **Standard** (250/500 MiB), **Groß** (1000/2 GiB) oder
 **Eigene Grenzen** (`PhotoCacheImages` und `PhotoCacheMiB`). Es gilt jeweils die

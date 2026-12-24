@@ -96,25 +96,24 @@ class iCloudAccount extends IPSModuleStrict
         return $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): string
         {
             $form = $this->LoadConfigurationForm();
-            $state = $this->readSession()['state'] ?? 'signedOut';
-            $form['actions'][0]['caption'] = $this->Translate('Session state') . ': ' . $this->Translate((string) $state);
-            $form['actions'][1]['caption'] = $this->GetBuffer('AuthenticationFeedback')
-                ?: $this->errorMessage($this->ReadAttributeString('AccountBlock') ?: $this->ReadAttributeString('LastError'));
-            if ($this->ReadAttributeString('AccountBlock') !== '') {
-                $form['actions'][2]['onClick'] = 'ICAC_LoginFromForm($id, true);';
-                $form['actions'][2]['confirm'] = $this->Translate('Have you checked the Apple account? Release the local hold and start one sign-in attempt? Pauses, cooldowns and attempt limits remain in effect.');
+            $session = $this->readSession();
+            $state = $session['state'] ?? 'signedOut';
+            if (!in_array($state, ['signedOut', 'authenticated', 'awaiting2FA', 'expired'], true)) {
+                $state = 'expired';
             }
-            $form['actions'][] = ['type' => 'Label', 'caption' => $this->ReadAttributeString('PhotoError')];
-            $form['actions'][] = ['type' => 'Label', 'caption' => $this->errorMessage($this->ReadAttributeString('ContactsError'))];
-            $form['actions'] = $this->SetFormFieldVisibility($form['actions'], ['TwoFactor'], $state === 'awaiting2FA');
+            $challengeExpired = $state === 'awaiting2FA' && (int) ($session['challengeAt'] ?? 0) < time() - 600;
+            if ($challengeExpired) {
+                $state = 'expired';
+            }
             $block = $this->ReadAttributeString('AccountBlock');
-            $form['actions'][] = ['type' => 'Label', 'caption' => $block === '' ? '' : $this->Translate('Account requests stopped: manual review required') . ': ' . $this->errorMessage($block)];
-            try {
-                $wait = $this->AuthenticationWait('login');
-            } catch (\ICloudServices\AppleException) {
-                $wait = -1;
+            $form['elements'] = $this->accountSettings($form['elements'], $state, $block);
+            $actions = $this->accountFormActions($form['actions'], $state, $block);
+            if ($challengeExpired && $block === '') {
+                $actions['AuthenticationResult']['caption'] = $this->errorMessage('challengeExpired');
             }
-            $form['actions'][] = ['type' => 'Label', 'caption' => $this->Translate('Password login wait in seconds') . ': ' . $wait];
+            $donation = $actions['PayPalDonation'];
+            unset($actions['PayPalDonation']);
+            $form['actions'] = array_values($actions);
             $rows = json_decode($this->GetAccountDiagnostics(), true, 512, JSON_THROW_ON_ERROR);
             foreach ($rows as &$row) {
                 $row['time'] = date('Y-m-d H:i:s', $row['time']);
@@ -140,8 +139,9 @@ class iCloudAccount extends IPSModuleStrict
             ]];
             $form['actions'][] = ['type' => 'ExpansionPanel', 'caption' => $this->Translate('Account diagnostics (last 50 entries)'), 'items' => [
                 ['type' => 'List', 'name' => 'AccountDiagnosticList', 'rowCount' => 8, 'add' => false, 'delete' => false, 'columns' => array_map(fn ($name) => ['caption' => $this->Translate($name), 'name' => $name, 'width' => $name === 'operation' || $name === 'reason' ? 'auto' : '150px'], ['time', 'operation', 'httpStatus', 'reason', 'waitSeconds']), 'values' => $rows],
-                ['type' => 'Button', 'caption' => $this->Translate('Clear diagnostic history'), 'onClick' => 'ICAC_ClearAccountDiagnostics($id);']
+                ['type' => 'Button', 'caption' => $this->Translate('Clear diagnostic history'), 'onClick' => 'ICAC_ClearAccountDiagnostics($id);', 'confirm' => $this->Translate('Clear diagnostic history? Waiting periods and limits are unaffected.')]
             ]];
+            $form['actions'][] = $donation;
             return $this->EncodeConfigurationForm($form);
         });
     }
@@ -497,6 +497,88 @@ class iCloudAccount extends IPSModuleStrict
                 default              => 'Sound request accepted by Apple. Playback is not confirmed; offline devices may play it later.'
             })
             : $this->errorMessage($reason)];
+    }
+
+    /** Summaries describe applied settings only. Never copy credentials or device names into labels. */
+    private function accountSettings(array $elements, string $state, string $block): array
+    {
+        $fields = array_column($elements, null, 'name');
+        $enabled = $this->ReadPropertyBoolean('Enabled');
+        $paused = $this->ReadPropertyBoolean('PauseRequests');
+        $allow = $this->ReadPropertyBoolean('AllowAuthentication');
+        $fields['SessionSummary']['caption'] = $enabled
+            ? $this->Translate('Session state') . ' · ' . $this->Translate($state)
+            : $this->Translate('Account disabled');
+        $fields['RequestStatus']['caption'] = match (true) {
+            !$enabled                  => $this->Translate('Apply settings before signing in.'),
+            $paused                    => $this->Translate('Apple requests paused (session retained)'),
+            $block !== ''              => $this->Translate('Account requests stopped: manual review required'),
+            !$allow                    => $this->Translate('New authentication disabled on this system'),
+            $state === 'authenticated' => $this->deviceUpdateSummary(),
+            default                    => ''
+        };
+        $fields['RequestStatus']['visible'] = $fields['RequestStatus']['caption'] !== '';
+        $fields['SystemSettings']['expanded'] = !$enabled || $paused || (!$allow && $state !== 'authenticated');
+        $fields['Credentials']['expanded'] = trim($this->ReadPropertyString('Username')) === '' || $this->ReadPropertyString('Password') === '' || $block === 'credentials';
+        $fields['LocationSettings']['caption'] = $this->Translate('Devices and location') . ' · ' . ($this->ReadPropertyBoolean('FastLocationUpdates')
+            ? $this->Translate('Fast mode · 60 seconds')
+            : sprintf($this->Translate('Every %d seconds'), $this->ReadPropertyInteger('RefreshInterval')));
+        foreach (['PhotoSettings' => 'EnablePhotos', 'ContactSettings' => 'EnableContacts'] as $name => $property) {
+            $fields[$name]['caption'] = $this->Translate($fields[$name]['caption']) . ' · ' . $this->Translate($this->ReadPropertyBoolean($property) ? 'Read only' : 'Off');
+        }
+        return array_values($fields);
+    }
+
+    private function deviceUpdateSummary(): string
+    {
+        $updated = (int) (json_decode($this->ReadAttributeString('DeviceCache'), true)['updatedAt'] ?? 0);
+        return $updated > 0 ? sprintf($this->Translate('Last device update · %s'), date('Y-m-d H:i:s', $updated)) : $this->Translate('No device data yet');
+    }
+
+    /** Keep one sign-in action. Promote it only when a new sign-in is the next step. */
+    private function accountFormActions(array $items, string $state, string $block): array
+    {
+        $items = $this->SetFormFieldVisibility($items, ['TwoFactor'], $state === 'awaiting2FA');
+        $items = $this->SetFormFieldVisibility($items, ['RecoveryInstructions', 'ReleaseHint', 'ReleaseHold'], $block !== '');
+        $items = $this->SetFormFieldVisibility($items, ['LoadAlbums'], $this->ReadPropertyBoolean('EnablePhotos'));
+        $items = $this->SetFormFieldVisibility($items, ['RefreshContactList'], $this->ReadPropertyBoolean('EnableContacts'));
+        $actions = array_column($items, null, 'name');
+        $actions['AuthenticationResult']['caption'] = $this->GetBuffer('AuthenticationFeedback')
+            ?: $this->errorMessage($block ?: $this->ReadAttributeString('LastError'));
+        $actions['PhotoResult']['caption'] = $this->ReadAttributeString('PhotoError');
+        $actions['ContactResult']['caption'] = $this->errorMessage($this->ReadAttributeString('ContactsError'));
+        foreach (['PhotoResult', 'ContactResult'] as $field) {
+            $actions[$field]['visible'] = $actions[$field]['caption'] !== '';
+        }
+        $actions['SignInHelp']['expanded'] = $block !== '';
+        if ($block !== '') {
+            $actions['SignIn']['onClick'] = 'ICAC_LoginFromForm($id, true);';
+            $actions['SignIn']['confirm'] = $this->Translate('Have you checked the Apple account? Release the local hold and start one sign-in attempt? Pauses, cooldowns and attempt limits remain in effect.');
+            if ($block === 'accountLocked') {
+                $actions['SignInHelp']['caption'] = $this->Translate('Check your Apple account');
+            }
+        }
+        if ($block !== '' || in_array($state, ['authenticated', 'awaiting2FA'], true)) {
+            $actions['SignInHelp']['items'][] = $actions['SignIn'];
+            unset($actions['SignIn']);
+        }
+        $actions['SignInHelp']['items'][] = $actions['ReleaseHint'];
+        $actions['SignInHelp']['items'][] = $actions['ReleaseHold'];
+        unset($actions['ReleaseHint'], $actions['ReleaseHold']);
+        if ($state === 'authenticated' && $block === '' && !$this->ReadPropertyBoolean('PauseRequests')) {
+            $actions = ['RefreshDeviceList' => $actions['RefreshDeviceList']] + $actions;
+        }
+        try {
+            $wait = max($this->AuthenticationWait('login'), $this->ReadAttributeInteger('RetryAt') - $this->AccountProtectionTime());
+            $message = sprintf($this->Translate('Wait before signing in · %d seconds at form load'), $wait);
+        } catch (\ICloudServices\AppleException) {
+            $wait = null;
+            $message = $this->Translate('Login wait unavailable. Check account protection.');
+        }
+        $actions['LoginWait']['visible'] = $wait !== 0 && (isset($actions['SignIn']) || $block !== '');
+        $actions['LoginWait']['caption'] = $message;
+        $actions['AccountProtection']['items'][0]['caption'] = $message;
+        return $actions;
     }
 
     private function configurationValid(): bool

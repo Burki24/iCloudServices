@@ -12,8 +12,8 @@ Geräteinstanzen sind nicht erforderlich.
 
 ## Einrichtung
 
-1. Das vorhandene **iCloud Konto** verwenden und dort unter **iCloud Kontakte
-   (optional)** den **lesenden Kontaktzugriff** aktivieren.
+1. Im vorhandenen **iCloud Konto** unter **iCloud Kontakte** den
+   **lesenden Kontaktzugriff** aktivieren.
 2. Das Kontakt-Aktualisierungsintervall festlegen: standardmäßig 3600 Sekunden,
    zulässig sind 900 bis 604800 Sekunden.
 3. **iCloud Kontakte** anlegen und mit diesem Konto verbinden.

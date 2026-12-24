@@ -2,6 +2,10 @@
 
 ## Neu
 
+- **iCloud Konto:** Die Instanz zeigt den Sitzungsstatus oben und öffnet
+  bei Bedarf die Kontoprüfung oder die Zwei-Faktor-Bestätigung. Einstellungen,
+  Kontoschutz und lokale Daten haben eigene aufklappbare Bereiche.
+  Bestehende Einstellungen bleiben erhalten.
 - **iCloud Konto:** Bei Apple-Fehler `-20209` führt der Link **Konto auf
   iforgot.apple.com prüfen** in den Anmeldeoptionen zur Kontowiederherstellung.
 - Unter **Spenden / Schenkung** öffnet das PayPal-Logo in jeder Instanzkonfiguration die PayPal.Me-Seite des Autors.

@@ -21,7 +21,9 @@ $a = $newAccount('expired');
 $setAttribute($a, 'AccountBlock', 'authentication');
 $before = $attrs($a);
 $form = json_decode($a->GetConfigurationForm(), true);
-$check(isset($form['actions'][2]['confirm']) && str_contains($form['actions'][2]['onClick'], 'true'), 'Blocked Sign in must request explicit confirmation.');
+$help = array_column($form['actions'], null, 'name')['SignInHelp'];
+$signIn = array_column($help['items'], null, 'name')['SignIn'];
+$check($help['expanded'] && !empty($signIn['confirm']) && $signIn['onClick'] === 'ICAC_LoginFromForm($id, true);', 'Blocked Sign in must request explicit confirmation.');
 $check(!$a->LoginFromForm(false) && $a->transport->requests === [], 'Without confirmation a local hold must not be released or contact Apple.');
 $check($attrs($a)['AccountBlock'] === 'authentication' && $attrs($a)['AuthenticationAttempts'] === $before['AuthenticationAttempts'], 'Unconfirmed recovery must preserve the hold and attempt counters.');
 $check(str_contains($feedback($a), 'local hold') && str_contains($feedback($a), 'not prove'), 'The result must distinguish a module hold from an Apple account lock.');
@@ -47,7 +49,9 @@ $check($attrs($a)['AccountBlock'] === 'authentication', 'A paused form action mu
 $a = $newAccount();
 $check($a->LoginFromForm(false) && $a->transport->requests === [] && str_contains($feedback($a), 'existing session'), 'Reused authentication must be clearly distinguished from a new password login.');
 $form = json_decode($a->GetConfigurationForm(), true);
-$check(!isset($form['actions'][2]['confirm']) && str_contains($form['actions'][2]['onClick'], 'false'), 'Normal Sign in must not request a hold-release confirmation.');
+$help = array_column($form['actions'], null, 'name')['SignInHelp'];
+$signIn = array_column($help['items'], null, 'name')['SignIn'];
+$check(!$help['expanded'] && !isset($signIn['confirm']) && $signIn['onClick'] === 'ICAC_LoginFromForm($id, false);', 'Normal Sign in must not request a hold-release confirmation.');
 $lock = 'ICloudServices.' . $idOf($a);
 IPS_SemaphoreEnter($lock, 1000);
 try {

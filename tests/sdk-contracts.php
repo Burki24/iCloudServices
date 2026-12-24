@@ -168,14 +168,17 @@ foreach ($knownModules as $moduleID => $folder) {
     $actions = array_column($form['actions'] ?? [], null, 'name');
     $recoveryLink = null;
     if ($module['prefix'] === 'ICAC') {
-        $recoveryLink = $actions['AppleAccountRecovery'] ?? [];
+        $help = array_column($actions['SignInHelp']['items'], null, 'name');
+        $recoveryLink = $help['AppleAccountRecovery'] ?? [];
         $check(
             ($recoveryLink['type'] ?? '') === 'Button' && ($recoveryLink['link'] ?? false) === true
             && ($recoveryLink['onClick'] ?? '') === "echo 'https://iforgot.apple.com/';",
             'Account recovery must open only the fixed Apple URL without account data or a module action.'
         );
         $translations = json_decode(file_get_contents($folder . '/locale.json'), true, 512, JSON_THROW_ON_ERROR)['translations']['de'];
-        $hint = $actions['AppleAccountRecoveryHint']['caption'] ?? '';
+        $hint = $help['AppleAccountRecoveryHint']['caption'] ?? '';
+        $check(($help['AppleAccountRecoveryHint']['link'] ?? true) === false
+            && !str_contains($translations[$hint] ?? '', 'iCloud.com'), 'Do not auto-link the browser example before the recovery button.');
         $check(str_contains($hint, '-20209') && str_contains($translations[$hint] ?? '', '-20209')
             && str_contains($translations[$recoveryLink['caption']] ?? '', 'iforgot.apple.com'), 'Explain the recovery link and Apple error in both languages.');
     }
