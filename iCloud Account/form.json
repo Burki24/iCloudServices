@@ -176,6 +176,18 @@
             ]
         },
         {
+            "type": "Label",
+            "name": "AppleAccountRecoveryHint",
+            "caption": "If Apple reports error -20209, check your account before signing in again, even if iCloud.com works."
+        },
+        {
+            "type": "Button",
+            "name": "AppleAccountRecovery",
+            "caption": "Check account at iforgot.apple.com",
+            "link": true,
+            "onClick": "echo 'https://iforgot.apple.com/';"
+        },
+        {
             "type": "Button",
             "caption": "Refresh devices",
             "onClick": "ICAC_RefreshDevices($id);"

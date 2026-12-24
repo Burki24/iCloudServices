@@ -2,6 +2,8 @@
 
 ## Neu
 
+- **iCloud Konto:** Bei Apple-Fehler `-20209` führt der Link **Konto auf
+  iforgot.apple.com prüfen** in den Anmeldeoptionen zur Kontowiederherstellung.
 - Unter **Spenden / Schenkung** öffnet das PayPal-Logo in jeder Instanzkonfiguration die PayPal.Me-Seite des Autors.
 
 ## Fixes

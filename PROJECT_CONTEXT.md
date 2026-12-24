@@ -1,5 +1,45 @@
 # Entwicklungsstand
 
+## Apple-Fehler -20209 und erfolgreiche Wiederanmeldung (24.12.2026)
+
+Nach einem Neustart scheiterte die Geräteabfrage mit HTTP 450 und die
+einmalige Erneuerung per `accountLogin` mit HTTP 421. Bei der ausdrücklich
+gestarteten Passwortanmeldung antwortete Apple auf `signin/init` mit HTTP 200
+und auf `signin/complete` mit HTTP 403 und dem Dienstcode `-20209`
+(`accountLocked`). Damit endete der Versuch vor der 2FA. Der Benutzer konnte
+iCloud.com im Browser weiterhin nutzen. Auch eine nach dem Modulupdate mit
+`sessionFresh` protokollierte Anmeldung ohne alte Sitzungsdaten erhielt
+dieselbe Sperrantwort.
+
+Der Benutzer bestätigte die Kontoprüfung über [iforgot.apple.com](https://iforgot.apple.com/)
+und die anschließende Wiederanmeldung mit 2FA. Der lesend geprüfte
+Produktivverlauf belegt folgende Schritte in Symcon.
+
+1. Nach Aufheben der Abfragepause folgten `sessionFresh`, `signinInit`
+   (200) und `signinComplete` (409). Diesmal stand die Codebestätigung aus.
+2. `requestCode` (202, `authenticationIncomplete`) ließ die Bestätigung offen.
+   Ein weiterer Klick auf **Anmelden** wurde lokal mit `challengePending`
+   abgefangen. Der bereits zugestellte Code konnte bestätigt werden.
+3. `verifyCode` und `trustBrowser` erhielten jeweils HTTP 204. Der
+   Sitzungsaustausch (`sessionRenewal`) und der Geräteabruf erhielten HTTP 200.
+   Die Instanz war aktiv (102). Der Kontaktabruf und zwei weitere
+   Geräteabrufe waren ebenfalls erfolgreich.
+
+Der Auslöser der Sperrantwort bleibt offen. Im untersuchten Zeitraum gab es
+keinen Beleg für parallele Apple-Anmeldungen des Testsystems oder eine
+automatische Passwortschleife. Die erfolgreiche Abfolge belegt weder eine
+allgemeine Entsperrgarantie noch die Notwendigkeit eines Passwortwechsels.
+Vergleichbare Beobachtungen beschreiben [Home Assistant #194086](https://github.com/home-assistant/core/issues/194086)
+und [iCloud3 #766](https://github.com/gcobb321/icloud3/issues/766#issuecomment-7874228615).
+
+Das Kontoformular bietet bei den Anmeldeaktionen einen festen Link zur
+[Apple-Kontowiederherstellung](https://iforgot.apple.com/) mit Hinweis auf
+`-20209`. Der Link enthält keine Kontodaten und startet keine Modulaktion.
+Die Freigabe in Symcon bleibt ausdrücklich zu bestätigen. Pausen,
+Wartefristen und Versuchslimits bleiben wirksam. Eine normale Neuanmeldung
+erhält alle drei Caches. Abmeldung, Deaktivierung und Änderungen der
+Zugangsdaten löschen sie weiterhin.
+
 ## Erste Stable-Veröffentlichung von iCloud Services 0.54
 
 Am 28.11.2026 wurde die Veröffentlichung im Stable-Kanal des Symcon Module

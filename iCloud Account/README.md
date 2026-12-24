@@ -64,8 +64,7 @@ Versuch das Konto in einer iCloud-Browsersitzung prüfen; die bestehenden
 Wartefristen und Versuchslimits gelten weiterhin.
 
 Eine gültige Sitzung bleibt nach einem Symcon-Neustart erhalten. Ist sie
-abgelaufen oder hat Apple sie mit dem Fehlercode `-20209` abgewiesen, prüfe
-zuerst das Konto bei Apple. Wähle anschließend **Anmelden** und bestätige
+abgelaufen, wähle **Anmelden** und bestätige nach der Kontoprüfung
 gegebenenfalls die Freigabe. Die neue Anmeldung beginnt ohne Cookies und
 Vertrauensdaten der alten Sitzung. Apple kann erneut einen Code anfordern.
 Geräte, Kontakte und lokale Fotovorschauen bleiben auch bei einem
@@ -77,6 +76,32 @@ entfernst du auch die Geräte-, Kontakt- und Fotocaches. Dasselbe geschieht,
 wenn du die Zugangsdaten änderst oder das Konto deaktivierst. Geräte und
 Daten bei Apple bleiben unverändert. Erneutes Aktivieren allein startet
 keine Anmeldung.
+
+### Wiederanmeldung nach einer Sperrantwort
+
+Mit dem Fehlercode `-20209` meldet Apple eine Sicherheitssperre. Die Anmeldung
+in Symcon kann schon vor der Codeabfrage scheitern, während iCloud.com im
+Browser weiterhin funktioniert. Der Code allein verrät weder den Auslöser
+noch, ob das gespeicherte Passwort falsch ist.
+
+1. Stoppe weitere Anmeldeversuche. Wähle in **iCloud Konto** unter den
+   Anmeldeaktionen **Konto auf iforgot.apple.com prüfen**. Der Link öffnet
+   [Apples Kontowiederherstellung](https://iforgot.apple.com/) im Browser.
+2. Folge den Anweisungen von Apple. Falls du dort dein Passwort ändern musst,
+   aktualisiere es auch in der Kontoinstanz und wähle **Übernehmen**.
+   Eine Änderung der Zugangsdaten löscht die lokalen Caches.
+3. Kehre nach der Kontoprüfung zu Symcon zurück. Beachte die angezeigte
+   Wartezeit, wähle **Anmelden** und bestätige bei Rückfrage die Freigabe
+   der lokalen Schutzsperre. Der Link allein hebt diese Sperre nicht auf.
+4. Gib den sechsstelligen Code vom vertrauenswürdigen Gerät unter
+   **Zwei-Faktor-Authentifizierung** ein und wähle **Code bestätigen**.
+   Ist das Codefeld bereits sichtbar und der Code eingetroffen, bestätige
+   ihn direkt, ohne erneut auf **Anmelden** zu klicken.
+
+Im bestätigten Praxisfall funktionierten nach dieser Kontoprüfung und
+anschließender 2FA die Geräte- und Kontaktabfragen wieder. **Lokale Sitzung
+löschen** ist für die Wiederanmeldung nicht erforderlich. Bei einer erneuten
+Sperrantwort beachte die [Hinweise von Apple zu gesperrten Accounts](https://support.apple.com/de-de/102640).
 
 ## Schnellere Standortupdates
 
@@ -183,10 +208,9 @@ Eine normale, nur auf Fotos oder Kontakte beschränkte Zugriffsablehnung bleibt
 auf diesen Dienst beschränkt. Eine Sperrantwort ohne bekannten Dienstcode
 belegt den genauen Sperrgrund nicht.
 
-Bei einer Sicherheitsprüfung iCloud im Browser öffnen und die von Apple
-angeforderten Schritte durchführen. Je nach Fall genügen eine PIN und das
-bestehende Passwort; eine Passwortänderung ist nicht immer erforderlich.
-Das Modul fordert keinen Passwortwechsel aufgrund einer bloßen HTTP-Ablehnung.
+Bei `-20209` folge den [Schritten zur Wiederanmeldung](#wiederanmeldung-nach-einer-sperrantwort).
+Bei einer zusätzlichen Sicherheitsprüfung öffne iCloud im Browser und
+führe die von Apple angeforderten Schritte durch.
 Eine zusätzliche Kontoprüfung (HTTP 412 im Anmeldeablauf) und neue
 Nutzungsbedingungen stoppen weitere Anfragen bis zur manuellen Prüfung.
 Das Modul stimmt Bedingungen nicht automatisch zu und wiederholt keine

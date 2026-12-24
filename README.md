@@ -78,6 +78,14 @@ Die Anbindung verwendet Apples Web-Endpunkte. Apple stellt dafür keine zugesich
 
 Ein Konto kann mehrere Geräte bedienen; mehrere Apple-Konten verwenden getrennte Kontoinstanzen. Das Konto speichert Sitzung und Gerätecache über Symcon-Neustarts hinweg. Passwörter und Sitzungstokens gehören zu den vertraulichen Instanzdaten; Symcon-Konfiguration und Backups entsprechend schützen.
 
+**Apple-Fehler `-20209` bei der Anmeldung** kann auch auftreten, wenn du
+iCloud.com im Browser weiterhin öffnen kannst. Prüfe deinen Apple-Account
+über [iforgot.apple.com](https://iforgot.apple.com/) und folge den Anweisungen
+von Apple. Im bestätigten Praxisfall funktionierte danach die erneute
+Anmeldung in Symcon mit Zwei-Faktor-Authentifizierung (2FA).
+Die [Schritte zur Wiederanmeldung](iCloud%20Account/README.md#wiederanmeldung-nach-einer-sperrantwort)
+findest du in der Anleitung zu **iCloud Konto**.
+
 Wer bereits **Beta 0.49** installiert hat, kann im bestehenden Store-Eintrag
 über **Betaeinstellungen → Kanal wechseln** auf Stable umstellen.
 Installationen über Module Control können über die bestehende GitHub-Einbindung

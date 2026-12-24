@@ -607,7 +607,7 @@ class iCloudAccount extends IPSModuleStrict
             'rateLimited'              => 'Apple requests a pause. Try again later.',
             'retryBackoff'             => 'Requests are temporarily delayed after a connection or server failure. No new sign-in is needed.',
             'accessDenied'             => 'Apple denied access. Check the account in a browser.',
-            'accountLocked'            => 'Apple returned a lock response. Requests are stopped. Check or unlock the account with Apple; a code and the existing password may suffice. A password change is not necessarily required.',
+            'accountLocked'            => 'Apple reported a lock. Requests have stopped. Follow the instructions at iforgot.apple.com before signing in here again.',
             'accountReviewRequired'    => 'Apple requires an additional account security check. Open iCloud in a browser and complete the requested steps before resuming.',
             'termsRequired'            => 'Apple requires acceptance of updated iCloud terms. Review them in a browser before resuming. The module does not accept terms automatically.',
             'authenticationDisabled'   => 'New sign-ins and verification requests are disabled on this system. Existing sessions remain usable. Enable authentication only on the system where you intend to sign in.',
