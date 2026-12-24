@@ -19,12 +19,18 @@ final class AppleClient
 
     public function __construct(private readonly AppleTransport $transport, array $session = [], private readonly ?\Closure $diagnostic = null, private readonly ?\Closure $reserveCodeRequest = null, private readonly ?\Closure $sending = null)
     {
-        $this->session = $session + ['state' => 'signedOut', 'clientId' => bin2hex(random_bytes(16)), 'headers' => [], 'challengeAt' => 0];
+        $this->session = $session + ['state' => 'signedOut', 'headers' => [], 'challengeAt' => 0];
+        if ($this->canResume()) {
+            $this->session['clientId'] ??= bin2hex(random_bytes(16));
+        }
     }
 
-    /** Session snapshot for protected Symcon attributes; contains no password/2FA code. */
+    /** Only an active session or a pending challenge may retain cookies and trust material. */
     public function session(): array
     {
+        if (!$this->canResume()) {
+            return ['state' => $this->session['state']];
+        }
         return array_replace($this->session, ['cookies' => $this->transport->cookies()]);
     }
 
@@ -34,7 +40,7 @@ final class AppleClient
         if (trim($username) === '' || $password === '') {
             throw new AppleException('configuration');
         }
-        $this->session['state'] = 'signedOut';
+        $this->session = ['state' => 'signedOut', 'clientId' => bin2hex(random_bytes(16)), 'headers' => [], 'challengeAt' => 0];
         $srp = new AppleSrp($username);
         $init = $this->auth('POST', '/signin/init', ['accountName' => $username, 'a' => $srp->publicValue(), 'protocols' => ['s2k', 's2k_fo']]);
         $this->expect($init, [200]);
@@ -207,6 +213,11 @@ final class AppleClient
             throw new AppleException('response');
         }
         return ContactsDirectory::normalize($snapshot['contacts']);
+    }
+
+    private function canResume(): bool
+    {
+        return in_array($this->session['state'], ['authenticated', 'awaiting2FA'], true);
     }
 
     /** One authenticated POST, never token renewal, password login or an automatic retry. */
@@ -465,6 +476,10 @@ final class AppleClient
         $acceptedCode = $operation === 'verifyCode' && self::acceptedCodeConflict($response);
         $this->diagnose($operation, $response['status'], $reason ?: ($response['status'] < 400 || $acceptedCode ? 'ok' : 'response'), $appleCode);
         if ($reason !== '') {
+            // Releasing the local hold must not reactivate an explicitly rejected session or challenge.
+            if ($reason === 'accountLocked' && $this->canResume()) {
+                $this->session['state'] = 'expired';
+            }
             throw new AppleException($reason, $response['status'], $response['status'] === 429 ? self::retryAfter($response) : 0, $appleCode);
         }
         foreach (['scnt', 'x-apple-id-session-id', 'x-apple-session-token', 'x-apple-twosv-trust-token', 'x-apple-id-account-country'] as $name) {

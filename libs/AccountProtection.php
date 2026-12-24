@@ -224,7 +224,7 @@ trait AccountProtection
             $entries = json_decode($this->GetAccountDiagnostics(), true, 512, JSON_THROW_ON_ERROR);
             $entries[] = $entry;
             $this->WriteAttributeString('AccountDiagnostics', json_encode(array_slice($entries, -50), JSON_THROW_ON_ERROR));
-            $normal = in_array($entry['reason'], ['ok', 'sessionReused', 'verificationRequired'], true);
+            $normal = in_array($entry['reason'], ['ok', 'sessionReused', 'sessionFresh', 'verificationRequired'], true);
             $message = $entry['reason'] === 'ok'
                 ? ($status > 0 ? ($operation === 'verifyCode' ? 'Apple hat den Bestätigungscode akzeptiert. Anschließendes Vertrauen und Kontositzung müssen weiterhin erfolgreich sein.' : 'Apple-Antwort empfangen. Die Annahme einer Anfrage bestätigt noch keine Gerätewirkung.') : 'Verarbeitungsschritt abgeschlossen; das bedeutet keine zusätzliche Apple-Abfrage.')
                 : $this->CloudDebugReason($entry['reason']);
@@ -243,7 +243,7 @@ trait AccountProtection
 
     private function diagnosticReasonAllowed(mixed $reason): bool
     {
-        return in_array($reason, self::DIAGNOSTIC_REASONS, true) || in_array($reason, ['accountReviewRequired', 'termsRequired', 'authenticationDisabled', 'authenticationIncomplete'], true);
+        return in_array($reason, self::DIAGNOSTIC_REASONS, true) || in_array($reason, ['accountReviewRequired', 'termsRequired', 'authenticationDisabled', 'authenticationIncomplete', 'sessionFresh'], true);
     }
 
     private function isSecurityEvent(string $operation, string $reason): bool

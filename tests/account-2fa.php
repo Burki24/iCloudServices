@@ -51,7 +51,8 @@ foreach (['login', 'verify', 'resend'] as $operation) {
     $check($attrs($a)['LastError'] === 'authenticationIncomplete' && $attrs($a)['DeviceCache'] === $before['DeviceCache'], 'An incomplete authentication must preserve inventory and have a distinct error reason.');
     $check(str_contains($feedback($a), 'HTTP 202') && str_contains($feedback($a), 'not a successful sign-in'), 'The form must explain incomplete HTTP 202 without claiming a wrong code or a successful sign-in.');
     $events = $security($a);
-    $check($events[0]['httpStatus'] === 202 && end($events)['httpStatus'] === 202 && end($events)['reason'] === 'authenticationIncomplete', 'Request and action diagnostics must preserve HTTP 202 and its fixed meaning.');
+    $requestEvent = array_find($events, static fn ($event) => in_array($event['operation'], ['signinInit', 'verifyCode', 'requestCode'], true));
+    $check(($requestEvent['httpStatus'] ?? null) === 202 && end($events)['httpStatus'] === 202 && end($events)['reason'] === 'authenticationIncomplete', 'Request and action diagnostics must preserve HTTP 202 and its fixed meaning.');
     $check(!str_contains(json_encode($events) . $feedback($a), 'PRIVATE-'), 'Provider text and private data must stay out of the form and diagnostics.');
     $a->ApplyChanges();
     $a->GetConfigurationForm();
@@ -61,6 +62,7 @@ foreach (['login', 'verify', 'resend'] as $operation) {
 $a = $newAccount('awaiting2FA');
 $a->transport->enqueue('POST', '/verify/trusteddevice/securitycode', 409, ['securityCode' => ['valid' => true], 'serviceErrors' => [['code' => '-20209']]]);
 $check(!$a->VerifyCode('654321') && $attrs($a)['AccountBlock'] === 'accountLocked' && count($a->transport->requests) === 1, 'An explicit Apple security lock must still stop a valid code.');
+$check(json_decode($attrs($a)['Session'], true) === ['state' => 'expired'], 'An explicit lock must end the rejected challenge.');
 
 $a = $newAccount('awaiting2FA');
 for ($attempt = 0; $attempt < 5; $attempt++) {

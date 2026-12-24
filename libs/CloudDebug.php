@@ -48,6 +48,7 @@ trait CloudDebug
     {
         return match ($reason) {
             'ok', 'sessionReused'                                                     => 'Vorgang verarbeitet; eine vorhandene Sitzung wird ohne neue Passwortanmeldung verwendet.',
+            'sessionFresh'                                                            => 'Neue Anmeldung ohne Daten der vorherigen Sitzung gestartet. Gespeicherte Geräte, Kontakte und Fotos bleiben erhalten.',
             'verificationRequired', 'awaiting2FA', 'challengePending'                 => 'Ein Bestätigungscode ist erforderlich. Den aktuellen Gerätecode bestätigen, statt erneut eine Anmeldung zu starten.',
             'authenticationIncomplete'                                                => 'Apple hat die Authentifizierung mit HTTP 202 noch nicht abgeschlossen. Das ist keine erfolgreiche Anmeldung und kein Beweis für einen falschen Code. Konto im iCloud-Browser prüfen; keine automatische Wiederholung.',
             'authenticationDisabled'                                                  => 'Neue Anmeldungen sind auf diesem System ausgeschaltet. Die bewusste Systemeinstellung gilt auch für Codeanforderungen.',

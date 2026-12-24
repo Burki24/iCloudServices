@@ -39,6 +39,7 @@ foreach (['devices', 'photos', 'contacts'] as $service) {
         'devices' => $a->RefreshDevices(), 'photos' => $a->RefreshPhotoAlbums(), default => $a->RefreshContacts()
     };
     $check($attrs($a)['AccountBlock'] === 'accountLocked', 'A shared account lock must not be mistaken for a service-only refusal: ' . $service);
+    $check(json_decode($attrs($a)['Session'], true) === ['state' => 'expired'], 'A confirmed account lock cannot leave reusable credentials in ' . $service);
     $check(!$a->RefreshDevices() && count($a->transport->requests) === 1, 'A service lock must stop the other services too.');
 }
 foreach (['errorCode', 'serverErrorCode'] as $field) {
@@ -96,6 +97,63 @@ $a->transport->enqueue('POST', '/refreshClient', 450);
 $a->transport->enqueue('POST', '/accountLogin', 421);
 $check(!$a->RefreshDevices() && count($a->transport->requests) === 2, 'Secondary-session expiry must stop after the rejected token renewal.');
 $check(!$a->LoginFromForm(true) && count($a->transport->requests) === 2 && $attrs($a)['AccountBlock'] === 'authentication', 'Secondary-session recovery must not submit a new login or release its hold.');
+
+// A rejected renewal and a rejected password exchange must not contaminate the next sign-in.
+$a = $newAccount();
+IPS_SetProperty($idOf($a), 'EnableContacts', true);
+$a->ApplyChanges();
+$setAttribute($a, 'ContactsCache', '{"contacts":[{"id":"private-contact"}],"updatedAt":123}');
+$cacheKeys = array_flip(['DeviceCache', 'ContactsCache', 'PhotoAlbums', 'PhotoStorageID', 'PhotoStorageKey']);
+$caches = array_intersect_key($attrs($a), $cacheKeys);
+$old = json_decode($attrs($a)['Session'], true);
+$t = $a->transport;
+$t->enqueue('POST', '/refreshClient', 450);
+$t->enqueue('POST', '/accountLogin', 421);
+$check(!$a->RefreshDevices() && count($t->requests) === 2, 'Expiry allows one token renewal only.');
+$check($t->requests[1]['body']['trustToken'] === $old['headers']['x-apple-twosv-trust-token'], 'The valid session must supply its trust token during renewal.');
+$check(json_decode($attrs($a)['Session'], true) === ['state' => 'expired'], 'A rejected renewal must discard all session material.');
+
+// Simulate older installations which persisted headers, endpoints and cookies after expiry.
+$old['state'] = 'expired';
+$old['headers']['x-apple-id-session-id'] = 'PRIVATE-OLD-ID';
+$setAttribute($a, 'Session', json_encode($old, JSON_THROW_ON_ERROR));
+$t->enqueue('POST', '/signin/init', 200, $fixtures['vectors'][0]['challenge'], ['scnt' => 'PRIVATE-FRESH']);
+$t->enqueue('POST', '/signin/complete', 403, ['serviceErrors' => [['code' => '-20209']]]);
+$check(!$a->LoginFromForm(true) && count($t->requests) === 4 && $attrs($a)['AccountBlock'] === 'accountLocked', 'Recovery must respect a new Apple refusal without retry.');
+$check($a->restoredSessions[1] === [], 'Start with an empty transport cookie jar even for legacy sessions.');
+$init = $t->requests[2]['headers'];
+$complete = $t->requests[3];
+$check(!isset($init['scnt']) && !isset($init['x-apple-id-session-id']) && $init['X-Apple-Frame-Id'] !== $old['clientId'], 'Do not restore the previous sign-in context.');
+$check($complete['headers']['scnt'] === 'PRIVATE-FRESH' && $complete['body']['trustTokens'] === [], 'Only this exchange may supply authentication headers.');
+$check(json_decode($attrs($a)['Session'], true) === ['state' => 'signedOut'], 'Rejected sign-in must not persist cookies or transient credentials.');
+$check(array_intersect_key($attrs($a), $cacheKeys) === $caches, 'Failed recovery must preserve all account caches.');
+$check(!$a->LoginFromForm(true) && count($t->requests) === 4, 'A clean session must not reset attempt spacing.');
+$a->clock += 60;
+$t->enqueue('POST', '/signin/init', 200, $fixtures['vectors'][0]['challenge']);
+$t->enqueue('POST', '/signin/complete', 409, [], ['scnt' => 'PRIVATE-CHALLENGE', 'x-apple-session-token' => 'PRIVATE-NEW']);
+$t->enqueue('PUT', '/verify/trusteddevice/securitycode', 204);
+$check(!$a->Login() && count($t->requests) === 7 && $a->restoredSessions[2] === [], 'The next allowed attempt starts independently.');
+$frame = $t->requests[4]['headers']['X-Apple-Frame-Id'];
+$check($frame !== $init['X-Apple-Frame-Id'] && !isset($t->requests[4]['headers']['scnt']), 'A rejected sign-in cannot seed the next one.');
+$check(!$a->Login() && count($t->requests) === 7 && array_intersect_key($attrs($a), $cacheKeys) === $caches, 'Keep caches and a pending challenge on repeated clicks.');
+$t->enqueue('POST', '/verify/trusteddevice/securitycode', 204);
+$t->enqueue('GET', '/2sv/trust', 204, [], ['x-apple-twosv-trust-token' => 'PRIVATE-TRUST']);
+$t->enqueue('POST', '/accountLogin', 200, ['dsInfo' => ['dsid' => '12345'], 'webservices' => ['findme' => ['url' => 'https://p01-fmipweb.icloud.com']]]);
+$refreshOK($a);
+$check($a->VerifyCode('654321') && $t->requests[7]['headers']['X-Apple-Frame-Id'] === $frame && $t->requests[7]['headers']['scnt'] === 'PRIVATE-CHALLENGE', 'Verification must continue the fresh challenge.');
+$check($t->requests[9]['body']['trustToken'] === 'PRIVATE-TRUST' && $t->requests[9]['body']['dsWebAuthToken'] === 'PRIVATE-NEW', 'Continue with newly issued trust and session tokens only.');
+unset($cacheKeys['DeviceCache'], $caches['DeviceCache']);
+$check(array_intersect_key($attrs($a), $cacheKeys) === $caches && $a->Login(), 'Successful inventory refresh preserves other caches and allows reuse.');
+$reasons = array_count_values(array_column($security($a), 'reason'));
+$check(($reasons['sessionFresh'] ?? 0) === 2 && ($reasons['sessionReused'] ?? 0) === 1 && !str_contains($a->GetAccountSecurityDiagnostics(), 'PRIVATE-'), 'Report only permitted fresh sign-ins and actual reuse without secrets.');
+
+// A timed-out challenge from an earlier version must not seed the next password exchange.
+$a = $newAccount('awaiting2FA');
+$expired = json_decode($attrs($a)['Session'], true);
+$expired['challengeAt'] = time() - 601;
+$setAttribute($a, 'Session', json_encode($expired, JSON_THROW_ON_ERROR));
+$a->transport->enqueue('POST', '/signin/init', 503);
+$check(!$a->Login() && $a->restoredSessions === [[]] && $attrs($a)['RetryAt'] > $a->clock, 'Start clean after a timed-out challenge and retain server backoff.');
 
 // Older diagnostic data is backfilled once; routine traffic cannot evict security events.
 $a = $newAccount();

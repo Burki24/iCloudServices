@@ -14,6 +14,7 @@
             "appleCode": "Apple-Fehlercode",
             "Successful": "Erfolgreich",
             "Existing session reused": "Bestehende Sitzung weiterverwendet",
+            "New sign-in started without previous session data": "Neue Anmeldung ohne Daten der vorherigen Sitzung gestartet",
             "Apple rejected the sign-in credentials. This does not prove that the password is wrong. Check or unlock the account in a browser before trying again.": "Apple hat die Anmeldung mit den Zugangsdaten abgelehnt. Das beweist nicht, dass das Passwort falsch ist. Vor einem weiteren Versuch das Konto im Browser prüfen oder entsperren.",
             "Apple returned a lock response. Requests are stopped. Check or unlock the account with Apple; a code and the existing password may suffice. A password change is not necessarily required.": "Apple hat eine Sperrantwort geliefert. Die Abfragen sind gestoppt. Das Konto bei Apple prüfen oder entsperren; dafür können ein Code und das bestehende Passwort genügen. Eine Passwortänderung ist nicht zwingend erforderlich.",
             "Apple requires an additional account security check. Open iCloud in a browser and complete the requested steps before resuming.": "Apple verlangt eine zusätzliche Kontosicherheitsprüfung. iCloud im Browser öffnen und die angeforderten Schritte vor dem Fortsetzen abschließen.",

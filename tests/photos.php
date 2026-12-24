@@ -205,6 +205,13 @@ try {
     $inventoryAfterExpiry = json_decode($photoAccount->GetDevices(), true, 512, JSON_THROW_ON_ERROR);
     $check(!$inventoryAfterExpiry['success'] && $inventoryAfterExpiry['state'] === 'expired', 'A Photos session expiry must also invalidate Find My availability.');
     $check($widget->ReadPhotoWidget('image', 0, 'photo-1')['success'], 'A cloud session expiry must not prevent local playback.');
+    $recovery = new AccountFixtureTransport();
+    $photoAccount->transport = $recovery;
+    $recovery->enqueue('POST', '/signin/init', 200, $fixtures['vectors'][0]['challenge']);
+    $recovery->enqueue('POST', '/signin/complete', 403, ['serviceErrors' => [['code' => '-20209']]]);
+    $check(!$photoAccount->LoginFromForm(true) && count($recovery->requests) === 2 && $recovery->queue === [], 'Photo session recovery must stop on refusal.');
+    $check($forward('GetPhotoPage', $album) === $snapshot && $forward('GetPhotoImagePage', $pageArgs + ['Version' => $image['version']]) === $afterMigration, 'The same encrypted previews must remain readable after a failed sign-in.');
+    $photoAccount->transport = $transport;
     IPS_SetProperty($photoAccountID, 'EnablePhotos', false);
     IPS_ApplyChanges($photoAccountID);
     $check($widget->ReadPhotoWidget('model')['revoked'] && glob(PhotosFixtureAccount::$root . '/' . $photoAccountID . '/*') === [], 'Disabling Photos revokes playback and removes all account-owned files.');

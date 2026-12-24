@@ -63,7 +63,20 @@ weder einen falschen Code noch eine erfolgreiche Anmeldung. Vor einem weiteren
 Versuch das Konto in einer iCloud-Browsersitzung prüfen; die bestehenden
 Wartefristen und Versuchslimits gelten weiterhin.
 
-Die Sitzung bleibt nach einem Symcon-Neustart erhalten. Eine Änderung der Zugangsdaten oder das Deaktivieren löscht die lokale Sitzung und den Gerätecache. **Lokale Sitzung löschen** meldet nur diese Instanz lokal ab; der Apple-Account wird nicht gesperrt und Geräte werden nicht verändert. Erneutes Aktivieren allein startet keine Anmeldung.
+Eine gültige Sitzung bleibt nach einem Symcon-Neustart erhalten. Ist sie
+abgelaufen oder hat Apple sie mit dem Fehlercode `-20209` abgewiesen, prüfe
+zuerst das Konto bei Apple. Wähle anschließend **Anmelden** und bestätige
+gegebenenfalls die Freigabe. Die neue Anmeldung beginnt ohne Cookies und
+Vertrauensdaten der alten Sitzung. Apple kann erneut einen Code anfordern.
+Geräte, Kontakte und lokale Fotovorschauen bleiben auch bei einem
+fehlgeschlagenen Versuch gespeichert. Ein erfolgreicher Geräteabruf
+aktualisiert die Geräteliste wie gewohnt.
+
+**Lokale Sitzung löschen** ist dafür nicht erforderlich. Mit dieser Aktion
+entfernst du auch die Geräte-, Kontakt- und Fotocaches. Dasselbe geschieht,
+wenn du die Zugangsdaten änderst oder das Konto deaktivierst. Geräte und
+Daten bei Apple bleiben unverändert. Erneutes Aktivieren allein startet
+keine Anmeldung.
 
 ## Schnellere Standortupdates
 
@@ -236,7 +249,9 @@ Für eine lesende Auswertung stehen `ICAC_GetAccountDiagnostics($InstanceID)`
 und `ICAC_GetAccountSecurityDiagnostics($InstanceID)` zur Verfügung. Der neue
 Verlauf ergänzt die bisherigen Felder um `appleCode`; Ergebnisschlüssel bleiben
 in der JSON-Ausgabe technisch eindeutig. Die bisherigen fünf Felder der
-50er-Diagnose bleiben unverändert.
+50er-Diagnose bleiben unverändert. `sessionFresh` kennzeichnet den Start einer
+neuen Anmeldung ohne vorherige Sitzungsdaten. `sessionReused` zeigt an, dass
+eine bestehende Anmeldung weiterverwendet wurde.
 
 Passwörter, Bestätigungscodes, Cookies, Tokens, Anmeldenamen, Geräte-/Albumkennungen,
 URLs und Antwortinhalte werden nicht protokolliert. Ein unlesbarer Zustand der

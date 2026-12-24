@@ -127,6 +127,7 @@ class iCloudAccount extends IPSModuleStrict
                     'ok'                   => $this->Translate('Successful'),
                     'verificationRequired' => $this->Translate('Verification code required'),
                     'sessionReused'        => $this->Translate('Existing session reused'),
+                    'sessionFresh'         => $this->Translate('New sign-in started without previous session data'),
                     default                => $this->errorMessage($row['reason'])
                 };
             }
@@ -342,7 +343,8 @@ class iCloudAccount extends IPSModuleStrict
                 $this->WriteAttributeString('CredentialFingerprint', $this->credentialFingerprint());
             }
             $this->AssertAccountRequestsAllowed();
-            $state = $this->readSession()['state'] ?? 'signedOut';
+            $session = $this->readSession();
+            $state = $session['state'] ?? 'signedOut';
             if ($operation === 'login' && $state === 'authenticated') {
                 $this->RecordAccountDiagnostic('login', 0, 'sessionReused');
                 $feedbackReason = 'sessionReused';
@@ -351,7 +353,7 @@ class iCloudAccount extends IPSModuleStrict
             if (in_array($operation, ['login', 'verify', 'resend'], true) && !$this->ReadPropertyBoolean('AllowAuthentication')) {
                 throw new \ICloudServices\AppleException('authenticationDisabled');
             }
-            if ($operation === 'login' && $state === 'awaiting2FA' && ($this->readSession()['challengeAt'] ?? 0) > time() - 600) {
+            if ($operation === 'login' && $state === 'awaiting2FA' && ($session['challengeAt'] ?? 0) > time() - 600) {
                 throw new \ICloudServices\AppleException('challengePending');
             }
             if ($operation === 'verify' && preg_match('/\A[0-9]{6}\z/D', $value) !== 1) {
@@ -360,8 +362,10 @@ class iCloudAccount extends IPSModuleStrict
             if (in_array($operation, ['login', 'verify'], true)) {
                 $this->ReserveAuthenticationAttempt($operation);
             }
-            $client = $this->CreateAppleClient($this->readSession());
+            // Select the session before cURL imports cookies, including on upgrades from older snapshots.
+            $client = $this->CreateAppleClient($operation === 'login' ? [] : $session);
             if ($operation === 'login') {
+                $this->RecordAccountDiagnostic('login', 0, 'sessionFresh');
                 $state = $client->login(trim($this->ReadPropertyString('Username')), $this->ReadPropertyString('Password'));
             } elseif ($operation === 'verify') {
                 $state = $client->verifyCode($value);

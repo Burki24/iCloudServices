@@ -112,8 +112,9 @@ $transport = new ScriptedAppleTransport([
     }]
 ]);
 $client = new AppleClient($transport);
-$frameId = $client->session()['clientId'];
 check($client->login($vector['username'], $vector['password']) === 'awaiting2FA', 'Login state');
+$frameId = $client->session()['clientId'];
+check(is_string($frameId) && $frameId !== '', 'Pending verification must have a frame ID.');
 $client = new AppleClient($transport, $client->session());
 check($client->verifyCode('123456') === 'authenticated', 'Verification state');
 $devices = $client->devices();

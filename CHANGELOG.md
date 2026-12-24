@@ -6,6 +6,9 @@
 
 ## Fixes
 
+- **iCloud Konto:** Nach Ablauf der Sitzung oder einer Sperrantwort mit
+  `-20209` startet **Anmelden** nach der Freigabe mit einer neuen Sitzung.
+  Gespeicherte Geräte, Kontakte und Fotovorschauen bleiben erhalten.
 - **iCloud Konto:** Die Anmeldung sendet den von Apple erwarteten Header
   `X-Apple-Frame-Id`, damit der erste Anmeldeschritt nicht wegen des fehlenden
   Headers mit HTTP 503 abbricht.
