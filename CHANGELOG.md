@@ -2,6 +2,9 @@
 
 ## Neu
 
+- **iCloud WoIst** bündelt die Filter und **Sortieren** direkt unter **Geräte**.
+  In IPSView lassen sich **Alle**, **Online** und **Offline** direkt antippen.
+  Die Auswahlmenüs der Kachel verwenden die Text- und Hintergrundfarbe der Kachel.
 - **iCloud WoIst** hält beim Auffächern die Kartenbedienung frei und passt
   den Kontrast der Symbole und Kürzel an die Markerfarbe an. Der Kachel-Designer
   zeigt eine Farbkarte mit Legende.

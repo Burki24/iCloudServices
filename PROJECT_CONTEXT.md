@@ -3589,6 +3589,13 @@ Sortieraktionen. Die gemeinsame Ebene übernimmt Darstellung, Listenbedienung
 und Kollisionserkennung. Das Ausblenden eines Kreises wirkt nur auf dessen
 Darstellung. Kamera, Auswahl und ursprüngliche Messpunkte bleiben erhalten.
 
+Wie bei OpenWoIst stehen Status und Sortierung unter der Listenüberschrift.
+`bindFilter` steuert in der Kachel die Auswahlliste und in IPSView die drei
+Statustasten. Der iCloud-Status bleibt unabhängig von der Position. Bei
+ausgeblendeter Liste wechselt dieselbe Filtergruppe in die Kopfzeile.
+Der Browsertest prüft auch den Wechsel der Anzeigeoptionen in der Kachel
+und das Beenden des Sortiermodus bei nur einem gefilterten Treffer.
+
 Die Offlineprüfung `node tests/map-browser.js` setzt Playwright mit Chromium,
 die Test-Stubs und ein benachbartes `Symcon_ModuleHelper` voraus. Bei anderer
 Ablage verweist `SYMCON_MODULE_HELPER` auf dessen Wurzelverzeichnis.

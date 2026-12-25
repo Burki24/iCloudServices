@@ -5,7 +5,7 @@ html, body { background: var(--symc-background); color: var(--symc-text); }
 .toolbar, .controls { display: flex; align-items: center; gap: 10px; }
 .toolbar { flex: 0 0 auto; min-width: 0; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
 h1 { font-size: 1.15rem; margin: 0; }
-h2 { font-size: 1rem; margin: 0 0 12px; }
+h2 { font-size: 1rem; margin: 0 0 .4rem; }
 p { margin: 6px 0; }
 #updated, .device-meta, .popup-detail { color: var(--symc-subheading, var(--symc-muted)); font-size: 0.82rem; }
 #geocoding-attribution { flex: 0 0 auto; margin: 6px 0 0; font-size: 0.8rem; }
@@ -32,11 +32,23 @@ button:disabled { opacity: 0.5; cursor: default; }
 aside { min-width: 0; min-height: 0; height: 100%; overflow: auto; padding: 12px; background: var(--symc-surface); border-radius: var(--symc-radius-medium); }
 ul { list-style: none; padding: 0; margin: 0; }
 li + li { margin-top: 8px; }
-.device-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
-.device-list-heading h2 { margin: 0; }
-.device-list-heading button { font-size: 0.8rem; }
+#filters, #status-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; min-width: 0; max-width: 100%; }
+#woist-devices #filters { margin-bottom: .4rem; }
+.toolbar #sort, .toolbar #reset-order { display: none; }
+#filters select, #filters button, .order-tools button {
+    min-height: 28px;
+    max-width: 100%;
+    padding: 2px .35rem;
+    font: inherit;
+    overflow-wrap: anywhere;
+}
+select option { background-color: var(--symc-background); color: var(--symc-text); }
+#filters button[aria-pressed="true"] {
+    background: var(--ipsview-role-control-active-background, var(--symc-accent-soft, var(--symc-surface-hover)));
+    color: var(--ipsview-role-text-active, var(--symc-text));
+    border-color: var(--symc-accent);
+}
 .order-tools { padding-top: 3px; }
-.order-tools button { min-width: 44px; padding: 2px 8px; font: inherit; }
 .device { display: block; width: 100%; text-align: start; background: var(--symc-background); border-inline-start: 4px solid var(--woist-current, #168d80); }
 .device.stale { border-inline-start-color: var(--woist-stale, #b47722); }
 .device.unlocated { border-inline-start-color: #858b94; }
@@ -111,8 +123,6 @@ html.ipsview-mode .device.unlocated {
 }
 html.ipsview-mode .message { border-inline-start-width: var(--ipsview-role-line-width); }
 
-#filters { display: flex; flex-wrap: wrap; gap: 5px; max-width: 100%; }
-#filters select { min-width: 0; max-width: 100%; color: inherit; background: var(--symc-surface); }
 #divider { display: none; }
 @container woist-map (min-width: 701px) {
     .workspace { grid-template-columns: minmax(0, 1fr) 16px clamp(190px, var(--list-width, min(25%, 340px)), 60%); gap: 0; }

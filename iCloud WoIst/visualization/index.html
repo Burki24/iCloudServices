@@ -18,7 +18,6 @@
         <header class="toolbar" data-symc-tile-toolbar>
             <div id="woist-heading"><h1 id="title">iCloud WoIst</h1><p id="updated" aria-live="polite"></p></div>
             <label id="woist-account-filter" hidden><span id="account-filter-label">Account filter</span><select id="account-filter"></select></label>
-            <div id="filters"><select id="status-filter"></select><select id="position-filter"></select></div>
             <div id="woist-controls" class="controls"><button id="fit" type="button">Show all</button><button id="refresh" type="button" disabled>Refresh devices</button></div>
         </header>
         <p id="account-message" class="message" role="status" hidden></p>
@@ -29,7 +28,18 @@
         <div class="workspace">
             <section id="map" aria-label="Device locations"></section>
             <div id="divider" role="separator" aria-orientation="vertical" tabindex="0"></div>
-            <aside id="woist-devices"><div class="device-list-heading"><h2 id="devices-title">Devices</h2><button id="sort" type="button" aria-pressed="false"></button><button hidden id="reset-order" type="button">Alphabetical order</button></div><p id="empty" hidden></p><ul id="device-list"></ul></aside>
+            <aside id="woist-devices">
+                <h2 id="devices-title">Devices</h2>
+                <div id="filters">
+                    <select id="status-filter"></select>
+                    <div id="status-buttons" role="group" hidden></div>
+                    <button id="sort" type="button" aria-pressed="false"></button>
+                    <button id="reset-order" type="button" hidden>Alphabetical order</button>
+                    <select id="position-filter"></select>
+                </div>
+                <p id="empty" hidden></p>
+                <ul id="device-list"></ul>
+            </aside>
         </div>
         <p id="geocoding-attribution" hidden><a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Powered by Geoapify</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></p>
     </main>

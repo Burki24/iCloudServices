@@ -58,7 +58,15 @@ Die Karte hält beim Auffächern Platz für Zoomtasten und Quellenangaben frei.
 Kürzel und Symbole wechseln je nach Markerfarbe zwischen Schwarz und Weiß.
 Im **Kachel-Designer** zeigt die **Farbzuordnung der Kachel**, wo die Farben wirken.
 
-**Gerätestatus** filtert nach Online oder Offline laut Kontocache. **Position** unterscheidet aktuelle, letzte bekannte und fehlende Positionen. Beide Filter lassen sich miteinander und mit dem Kontofilter kombinieren. Ein Gerät kann online sein und eine alte Position haben.
+Unter **Geräte** wählst du **Alle**, **Online** oder **Offline**. In der Kachel
+öffnest du dazu das Auswahlmenü, in IPSView tippst du direkt auf den Status.
+Daneben erscheint **Sortieren**, sobald mindestens zwei Geräte sichtbar sind.
+Bei ausgeblendeter Geräteliste findest du die Filter über der Karte.
+
+Der Status stammt aus dem Kontocache. Mit **Position** kannst du zusätzlich
+nach aktuellen, letzten bekannten oder fehlenden Positionen filtern. Ein Gerät
+kann online sein und eine alte Position haben. Beide Filter lassen sich mit
+dem Kontofilter kombinieren und wirken auf Karte und Liste.
 
 Bei mehr als 700 Pixeln Breite lässt sich der Trenner ziehen oder mit den Pfeiltasten verschieben. Ein Doppelklick stellt die Vorgabe wieder her. Der Browser speichert die Breite je Instanz und Ausgabe, sofern lokaler Speicher verfügbar ist.
 

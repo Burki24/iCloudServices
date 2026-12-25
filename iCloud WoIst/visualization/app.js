@@ -219,6 +219,7 @@
     let accuracy = null;
     let selected = null;
     let accountFilter = '';
+    let statusFilter = 'all';
     let selectedAccount = '';
     let fitted = false;
     let ready = false;
@@ -414,7 +415,16 @@
             if (el(id) && typeof design[key] === 'boolean') el(id).hidden = !design[key];
         }
         const workspace = global.document.querySelector && global.document.querySelector('.workspace');
-        if (el('filters')) el('filters').hidden = design.showControls === false;
+        const filters = el('filters');
+        if (filters) {
+            // Keep the filters accessible on map-only layouts without duplicating their state.
+            const anchor = el(design.showDevices === false ? 'woist-controls' : 'empty');
+            if (filters.parentNode !== anchor.parentNode) anchor.parentNode.insertBefore(filters, anchor);
+            filters.hidden = design.showDevices === false && design.showControls === false;
+            el('status-filter').hidden = design.showControls === false || outputMode === 'ipsview';
+            el('status-buttons').hidden = design.showControls === false || outputMode !== 'ipsview';
+            el('position-filter').hidden = design.showControls === false;
+        }
         if (el('divider')) el('divider').hidden = design.showDevices === false;
         if (workspace) {
             workspace.style.gridTemplateColumns = design.showDevices === false ? 'minmax(0, 1fr)' : '';
@@ -456,7 +466,8 @@
         if (accuracy && map) { map.removeLayer(accuracy); accuracy = null; }
         const allDevices = state.devices.filter((device) => device && typeof device === 'object');
         const devices = allDevices.filter(device => (!accountFilter || device.accountId === accountFilter)
-            && matchesFilters(device, el('status-filter')?.value, el('position-filter')?.value, state, now()));
+            && matchesFilters(device, statusFilter, el('position-filter')?.value, state, now()));
+        if (el('sort')) el('sort').hidden = !canRefresh() || (!ordering.active && devices.length < 2);
         if (el('reset-order')) el('reset-order').disabled = !canRefresh() || allDevices.length === 0;
         const pins = [];
         const missingSource = accounts.find(account => account.id === selectedAccount);
@@ -539,14 +550,19 @@
     };
 
     function setupControls(key) {
-        for (const [name, options] of [['status', ['all', 'online', 'offline']], ['position', ['all', 'current', 'stale', 'noLocation']]]) {
-            const select = el(name + '-filter');
-            if (!select) continue;
-            controls.bindFilter(select, {
-                label: text(name), change: render,
-                choices: options.map(value => [value, value === 'all' ? text(name) + ': ' + text(value) : text(value)])
-            });
-        }
+        const buttons = outputMode === 'ipsview';
+        const status = el(buttons ? 'status-buttons' : 'status-filter');
+        if (status) controls.bindFilter(status, {
+            label: text('status'), buttons,
+            choices: ['all', 'online', 'offline'].map(value => [value, text(value)]),
+            change(value) { statusFilter = value; render(); }
+        });
+        const position = el('position-filter');
+        if (position) controls.bindFilter(position, {
+            label: text('position'), change: render,
+            choices: ['all', 'current', 'stale', 'noLocation'].map(value =>
+                [value, value === 'all' ? text('position') + ': ' + text(value) : text(value)])
+        });
         const panel = el('woist-devices');
         ordering = controls.createOrder({
             list: el('device-list'), panel, toggle: el('sort'), reset: el('reset-order'), render,
@@ -582,7 +598,7 @@
         labels = Object.assign({}, fallback, bootstrap.labels || {});
         setupControls((bootstrap.options || {}).viewStateKey);
         state = parseState(bootstrap.state) || state;
-        configureDesign((bootstrap.options || {}).design);
+        configureDesign(bootstrap.options?.design || {});
         ['title', 'refresh', 'fit'].forEach((key) => { el(key).textContent = text(key); });
         el('devices-title').textContent = text('devices');
         el('map').setAttribute('aria-label', text('title'));
