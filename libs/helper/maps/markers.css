@@ -1,0 +1,68 @@
+.leaflet-container {
+    --map-accent: var(--accent, var(--symc-accent, #17636c));
+    --map-ink: var(--ink, var(--symc-text, #19292e));
+    --map-panel: var(--panel, var(--symc-surface, #fff));
+}
+.leaflet-symcon-zone-labels-pane { z-index: 550; pointer-events: none; }
+.location-zone-label { color: var(--map-ink); background: var(--map-panel); border-color: var(--symc-border, #ccd7da); pointer-events: none; }
+.location-marker-link { stroke: var(--map-ink); stroke-opacity: .65; }
+.location-marker-group {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    border: 2px solid var(--map-accent);
+    border-radius: 50%;
+    background: var(--map-panel);
+    color: var(--map-ink);
+    box-shadow: 0 1px 5px #0008;
+    font: 700 11px / 1 system-ui, sans-serif;
+}
+.location-marker-group[data-selected="true"] { outline: 2px solid var(--map-accent); outline-offset: 2px; }
+.marker-group-popup .leaflet-popup-content-wrapper,
+.marker-group-popup .leaflet-popup-tip { background: var(--map-panel); color: var(--map-ink); }
+.marker-group-popup .leaflet-popup-content { margin: .45rem 1.15rem .45rem .65rem; }
+.marker-group-popup a.leaflet-popup-close-button { color: var(--map-ink); }
+.marker-group-list { display: grid; }
+.marker-group-list button {
+    color: var(--map-ink);
+    min-height: 32px;
+    padding: .2rem .35rem;
+    border: 1px solid transparent;
+    border-radius: var(--symc-radius-small, .4rem);
+    background: var(--map-panel);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.marker-group-list button:hover,
+.marker-group-list button:focus-visible { background: var(--selected, var(--symc-surface-hover)); color: var(--selected-text, var(--map-ink)); }
+
+.location-marker .symbol {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border: var(--map-marker-border) solid #fff;
+    border-radius: 50%;
+    background: var(--object-marker-color, var(--default-marker-color, var(--device, var(--map-accent))));
+    box-shadow: 0 1px 5px #0008;
+}
+[data-stale-marker-border="all"] .location-marker[data-stale="true"] .symbol,
+[data-stale-marker-border="custom"] .location-marker.has-marker-color[data-stale="true"] .symbol { border-style: dashed; }
+.location-marker[data-selected="true"] .symbol { outline: 2px solid var(--map-accent); outline-offset: 2px; }
+.marker-initials {
+    font: 700 calc(var(--map-marker-size) * .55) / 1 system-ui, sans-serif;
+    white-space: nowrap;
+}
+.marker-initials[data-length="2"] { font-size: calc(var(--map-marker-size) * .41); }
+.marker-initials[data-length="3"] { font-size: calc(var(--map-marker-size) * .29); }
+.location-marker .symbol svg {
+    width: 78%;
+    height: 78%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
