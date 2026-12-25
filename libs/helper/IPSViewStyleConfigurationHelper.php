@@ -19,7 +19,7 @@ require_once __DIR__ . '/IPSViewControlThemeHelper.php';
  * collapsed advanced section exposes all known native IPSView color fields grouped by family.
  * Disabled native overrides always inherit their current semantic base color.
  *
- * @version 1.1.1
+ * @version 1.1.2
  */
 trait IPSViewStyleConfigurationHelper
 {
@@ -27,6 +27,8 @@ trait IPSViewStyleConfigurationHelper
         RegisterIPSViewStyleProperties as private RegisterIPSViewBaseStyleProperties;
         IPSViewStyleFormItems as private IPSViewBaseStyleFormItems;
         IPSViewResolvedStyle as private IPSViewBaseResolvedStyle;
+        IPSViewStageCustomStyle as private IPSViewBaseStageCustomStyle;
+        IPSViewStyleCustomPropertyValues as private IPSViewBaseStyleCustomPropertyValues;
     }
 
     private const IPSVIEW_NATIVE_FORM_PANEL = 'IPSViewStyleNativeColorsPanel';
@@ -95,6 +97,21 @@ trait IPSViewStyleConfigurationHelper
     ];
 
     /**
+     * Stages the base style and shows the editable native override fields.
+     * @return void
+     */
+    public function IPSViewStageCustomStyle(): void
+    {
+        if ($this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM) {
+            return;
+        }
+
+        $this->IPSViewBaseStageCustomStyle();
+        $this->UpdateFormField('IPSViewStyleNativeActiveFields', 'visible', false);
+        $this->UpdateFormField('IPSViewStyleNativeCustomFields', 'visible', true);
+    }
+
+    /**
      * Registers the shared semantic style properties and all 15 native override-list properties.
      *
      * Existing IPSViewStyleHelper property names remain unchanged so consumers can migrate without
@@ -122,34 +139,20 @@ trait IPSViewStyleConfigurationHelper
     {
         $items = $this->IPSViewBaseStyleFormItems($colorWidth);
         $style = $this->IPSViewResolvedStyle();
-        if ($this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_MEDIA) {
-            $this->IPSViewStyleConfigurationPatchMediaForm($items, $style);
-        }
         $editable = $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM;
-        $familyItems = [
+        $familyItems = $editable ? $this->IPSViewStyleNativeFormFields($style, true) : [
             [
-                'type'    => 'Label',
-                'caption' => $this->IPSViewStyleConfigurationText(
-                    'description.native_overrides',
-                    'Optional native overrides are derived from the base colors above. Enable only the individual IPSView fields that should use a different color.'
-                )
+                'type'  => 'ColumnLayout',
+                'name'  => 'IPSViewStyleNativeActiveFields',
+                'items' => $this->IPSViewStyleNativeFormFields($style, false)
+            ],
+            [
+                'type'    => 'ColumnLayout',
+                'name'    => 'IPSViewStyleNativeCustomFields',
+                'visible' => false,
+                'items'   => $this->IPSViewStyleNativeFormFields($style, true)
             ]
         ];
-
-        foreach ($this->IPSViewStyleConfigurationFormFamilies() as $family => $fields) {
-            $familyItems[] = [
-                'type'     => 'ExpansionPanel',
-                'name'     => 'IPSViewStyleNativeFamily_' . $family,
-                'caption'  => $this->IPSViewStyleConfigurationText(
-                    'family.' . $family,
-                    self::IPSVIEW_NATIVE_FAMILY_LABELS[$family] ?? $family
-                ),
-                'expanded' => false,
-                'items'    => [
-                    $this->IPSViewStyleNativeFamilyList($family, $fields, $style, $editable)
-                ]
-            ];
-        }
 
         $items[] = [
             'type'     => 'ExpansionPanel',
@@ -178,26 +181,39 @@ trait IPSViewStyleConfigurationHelper
      */
     protected function IPSViewResolvedStyle(?string $document = null): array
     {
-        $style = $this->IPSViewBaseResolvedStyle($document);
         if ($this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_MEDIA) {
-            return $style;
+            return $this->IPSViewBaseResolvedStyle($document);
         }
 
-        $source = $document ?? $this->ReadIPSViewStyleMediaContent();
-        $decoded = $this->IPSViewStyleConfigurationDecodeDocument($source);
-        if ($decoded === null) {
-            return $style;
+        $document ??= $this->ReadIPSViewStyleMediaContent();
+        $style = $this->IPSViewBaseResolvedStyle($document);
+        $viewColor = $this->IPSViewStyleConfigurationMediaViewColor($document);
+        if ($viewColor !== null) {
+            $style['ViewBackground'] = $viewColor;
+            $style['ViewBackgroundOpacity'] = $this->IPSViewStyleConfigurationColorAlpha($viewColor);
         }
-
-        $viewColor = $this->IPSViewStyleConfigurationNativeColorToCSS($decoded['ColorView'] ?? null);
-        if ($viewColor === null) {
-            $viewColor = '#404040';
-        }
-
-        $style['ViewBackground'] = $viewColor;
-        $style['ViewBackgroundOpacity'] = $this->IPSViewStyleConfigurationColorAlpha($viewColor);
-
         return $style;
+    }
+
+    /**
+     * @param string|null $document Optional native media or style profile content.
+     * @return array<string,mixed> Active source values for the editable form, including the native View color.
+     */
+    protected function IPSViewStyleCustomPropertyValues(?string $document = null): array
+    {
+        if ($this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_MEDIA) {
+            return $this->IPSViewBaseStyleCustomPropertyValues($document);
+        }
+
+        $document ??= $this->ReadIPSViewStyleMediaContent();
+        $values = $this->IPSViewBaseStyleCustomPropertyValues($document);
+        $viewColor = $this->IPSViewStyleConfigurationMediaViewColor($document);
+        if ($viewColor !== null) {
+            $values['IPSViewStyleViewBackgroundColor'] = $this->IPSViewStyleConfigurationColorToInt($viewColor);
+            $values['IPSViewStyleViewBackgroundOpacity'] = (int) round($this->IPSViewStyleConfigurationColorAlpha($viewColor) * 100);
+        }
+
+        return $values;
     }
 
     /**
@@ -282,6 +298,52 @@ trait IPSViewStyleConfigurationHelper
     protected function IPSViewStyleNativeOverrideProperties(): array
     {
         return self::IPSVIEW_NATIVE_OVERRIDE_PROPERTIES;
+    }
+
+    /**
+     * @param array<string,string|float> $style
+     * @param bool $editable Whether the native fields are bound to properties.
+     * @return list<array<string,mixed>>
+     */
+    private function IPSViewStyleNativeFormFields(array $style, bool $editable): array
+    {
+        $familyItems = [
+            [
+                'type'    => 'Label',
+                'caption' => $this->IPSViewStyleConfigurationText(
+                    'description.native_overrides',
+                    'Optional native overrides are derived from the base colors above. Enable only the individual IPSView fields that should use a different color.'
+                )
+            ]
+        ];
+
+        foreach ($this->IPSViewStyleConfigurationFormFamilies() as $family => $fields) {
+            $familyItems[] = [
+                'type'     => 'ExpansionPanel',
+                'name'     => ($editable ? 'IPSViewStyleNativeFamily_' : 'IPSViewStyleNativePreviewFamily_') . $family,
+                'caption'  => $this->IPSViewStyleConfigurationText(
+                    'family.' . $family,
+                    self::IPSVIEW_NATIVE_FAMILY_LABELS[$family] ?? $family
+                ),
+                'expanded' => false,
+                'items'    => [
+                    $this->IPSViewStyleNativeFamilyList($family, $fields, $style, $editable)
+                ]
+            ];
+        }
+
+        return $familyItems;
+    }
+
+    /**
+     * ColorPage is independent from ColorView even when the latter uses its default.
+     * @param string $document Native IPSView media content.
+     * @return string|null The View color, or null if the document cannot be decoded.
+     */
+    private function IPSViewStyleConfigurationMediaViewColor(string $document): ?string
+    {
+        $decoded = $this->IPSViewStyleConfigurationDecodeDocument($document);
+        return $decoded === null ? null : ($this->IPSViewStyleConfigurationNativeColorToCSS($decoded['ColorView'] ?? null) ?? '#404040');
     }
 
     /**
@@ -391,7 +453,7 @@ trait IPSViewStyleConfigurationHelper
 
         return [
             'type'        => 'List',
-            'name'        => $propertyName,
+            'name'        => $editable ? $propertyName : 'IPSViewStyleNativePreview_' . $family,
             'caption'     => '',
             'rowCount'    => min(8, max(3, count($values))),
             'add'         => false,
@@ -413,80 +475,6 @@ trait IPSViewStyleConfigurationHelper
                 $colorColumn
             ]
         ];
-    }
-
-    /**
-     * Corrects the two read-only View values generated by the base helper for an IPSView media source.
-     *
-     * The base helper predates the verified ColorView/ColorPage separation. Keeping this adapter in
-     * the shared configuration layer makes the common form and its "copy to custom" action follow
-     * the same native semantics as the resolved style until all direct base-helper consumers migrate.
-     *
-     * @param array<int,array<string,mixed>> $items Form items patched in place.
-     * @param array<string,string|float>      $style Fully resolved media style.
-     *
-     * @return void
-     */
-    private function IPSViewStyleConfigurationPatchMediaForm(array &$items, array $style): void
-    {
-        $viewColor = $this->IPSViewStyleConfigurationColorToInt($style['ViewBackground'] ?? '#404040');
-        $viewOpacity = (int) round(
-            max(0.0, min(1.0, (float) ($style['ViewBackgroundOpacity'] ?? 1.0))) * 100
-        );
-        $viewCaption = $this->IPSViewStyleText('color.view_background');
-        $viewOpacityCaption = $this->IPSViewStyleText('opacity.view_background');
-        $copyCaption = $this->IPSViewStyleText('action.copy_to_custom');
-
-        foreach ($items as &$item) {
-            if (($item['type'] ?? null) === 'SelectColor' && ($item['caption'] ?? null) === $viewCaption) {
-                $item['value'] = $viewColor;
-            } elseif (($item['type'] ?? null) === 'NumberSpinner' && ($item['caption'] ?? null) === $viewOpacityCaption) {
-                $item['value'] = $viewOpacity;
-            } elseif (($item['type'] ?? null) === 'Button' && ($item['caption'] ?? null) === $copyCaption) {
-                $this->IPSViewStyleConfigurationPatchCopyScript($item, $viewColor, $viewOpacity);
-            }
-
-            if (isset($item['items']) && is_array($item['items'])) {
-                $this->IPSViewStyleConfigurationPatchMediaForm($item['items'], $style);
-            }
-        }
-        unset($item);
-    }
-
-    /**
-     * Rewrites the base helper's copy-to-custom script with the corrected View color values.
-     *
-     * @param array<string,mixed> $button      Button definition patched in place.
-     * @param int                 $viewColor   Corrected RGB View color as integer.
-     * @param int                 $viewOpacity Corrected View opacity in percent.
-     *
-     * @return void
-     */
-    private function IPSViewStyleConfigurationPatchCopyScript(array &$button, int $viewColor, int $viewOpacity): void
-    {
-        if (!isset($button['onClick']) || !is_array($button['onClick'])) {
-            return;
-        }
-
-        foreach ($button['onClick'] as &$line) {
-            if (!is_string($line)) {
-                continue;
-            }
-            if (str_contains($line, "'IPSViewStyleViewBackgroundColor'")) {
-                $line = sprintf(
-                    'IPS_SetProperty($id, %s, %d);',
-                    var_export('IPSViewStyleViewBackgroundColor', true),
-                    $viewColor
-                );
-            } elseif (str_contains($line, "'IPSViewStyleViewBackgroundOpacity'")) {
-                $line = sprintf(
-                    'IPS_SetProperty($id, %s, %d);',
-                    var_export('IPSViewStyleViewBackgroundOpacity', true),
-                    $viewOpacity
-                );
-            }
-        }
-        unset($line);
     }
 
     /**
@@ -600,7 +588,7 @@ trait IPSViewStyleConfigurationHelper
         }
 
         return sprintf(
-            'rgba(%d, %d, %d, %.3f)',
+            'rgba(%d, %d, %d, %.3F)',
             $color['R'],
             $color['G'],
             $color['B'],

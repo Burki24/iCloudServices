@@ -19,7 +19,7 @@ require_once __DIR__ . '/IPSViewStyleProfileHelper.php';
  * their components, but do not define module-specific colors, gradients,
  * typography, borders or shadows.
  *
- * @version 1.6.10
+ * @version 1.6.11
  */
 trait IPSViewStyleHelper
 {
@@ -197,7 +197,7 @@ trait IPSViewStyleHelper
         'font_style.italic'                 => 'Italic',
         'font_style.bold_italic'            => 'Bold italic',
         'action.copy_to_custom'             => 'Copy to custom style',
-        'action.copy_to_custom_confirm'     => 'Copy the currently active style values to the custom style and switch to it?',
+        'action.copy_to_custom_confirm'     => 'Copy the active style values into the custom style fields? Use Apply to save them.',
         'preset.standard'                   => 'IPSView Standard',
         'preset.light'                      => 'Light',
         'preset.dark'                       => 'Dark',
@@ -324,6 +324,44 @@ trait IPSViewStyleHelper
 
     private const IPSVIEW_STYLE_FORM_MARKER = 'Configure the shared IPSView style used by the standalone HTML page.';
 
+    /** Stages the active style as editable form values for Apply or Discard. */
+    public function IPSViewStageCustomStyle(): void
+    {
+        $source = $this->IPSViewStyleSource();
+        if ($source === self::IPSVIEW_STYLE_SOURCE_CUSTOM) {
+            return;
+        }
+
+        $values = $this->IPSViewStyleCustomPropertyValues();
+        $family = $values['IPSViewStyleFontFamily'];
+        $cut = $values['IPSViewStyleFontStyle'];
+        $this->UpdateFormField('IPSViewStyleFontFamily', 'options', json_encode($this->IPSViewStyleFontFamilyOptions($family), JSON_THROW_ON_ERROR));
+        $this->UpdateFormField('IPSViewStyleFontStyle', 'options', json_encode($this->IPSViewStyleFontStyleOptions($family, $cut), JSON_THROW_ON_ERROR));
+
+        // For other sources the font scale already has its own editable form field.
+        if ($source === self::IPSVIEW_STYLE_SOURCE_PROFILE) {
+            $this->UpdateFormField('IPSViewStyleProfileFontScalePreview', 'visible', false);
+            $this->UpdateFormField('IPSViewStyleFontScale', 'visible', true);
+        } else {
+            unset($values['IPSViewStyleFontScale']);
+        }
+        foreach ($values as $name => $value) {
+            $this->UpdateFormField($name, 'value', $value);
+        }
+        $this->UpdateFormField('IPSViewStyleSource', 'value', self::IPSVIEW_STYLE_SOURCE_CUSTOM);
+        foreach ([
+            'IPSViewStyleMediaID',
+            'IPSViewStyleProfileMediaID',
+            'IPSViewStyleMediaDescription',
+            'IPSViewStyleProfileDescription',
+            'IPSViewStylePresetDescription',
+            'IPSViewStyleActiveFields'
+        ] as $name) {
+            $this->UpdateFormField($name, 'visible', false);
+        }
+        $this->UpdateFormField('IPSViewStyleCustomFields', 'visible', true);
+    }
+
     /** Registers the complete shared IPSView style configuration. */
     protected function RegisterIPSViewStyleProperties(): void
     {
@@ -377,29 +415,22 @@ trait IPSViewStyleHelper
         $profileSource = $source === self::IPSVIEW_STYLE_SOURCE_PROFILE;
         $presetSource = !$editable && !$mediaSource && !$profileSource;
 
-        $fontScaleControl = $profileSource
-            ? $this->IPSViewStyleFormControl(
-                [
-                    'type'    => 'NumberSpinner',
-                    'caption' => $this->IPSViewStyleText('field.font_scale'),
-                    'minimum' => 60,
-                    'maximum' => 200,
-                    'suffix'  => ' %',
-                    'width'   => '180px'
-                ],
-                'IPSViewStyleFontScale',
-                false,
-                $values
-            )
-            : [
-                'type'    => 'NumberSpinner',
-                'name'    => 'IPSViewStyleFontScale',
-                'caption' => $this->IPSViewStyleText('field.font_scale'),
-                'minimum' => 60,
-                'maximum' => 200,
-                'suffix'  => ' %',
-                'width'   => '180px'
+        $fontScale = [
+            'type'    => 'NumberSpinner',
+            'caption' => $this->IPSViewStyleText('field.font_scale'),
+            'minimum' => 60,
+            'maximum' => 200,
+            'suffix'  => ' %',
+            'width'   => '180px'
+        ];
+        $fontScaleControls = [$fontScale + ['name' => 'IPSViewStyleFontScale', 'visible' => !$profileSource]];
+        if ($profileSource) {
+            $fontScaleControls[] = $fontScale + [
+                'name'    => 'IPSViewStyleProfileFontScalePreview',
+                'enabled' => false,
+                'value'   => $values['IPSViewStyleFontScale']
             ];
+        }
 
         $items = [
             [
@@ -441,286 +472,57 @@ trait IPSViewStyleHelper
                         'caption' => $this->IPSViewStyleText('field.transparent_background'),
                         'width'   => '260px'
                     ],
-                    $fontScaleControl
+                    ...$fontScaleControls
                 ]
             ],
             [
                 'type'    => 'Label',
+                'name'    => 'IPSViewStyleMediaDescription',
                 'caption' => $this->IPSViewStyleText('description.media_source'),
                 'visible' => $mediaSource
             ],
             [
                 'type'    => 'Label',
+                'name'    => 'IPSViewStyleProfileDescription',
                 'caption' => $this->IPSViewStyleText('description.profile_source'),
                 'visible' => $profileSource
             ],
             [
                 'type'    => 'Label',
+                'name'    => 'IPSViewStylePresetDescription',
                 'caption' => $this->IPSViewStyleText('description.preset_source'),
                 'visible' => $presetSource
-            ],
-            [
-                'type'    => 'Label',
-                'caption' => $this->IPSViewStyleText($editable ? 'description.custom_values' : 'description.active_values')
             ]
         ];
 
-        if (!$editable) {
-            $items[] = [
-                'type'    => 'Button',
-                'caption' => $this->IPSViewStyleText('action.copy_to_custom'),
-                'confirm' => $this->IPSViewStyleText('action.copy_to_custom_confirm'),
-                'onClick' => $this->IPSViewStyleCopyToCustomScript($values)
-            ];
+        $customItems = [
+            ['type' => 'Label', 'caption' => $this->IPSViewStyleText('description.custom_values')],
+            ...$this->IPSViewStyleValueControls($colorWidth, true, [])
+        ];
+        if ($editable) {
+            return [...$items, ...$customItems];
         }
 
         $items[] = [
-            'type'    => 'Label',
-            'caption' => $this->IPSViewStyleText('section.universal_colors')
-        ];
-
-        foreach (array_chunk(array_keys(self::IPSVIEW_STYLE_COLOR_PROPERTIES), 3) as $keys) {
-            $row = [];
-            foreach ($keys as $key) {
-                $row[] = $this->IPSViewStyleFormControl(
-                    [
-                        'type'             => 'SelectColor',
-                        'caption'          => $this->IPSViewStyleText(self::IPSVIEW_STYLE_COLOR_CAPTIONS[$key]),
-                        'allowTransparent' => false,
-                        'width'            => $colorWidth
-                    ],
-                    self::IPSVIEW_STYLE_COLOR_PROPERTIES[$key],
-                    $editable,
-                    $values
-                );
-            }
-
-            $items[] = [
-                'type'  => 'RowLayout',
-                'items' => $row
-            ];
-        }
-
-        $items[] = [
-            'type'    => 'Label',
-            'caption' => $this->IPSViewStyleText('section.surface_transparency')
-        ];
-        foreach (array_chunk(array_keys(self::IPSVIEW_STYLE_OPACITY_PROPERTIES), 3) as $keys) {
-            $row = [];
-            foreach ($keys as $key) {
-                $row[] = $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText(self::IPSVIEW_STYLE_OPACITY_CAPTIONS[$key]),
-                        'minimum' => 0,
-                        'maximum' => 100,
-                        'suffix'  => ' %',
-                        'width'   => '260px'
-                    ],
-                    self::IPSVIEW_STYLE_OPACITY_PROPERTIES[$key],
-                    $editable,
-                    $values
-                );
-            }
-
-            $items[] = [
-                'type'  => 'RowLayout',
-                'items' => $row
-            ];
-        }
-
-        $items[] = [
-            'type'    => 'Label',
-            'caption' => $this->IPSViewStyleText('section.typography_effects')
-        ];
-
-        $fontFamily = $editable
-            ? $this->ReadPropertyString('IPSViewStyleFontFamily')
-            : (string) $values['IPSViewStyleFontFamily'];
-        $fontStyle = $editable
-            ? $this->ReadPropertyString('IPSViewStyleFontStyle')
-            : (string) $values['IPSViewStyleFontStyle'];
-
-        $items[] = [
-            'type'  => 'RowLayout',
+            'type'  => 'ColumnLayout',
+            'name'  => 'IPSViewStyleActiveFields',
             'items' => [
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'Select',
-                        'caption' => $this->IPSViewStyleText('field.font_family'),
-                        'options' => $this->IPSViewStyleFontFamilyOptions($fontFamily),
-                        'width'   => '300px'
-                    ],
-                    'IPSViewStyleFontFamily',
-                    $editable,
-                    $values
-                ),
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'Select',
-                        'caption' => $this->IPSViewStyleText('field.font_style'),
-                        'options' => $this->IPSViewStyleFontStyleOptions($fontFamily, $fontStyle),
-                        'width'   => '200px'
-                    ],
-                    'IPSViewStyleFontStyle',
-                    $editable,
-                    $values
-                ),
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.base_font_size'),
-                        'minimum' => 8,
-                        'maximum' => 32,
-                        'suffix'  => ' px',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleBaseFontSize',
-                    $editable,
-                    $values
-                )
+                ['type' => 'Label', 'caption' => $this->IPSViewStyleText('description.active_values')],
+                [
+                    'type'    => 'Button',
+                    'caption' => $this->IPSViewStyleText('action.copy_to_custom'),
+                    'confirm' => $this->IPSViewStyleText('action.copy_to_custom_confirm'),
+                    'onClick' => 'call_user_func(IPS_GetModule(IPS_GetInstance($id)["ModuleInfo"]["ModuleID"])["Prefix"] . "_IPSViewStageCustomStyle", $id);'
+                ],
+                ...$this->IPSViewStyleValueControls($colorWidth, false, $values)
             ]
         ];
         $items[] = [
-            'type'  => 'RowLayout',
-            'items' => [
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.border_radius'),
-                        'minimum' => 0,
-                        'maximum' => 40,
-                        'digits'  => 1,
-                        'suffix'  => ' px',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleBorderRadius',
-                    $editable,
-                    $values
-                ),
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.border_width'),
-                        'minimum' => 0,
-                        'maximum' => 10,
-                        'digits'  => 1,
-                        'suffix'  => ' px',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleBorderWidth',
-                    $editable,
-                    $values
-                ),
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.line_width'),
-                        'minimum' => 0,
-                        'maximum' => 10,
-                        'digits'  => 1,
-                        'suffix'  => ' px',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleLineWidth',
-                    $editable,
-                    $values
-                )
-            ]
+            'type'    => 'ColumnLayout',
+            'name'    => 'IPSViewStyleCustomFields',
+            'visible' => false,
+            'items'   => $customItems
         ];
-        $items[] = [
-            'type'  => 'RowLayout',
-            'items' => [
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.shadow_blur'),
-                        'minimum' => 0,
-                        'maximum' => 80,
-                        'digits'  => 1,
-                        'suffix'  => ' px',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleShadowBlur',
-                    $editable,
-                    $values
-                ),
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.shadow_spread'),
-                        'minimum' => -20,
-                        'maximum' => 40,
-                        'digits'  => 1,
-                        'suffix'  => ' px',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleShadowSpread',
-                    $editable,
-                    $values
-                ),
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.shadow_offset_x'),
-                        'minimum' => -40,
-                        'maximum' => 40,
-                        'digits'  => 1,
-                        'suffix'  => ' px',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleShadowOffsetX',
-                    $editable,
-                    $values
-                )
-            ]
-        ];
-        $items[] = [
-            'type'  => 'RowLayout',
-            'items' => [
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.shadow_offset_y'),
-                        'minimum' => -40,
-                        'maximum' => 40,
-                        'digits'  => 1,
-                        'suffix'  => ' px',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleShadowOffsetY',
-                    $editable,
-                    $values
-                ),
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.inactive_opacity'),
-                        'minimum' => 10,
-                        'maximum' => 100,
-                        'suffix'  => ' %',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleDisabledOpacity',
-                    $editable,
-                    $values
-                ),
-                $this->IPSViewStyleFormControl(
-                    [
-                        'type'    => 'NumberSpinner',
-                        'caption' => $this->IPSViewStyleText('field.gradient_strength'),
-                        'minimum' => 0,
-                        'maximum' => 80,
-                        'suffix'  => ' %',
-                        'width'   => '220px'
-                    ],
-                    'IPSViewStyleGradientStrength',
-                    $editable,
-                    $values
-                )
-            ]
-        ];
-
         return $items;
     }
 
@@ -1054,6 +856,299 @@ trait IPSViewStyleHelper
         return $this->ReadIPSViewStyleMediaObjectContent($this->IPSViewStyleProfileMediaID());
     }
 
+    /** @return array<string,mixed> Active source values in the custom properties' units and formats. */
+    protected function IPSViewStyleCustomPropertyValues(?string $document = null): array
+    {
+        $style = $this->IPSViewStyleBase($document);
+        $values = [];
+
+        foreach (self::IPSVIEW_STYLE_COLOR_PROPERTIES as $key => $propertyName) {
+            $styleKey = $key === 'Shadow' ? 'ShadowColor' : $key;
+            $values[$propertyName] = $this->IPSViewCSSColorToInteger((string) $style[$styleKey]);
+        }
+        foreach (self::IPSVIEW_STYLE_OPACITY_PROPERTIES as $key => $propertyName) {
+            $styleKey = match ($key) {
+                'ShadowColor' => 'ShadowColor',
+                'PopupShadow' => 'PopupShadow',
+                default       => $key
+            };
+            $color = $this->IPSViewCSSColorToRGB((string) $style[$styleKey]);
+            $values[$propertyName] = (int) round($color['alpha'] * 100);
+        }
+
+        $values['IPSViewStyleFontFamily'] = $this->IPSViewStyleFontFamilyPropertyValue((string) $style['FontFamily']);
+        $values['IPSViewStyleFontStyle'] = (string) $style['FontStyle'];
+        $values['IPSViewStyleBaseFontSize'] = (int) round((float) $style['FontSize']);
+        $values['IPSViewStyleFontScale'] = (int) $style['FontScale'];
+        $values['IPSViewStyleBorderRadius'] = (float) $style['BorderRadius'];
+        $values['IPSViewStyleBorderWidth'] = (float) $style['BorderWidth'];
+        $values['IPSViewStyleLineWidth'] = (float) $style['LineWidth'];
+        $values['IPSViewStyleShadowBlur'] = (float) $style['ShadowBlur'];
+        $values['IPSViewStyleShadowSpread'] = (float) $style['ShadowSpread'];
+        $values['IPSViewStyleShadowOffsetX'] = (float) $style['ShadowOffsetX'];
+        $values['IPSViewStyleShadowOffsetY'] = (float) $style['ShadowOffsetY'];
+        $values['IPSViewStyleDisabledOpacity'] = (int) $style['DisabledOpacity'];
+        $values['IPSViewStyleGradientStrength'] = (int) $style['GradientStrength'];
+
+        return $values;
+    }
+
+    /**
+     * @param array<string,mixed> $values
+     * @return list<array<string,mixed>>
+     */
+    private function IPSViewStyleValueControls(string $colorWidth, bool $editable, array $values): array
+    {
+        $items = [[
+            'type'    => 'Label',
+            'caption' => $this->IPSViewStyleText('section.universal_colors')
+        ]];
+
+        foreach (array_chunk(array_keys(self::IPSVIEW_STYLE_COLOR_PROPERTIES), 3) as $keys) {
+            $row = [];
+            foreach ($keys as $key) {
+                $row[] = $this->IPSViewStyleFormControl(
+                    [
+                        'type'             => 'SelectColor',
+                        'caption'          => $this->IPSViewStyleText(self::IPSVIEW_STYLE_COLOR_CAPTIONS[$key]),
+                        'allowTransparent' => false,
+                        'width'            => $colorWidth
+                    ],
+                    self::IPSVIEW_STYLE_COLOR_PROPERTIES[$key],
+                    $editable,
+                    $values
+                );
+            }
+
+            $items[] = [
+                'type'  => 'RowLayout',
+                'items' => $row
+            ];
+        }
+
+        $items[] = [
+            'type'    => 'Label',
+            'caption' => $this->IPSViewStyleText('section.surface_transparency')
+        ];
+        foreach (array_chunk(array_keys(self::IPSVIEW_STYLE_OPACITY_PROPERTIES), 3) as $keys) {
+            $row = [];
+            foreach ($keys as $key) {
+                $row[] = $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText(self::IPSVIEW_STYLE_OPACITY_CAPTIONS[$key]),
+                        'minimum' => 0,
+                        'maximum' => 100,
+                        'suffix'  => ' %',
+                        'width'   => '260px'
+                    ],
+                    self::IPSVIEW_STYLE_OPACITY_PROPERTIES[$key],
+                    $editable,
+                    $values
+                );
+            }
+
+            $items[] = [
+                'type'  => 'RowLayout',
+                'items' => $row
+            ];
+        }
+
+        $items[] = [
+            'type'    => 'Label',
+            'caption' => $this->IPSViewStyleText('section.typography_effects')
+        ];
+
+        $fontFamily = $editable
+            ? $this->ReadPropertyString('IPSViewStyleFontFamily')
+            : (string) $values['IPSViewStyleFontFamily'];
+        $fontStyle = $editable
+            ? $this->ReadPropertyString('IPSViewStyleFontStyle')
+            : (string) $values['IPSViewStyleFontStyle'];
+
+        $items[] = [
+            'type'  => 'RowLayout',
+            'items' => [
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'Select',
+                        'caption' => $this->IPSViewStyleText('field.font_family'),
+                        'options' => $this->IPSViewStyleFontFamilyOptions($fontFamily),
+                        'width'   => '300px'
+                    ],
+                    'IPSViewStyleFontFamily',
+                    $editable,
+                    $values
+                ),
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'Select',
+                        'caption' => $this->IPSViewStyleText('field.font_style'),
+                        'options' => $this->IPSViewStyleFontStyleOptions($fontFamily, $fontStyle),
+                        'width'   => '200px'
+                    ],
+                    'IPSViewStyleFontStyle',
+                    $editable,
+                    $values
+                ),
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.base_font_size'),
+                        'minimum' => 8,
+                        'maximum' => 32,
+                        'suffix'  => ' px',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleBaseFontSize',
+                    $editable,
+                    $values
+                )
+            ]
+        ];
+        $items[] = [
+            'type'  => 'RowLayout',
+            'items' => [
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.border_radius'),
+                        'minimum' => 0,
+                        'maximum' => 40,
+                        'digits'  => 1,
+                        'suffix'  => ' px',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleBorderRadius',
+                    $editable,
+                    $values
+                ),
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.border_width'),
+                        'minimum' => 0,
+                        'maximum' => 10,
+                        'digits'  => 1,
+                        'suffix'  => ' px',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleBorderWidth',
+                    $editable,
+                    $values
+                ),
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.line_width'),
+                        'minimum' => 0,
+                        'maximum' => 10,
+                        'digits'  => 1,
+                        'suffix'  => ' px',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleLineWidth',
+                    $editable,
+                    $values
+                )
+            ]
+        ];
+        $items[] = [
+            'type'  => 'RowLayout',
+            'items' => [
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.shadow_blur'),
+                        'minimum' => 0,
+                        'maximum' => 80,
+                        'digits'  => 1,
+                        'suffix'  => ' px',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleShadowBlur',
+                    $editable,
+                    $values
+                ),
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.shadow_spread'),
+                        'minimum' => -20,
+                        'maximum' => 40,
+                        'digits'  => 1,
+                        'suffix'  => ' px',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleShadowSpread',
+                    $editable,
+                    $values
+                ),
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.shadow_offset_x'),
+                        'minimum' => -40,
+                        'maximum' => 40,
+                        'digits'  => 1,
+                        'suffix'  => ' px',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleShadowOffsetX',
+                    $editable,
+                    $values
+                )
+            ]
+        ];
+        $items[] = [
+            'type'  => 'RowLayout',
+            'items' => [
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.shadow_offset_y'),
+                        'minimum' => -40,
+                        'maximum' => 40,
+                        'digits'  => 1,
+                        'suffix'  => ' px',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleShadowOffsetY',
+                    $editable,
+                    $values
+                ),
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.inactive_opacity'),
+                        'minimum' => 10,
+                        'maximum' => 100,
+                        'suffix'  => ' %',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleDisabledOpacity',
+                    $editable,
+                    $values
+                ),
+                $this->IPSViewStyleFormControl(
+                    [
+                        'type'    => 'NumberSpinner',
+                        'caption' => $this->IPSViewStyleText('field.gradient_strength'),
+                        'minimum' => 0,
+                        'maximum' => 80,
+                        'suffix'  => ' %',
+                        'width'   => '220px'
+                    ],
+                    'IPSViewStyleGradientStrength',
+                    $editable,
+                    $values
+                )
+            ]
+        ];
+
+        return $items;
+    }
+
     /** Returns the media ID used by the currently active media-backed source. */
     private function IPSViewStyleActiveMediaID(): int
     {
@@ -1151,64 +1246,6 @@ trait IPSViewStyleHelper
         }
 
         return $control;
-    }
-
-    /** @param array<string,mixed> $values */
-    private function IPSViewStyleCopyToCustomScript(array $values): array
-    {
-        $script = [];
-        foreach ($values as $propertyName => $value) {
-            $script[] = sprintf(
-                'IPS_SetProperty($id, %s, %s);',
-                var_export($propertyName, true),
-                var_export($value, true)
-            );
-        }
-        $script[] = sprintf(
-            'IPS_SetProperty($id, %s, %d);',
-            var_export('IPSViewStyleSource', true),
-            self::IPSVIEW_STYLE_SOURCE_CUSTOM
-        );
-        $script[] = 'IPS_ApplyChanges($id);';
-
-        return $script;
-    }
-
-    /** @return array<string,mixed> */
-    private function IPSViewStyleCustomPropertyValues(?string $document = null): array
-    {
-        $style = $this->IPSViewStyleBase($document);
-        $values = [];
-
-        foreach (self::IPSVIEW_STYLE_COLOR_PROPERTIES as $key => $propertyName) {
-            $styleKey = $key === 'Shadow' ? 'ShadowColor' : $key;
-            $values[$propertyName] = $this->IPSViewCSSColorToInteger((string) $style[$styleKey]);
-        }
-        foreach (self::IPSVIEW_STYLE_OPACITY_PROPERTIES as $key => $propertyName) {
-            $styleKey = match ($key) {
-                'ShadowColor' => 'ShadowColor',
-                'PopupShadow' => 'PopupShadow',
-                default       => $key
-            };
-            $color = $this->IPSViewCSSColorToRGB((string) $style[$styleKey]);
-            $values[$propertyName] = (int) round($color['alpha'] * 100);
-        }
-
-        $values['IPSViewStyleFontFamily'] = $this->IPSViewStyleFontFamilyPropertyValue((string) $style['FontFamily']);
-        $values['IPSViewStyleFontStyle'] = (string) $style['FontStyle'];
-        $values['IPSViewStyleBaseFontSize'] = (int) round((float) $style['FontSize']);
-        $values['IPSViewStyleFontScale'] = (int) $style['FontScale'];
-        $values['IPSViewStyleBorderRadius'] = (float) $style['BorderRadius'];
-        $values['IPSViewStyleBorderWidth'] = (float) $style['BorderWidth'];
-        $values['IPSViewStyleLineWidth'] = (float) $style['LineWidth'];
-        $values['IPSViewStyleShadowBlur'] = (float) $style['ShadowBlur'];
-        $values['IPSViewStyleShadowSpread'] = (float) $style['ShadowSpread'];
-        $values['IPSViewStyleShadowOffsetX'] = (float) $style['ShadowOffsetX'];
-        $values['IPSViewStyleShadowOffsetY'] = (float) $style['ShadowOffsetY'];
-        $values['IPSViewStyleDisabledOpacity'] = (int) $style['DisabledOpacity'];
-        $values['IPSViewStyleGradientStrength'] = (int) $style['GradientStrength'];
-
-        return $values;
     }
 
     /** @return array<string,mixed> */
