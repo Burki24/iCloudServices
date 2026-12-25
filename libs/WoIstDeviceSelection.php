@@ -24,7 +24,7 @@ trait WoIstDeviceSelection
     private function WoIstSelectedDeviceKeys(): array
     {
         $raw = $this->ReadPropertyString('SelectedDevices');
-        if (strlen($raw) > 262144) {
+        if (strlen($raw) > 524288) {
             throw new \InvalidArgumentException('Invalid device selection.');
         }
         $rows = json_decode($raw, false, 16, JSON_THROW_ON_ERROR);
@@ -42,6 +42,28 @@ trait WoIstDeviceSelection
             }
         }
         return array_keys($keys);
+    }
+
+    private function WoIstMarkerSettings(): array
+    {
+        $raw = $this->ReadPropertyString('SelectedDevices');
+        $rows = strlen($raw) <= 524288 ? json_decode($raw, true, 16) : null;
+        $settings = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            if (!is_string($row['DeviceKey'] ?? null)) {
+                continue;
+            }
+            $color = $row['Color'] ?? -1;
+            $alias = is_string($row['Alias'] ?? null) ? trim($row['Alias']) : '';
+            $initials = is_string($row['Initials'] ?? null) ? trim($row['Initials']) : '';
+            $settings[$row['DeviceKey']] = [
+                'alias'    => strlen($alias) <= 256 ? $alias : '',
+                'color'    => is_int($color) && $color >= 0 && $color <= 16777215 ? sprintf('#%06x', $color) : '',
+                'symbol'   => in_array($row['Symbol'] ?? '', ['auto', 'phone', 'watch', 'tablet', 'computer', 'initials'], true) ? $row['Symbol'] : '',
+                'initials' => preg_match('/^[\p{L}\p{N}]{1,3}$/uD', $initials) ? $initials : ''
+            ];
+        }
+        return $settings;
     }
 
     private function FilterWoIstDeviceData(array $data): array

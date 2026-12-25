@@ -391,6 +391,10 @@ widerruft den Zugriff; die Variable bleibt bis zur ausdrücklichen Löschung erh
 Es entstehen keine zusätzlichen Apple-Anfragen. Bilder, Designer und Widgets ändern
 weder die Zonen noch GPS-Bestätigungen, Aufenthaltsbeginn oder bestehende Variablen-IDs.
 
+## Übergabe an iCloud WoIst
+
+Eine WoIst-Karte mit demselben zugewiesenen Konto kann diese Instanz unter **Kartenzonen** verknüpfen. `ICPR_GetMapSnapshot($instanceID)` liefert die konfigurierten Kreise und verfügbare Auswertungen je kontogebundenem Geräteschlüssel als JSON. Die Aufenthaltsdauer wird in Sekunden übergeben. Die Abfrage liest vorhandene Werte und löst keine Ortung aus. Die Ausgabe enthält private Standortdaten.
+
 ## Skriptbeispiel und Kennungen
 
 `Devices` und `Zones` sind JSON-Strings mit Vorgabe `'[]'`, keine PHP-Arrays

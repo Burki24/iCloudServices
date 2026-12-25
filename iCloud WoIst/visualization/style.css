@@ -21,7 +21,7 @@ p { margin: 6px 0; }
     margin-block: 6px;
     overflow-wrap: anywhere;
 }
-button, #account-filter { min-height: var(--symc-responsive-touch-target, 44px); border: 1px solid var(--symc-border); border-radius: var(--symc-radius-small); background: var(--symc-surface); color: var(--symc-text); padding: 8px 12px; cursor: pointer; }
+button, select { min-height: var(--symc-responsive-touch-target, 44px); border: 1px solid var(--symc-border); border-radius: var(--symc-radius-small); background: var(--symc-surface); color: var(--symc-text); padding: 8px 12px; cursor: pointer; }
 #woist-account-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
 #account-filter { min-width: 0; max-width: 100%; font: inherit; }
 button:hover { background: var(--symc-surface-hover); }
@@ -87,7 +87,7 @@ html.ipsview-mode {
     font-weight: var(--ipsview-role-font-weight);
 }
 h1, h2 { color: var(--symc-heading, var(--symc-text)); }
-html.ipsview-mode button, html.ipsview-mode #account-filter, html.ipsview-mode #map {
+html.ipsview-mode button, html.ipsview-mode select, html.ipsview-mode #map {
     border-width: var(--ipsview-role-border-width);
 }
 html.ipsview-mode .device { background: var(--ipsview-role-page-background); }
@@ -115,3 +115,16 @@ html.ipsview-mode .device.unlocated {
     border-inline-start-color: var(--ipsview-role-text-inactive);
 }
 html.ipsview-mode .message { border-inline-start-width: var(--ipsview-role-line-width); }
+
+#filters { display: flex; flex-wrap: wrap; gap: 5px; max-width: 100%; }
+#filters select { min-width: 0; max-width: 100%; color: inherit; background: var(--symc-surface); }
+#woist-devices:not([data-sort="true"]) .device-order { display: none; }
+#divider { display: none; }
+@container woist-map (min-width: 701px) {
+    .workspace { grid-template-columns: minmax(0, 1fr) 16px clamp(190px, var(--list-width, min(25%, 340px)), 60%); gap: 0; }
+    #divider { display: grid; place-items: center; cursor: col-resize; touch-action: none; }
+    #divider::after { content: ''; height: 48px; width: 4px; background: currentColor; opacity: .45; border-radius: 2px; }
+}
+.leaflet-tooltip.marker-caption { padding: 0; border: 0; background: transparent; box-shadow: none; font-weight: bold; color: white; text-shadow: 0 1px 3px black, 0 0 2px black; }
+.marker-group button { display: block; width: 100%; margin-bottom: 4px; }
+.marker-group { max-height: 35vh; overflow: auto; }

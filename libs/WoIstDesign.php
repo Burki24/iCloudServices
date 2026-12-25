@@ -13,7 +13,8 @@ trait WoIstDesign
     private const MAP_DESIGN = [
         'Height'       => [0, 0, 1200, 'Fallback map height in pixels (0 = automatic)'],
         'FontSize'     => [14, 10, 28, 'Font size in pixels'],
-        'MarkerSize'   => [9, 4, 24, 'Marker radius in pixels'],
+        'StaleBorder'  => [1, 0, 2, 'Dashed border for last known positions'],
+        'MarkerSize'   => [9, 4, 48, 'Marker radius in pixels'],
         'CurrentColor' => [0x168D80, 0, 0xFFFFFF, 'Current position color'],
         'StaleColor'   => [0xB47722, 0, 0xFFFFFF, 'Last known position color'],
         'ShowTitle'    => [true, 0, 0, 'Show heading'],
@@ -97,6 +98,10 @@ trait WoIstDesign
                     'name'      => $prefix . $name, 'caption' => $label];
                 if ($prefix === 'IPSView') {
                     $item['enabled'] = !$this->ReadPropertyBoolean('IPSViewUseTileDesign');
+                }
+                if ($name === 'StaleBorder') {
+                    $item['type'] = 'Select';
+                    $item['options'] = [['caption' => 'Off', 'value' => 0], ['caption' => 'Custom colors only', 'value' => 1], ['caption' => 'All', 'value' => 2]];
                 }
                 if ($item['type'] === 'NumberSpinner') {
                     $item['minimum'] = $minimum;

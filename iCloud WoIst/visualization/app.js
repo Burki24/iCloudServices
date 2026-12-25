@@ -185,7 +185,66 @@
         return transport;
     }
 
-    const api = {validLocation, ageSeconds, isStale, parseState, transportURL, consumeFragmentToken, createIPSViewTransport};
+    function matchesFilters(device, status, position, state, time) {
+        if (status && status !== 'all' && device.online !== (status === 'online')) return false;
+        if (!position || position === 'all') return true;
+        if (!validLocation(device.location)) return position === 'noLocation';
+        const stale = device.accountAvailable === false || isStale(device.location, state, time);
+        return position === (stale ? 'stale' : 'current');
+    }
+
+    function markerCaption(device) {
+        const {symbol, initials} = device.marker || {};
+        if (symbol === 'initials') return initials || '';
+        const model = device.model || '';
+        const kind = symbol === 'auto' ? (/watch/i.test(model) ? 'watch' : /ipad/i.test(model) ? 'tablet'
+            : /mac/i.test(model) ? 'computer' : /iphone/i.test(model) ? 'phone' : '') : symbol;
+        return ({phone: '📱', watch: '⌚', tablet: '▯', computer: '💻'})[kind] || '';
+    }
+
+    // Screen coordinates only. The original measurements remain the basis for fit and accuracy.
+    function markerLayout(points, size, gap) {
+        const groups = [];
+        for (const point of points) {
+            const hits = groups.filter(group => group.some(p => Math.hypot(p.x - point.x, p.y - point.y) < gap));
+            const group = hits.shift();
+            if (!group) groups.push([point]);
+            else {
+                group.push(point);
+                for (const hit of hits) {
+                    group.push(...hit);
+                    groups.splice(groups.indexOf(hit), 1);
+                }
+            }
+        }
+        const occupied = groups.filter(group => group.length === 1).flat();
+        return groups.map(group => {
+            const n = group.length;
+            if (n === 1) return {group, targets: group};
+            const x = group.reduce((sum, p) => sum + p.x / n, 0);
+            const y = group.reduce((sum, p) => sum + p.y / n, 0);
+            const radius = Math.max(gap, gap / (2 * Math.sin(Math.PI / n)));
+            const margin = radius + gap / 2;
+            if (size.x >= 2 * margin && size.y >= 2 * margin + 24 && x >= 0 && y >= 0 && x <= size.x && y <= size.y) {
+                const cx = Math.max(margin, Math.min(size.x - margin, x));
+                const cy = Math.max(margin, Math.min(size.y - margin - 24, y));
+                for (let turn = 0; turn < 4; turn++) {
+                    const targets = group.map((_, i) => {
+                        const angle = 2 * Math.PI * (i + turn / 4) / n;
+                        return {x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle)};
+                    });
+                    if (targets.every(t => occupied.every(p => Math.hypot(t.x - p.x, t.y - p.y) >= gap))) {
+                        occupied.push(...targets);
+                        return {group, targets};
+                    }
+                }
+            }
+            occupied.push(group[0]);
+            return {group, targets: []};
+        });
+    }
+
+    const api = {markerLayout, matchesFilters, markerCaption, validLocation, ageSeconds, isStale, parseState, transportURL, consumeFragmentToken, createIPSViewTransport};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (!global.document) return;
 
@@ -347,6 +406,11 @@
     function details(device) {
         const lines = [];
         if ((state.accounts || []).length > 1 && device.accountName) lines.push(String(device.accountName));
+        if (device.zone) {
+            const minutes = Math.floor(device.stay / 60);
+            const duration = minutes >= 60 ? Math.floor(minutes / 60) + ' h ' + minutes % 60 : minutes;
+            lines.push(device.zone + (device.stay != null ? ' · ' + duration + ' min' : ''));
+        }
         if (device.model) lines.push(String(device.model));
         if (device.online === false) lines.push(text('offline'));
         if (typeof device.batteryLevel === 'number' && Number.isFinite(device.batteryLevel)) lines.push(text('battery') + ': ' + Math.round(device.batteryLevel * 100) + '%');
@@ -373,13 +437,78 @@
         return result;
     }
 
+    let decorations;
+    function layoutMarkers() {
+        if (!map?.latLngToContainerPoint || !layer) return;
+        if (!decorations) decorations = global.L.layerGroup().addTo(map);
+        decorations.clearLayers();
+        const points = [];
+        for (const device of state.devices) {
+            const marker = markers.get(device.id);
+            if (!marker) continue;
+            const source = [device.location.latitude, device.location.longitude];
+            const {x, y} = map.latLngToContainerPoint(source);
+            points.push({x, y, marker, source, device});
+        }
+        const gap = 2 * (design.markerSize || 9) + 14;
+        const occupied = [];
+        for (const {group, targets} of markerLayout(points, map.getSize(), gap)) {
+            const compact = !targets.length;
+            const leader = group.find(p => p.device.id === selected) || group[0];
+            for (const [i, point] of group.entries()) {
+                const {marker, device, source} = point;
+                marker.unbindTooltip();
+                if (compact && point !== leader) {
+                    layer.removeLayer(marker);
+                    continue;
+                }
+                if (!layer.hasLayer(marker)) marker.addTo(layer);
+                const target = targets[i] || point;
+                const end = target === point ? source : map.containerPointToLatLng([target.x, target.y]);
+                marker.setLatLng(end);
+                occupied.push(target);
+                if (target !== point) {
+                    global.L.polyline([source, end], {color: markerStyle(device).fillColor, weight: 2, interactive: false}).addTo(decorations).bringToBack();
+                    for (let step = 0; step < 1; step += 0.1) occupied.push({x: point.x + step * (target.x - point.x), y: point.y + step * (target.y - point.y)});
+                }
+                const caption = compact ? String(group.length) : markerCaption(device);
+                if (caption) {
+                    const label = node('span', '', caption);
+                    label.style.fontSize = Math.max(8, Math.floor(markerStyle(device).radius * Math.min(1.3, 2.4 / Array.from(caption).length))) + 'px';
+                    marker.bindTooltip(label, {permanent: true, direction: 'center', className: 'marker-caption'});
+                }
+                if (compact) {
+                    const menu = node('div', 'marker-group');
+                    for (const entry of group) {
+                        const button = node('button', '', entry.device.name || text('unknown'));
+                        button.addEventListener('click', () => selectDevice(entry.device, true));
+                        menu.appendChild(button);
+                    }
+                    menu.appendChild(popup(device));
+                    marker.setPopupContent(menu);
+                } else marker.setPopupContent(popup(device));
+            }
+        }
+        for (const zone of state.zones || []) {
+            const center = [zone.latitude, zone.longitude];
+            const circle = global.L.circle(center, {radius: zone.radius, color: zone.color, weight: 2, fillOpacity: 0.1, interactive: false}).addTo(decorations).bringToBack();
+            const p = map.latLngToContainerPoint(center);
+            const width = Math.max(50, zone.name.length * 9 + 20);
+            const offset = [0, -40, 40, -80, 80].find(dy => occupied.every(q => Math.abs(q.x - p.x) > width / 2 + gap || Math.abs(q.y - p.y - dy) > gap));
+            if (offset === undefined) continue;
+            circle.bindTooltip(node('span', '', zone.name), {permanent: true, direction: 'center', offset: [0, offset]});
+            occupied.push({x: p.x, y: p.y + offset});
+        }
+    }
+
     function markerStyle(device) {
         const chosen = device.id === selected;
         const stale = device.accountAvailable === false || isStale(device.location, state, now());
         return {
             radius: (design.markerSize || 9) + (chosen ? 5 : 0),
             color: '#ffffff', weight: chosen ? 4 : 2,
-            fillColor: stale ? (design.staleColor || '#b47722') : (design.currentColor || '#168d80'),
+            dashArray: stale && (design.staleBorder === 2 || (design.staleBorder === 1 && device.marker?.color)) ? '4 3' : null,
+            fillColor: device.marker?.color || (stale ? (design.staleColor || '#b47722') : (design.currentColor || '#168d80')),
             fillOpacity: chosen ? 1 : 0.95
         };
     }
@@ -400,11 +529,12 @@
         const marker = markers.get(device.id);
         if (marker && map) {
             marker.bringToFront();
-            if (focus) map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15));
+            if (focus) map.setView([device.location.latitude, device.location.longitude], Math.max(map.getZoom(), 15), {animate: false});
+            if (!layer.hasLayer?.(marker) && map.latLngToContainerPoint) layoutMarkers();
             if (open) marker.openPopup();
             const radius = device.location.horizontalAccuracy;
             if (typeof radius === 'number' && Number.isFinite(radius) && radius > 0) {
-                accuracy = global.L.circle(marker.getLatLng(), {radius, color: design.currentColor || '#168d80', weight: 1, fillOpacity: 0.08, interactive: false}).addTo(map);
+                accuracy = global.L.circle([device.location.latitude, device.location.longitude], {radius, color: design.currentColor || '#168d80', weight: 1, fillOpacity: 0.08, interactive: false}).addTo(map);
             }
         }
         global.document.querySelectorAll('.device').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.id === selected)));
@@ -423,7 +553,7 @@
 
     function fit() {
         if (!map || markers.size === 0) return;
-        const positions = Array.from(markers.values(), (marker) => marker.getLatLng());
+        const positions = state.devices.filter(device => markers.has(device.id)).map(device => [device.location.latitude, device.location.longitude]);
         map.fitBounds(global.L.latLngBounds(positions), {padding: [35, 35], maxZoom: 15});
         fitted = true;
     }
@@ -492,6 +622,8 @@
             if (el(id) && typeof design[key] === 'boolean') el(id).hidden = !design[key];
         }
         const workspace = global.document.querySelector && global.document.querySelector('.workspace');
+        if (el('filters')) el('filters').hidden = design.showControls === false;
+        if (el('divider')) el('divider').hidden = design.showDevices === false;
         if (workspace) {
             workspace.style.gridTemplateColumns = design.showDevices === false ? 'minmax(0, 1fr)' : '';
             workspace.style.gridTemplateRows = design.showDevices === false ? 'minmax(0, 1fr)' : '';
@@ -538,7 +670,8 @@
         el('device-list').replaceChildren();
         if (accuracy && map) { map.removeLayer(accuracy); accuracy = null; }
         const allDevices = state.devices.filter((device) => device && typeof device === 'object');
-        const devices = allDevices.filter(device => !accountFilter || device.accountId === accountFilter);
+        const devices = allDevices.filter(device => (!accountFilter || device.accountId === accountFilter)
+            && matchesFilters(device, el('status-filter')?.value, el('position-filter')?.value, state, now()));
         if (el('reset-order')) el('reset-order').disabled = !canRefresh() || allDevices.length === 0;
         const locatedIDs = new Set(devices.filter((device) => validLocation(device.location)).map((device) => device.id));
         for (const [id, marker] of markers) {
@@ -553,9 +686,10 @@
             const stale = located && (device.accountAvailable === false || isStale(device.location, state, now()));
             const button = node('button', 'device' + (!located ? ' unlocated' : stale ? ' stale' : ''));
             button.type = 'button';
+            if (device.marker?.color) button.style.borderInlineStartColor = device.marker.color;
             button.dataset.id = String(device.id);
             button.setAttribute('aria-pressed', String(selected === device.id));
-            button.appendChild(node('span', 'device-name', device.name || text('unknown')));
+            button.appendChild(node('span', 'device-name', (markerCaption(device) + ' ' + (device.name || text('unknown'))).trim()));
             details(device).forEach((line) => button.appendChild(detailNode(device, line, 'span', 'device-meta')));
             button.addEventListener('click', () => selectDevice(device, true));
             const item = node('li');
@@ -578,6 +712,7 @@
                 }
             }
         });
+        layoutMarkers();
         el('fit').disabled = markers.size === 0;
         if (!fitted && markers.size > 0) fit();
         if (orderFocus?.orderDevice) {
@@ -622,6 +757,60 @@
         render();
     };
 
+    function setupControls(key) {
+        for (const [name, options] of [['status', ['all', 'online', 'offline']], ['position', ['all', 'current', 'stale', 'noLocation']]]) {
+            const select = el(name + '-filter');
+            if (!select) continue;
+            select.setAttribute('aria-label', text(name));
+            for (const option of options) {
+                const child = node('option', '', option === 'all' ? text(name) + ': ' + text(option) : text(option));
+                child.value = option;
+                select.appendChild(child);
+            }
+            select.addEventListener('change', render);
+        }
+        const sort = el('sort');
+        if (sort) {
+            sort.textContent = text('sort');
+            sort.addEventListener('click', () => {
+                const active = el('woist-devices').dataset.sort !== 'true';
+                el('woist-devices').dataset.sort = String(active);
+                sort.setAttribute('aria-pressed', String(active));
+                sort.textContent = text(active ? 'done' : 'sort');
+                el('reset-order').hidden = !active;
+            });
+        }
+        const handle = el('divider');
+        if (!handle || !handle.parentElement) return;
+        const area = handle.parentElement;
+        const storage = 'woist-width:' + outputMode + ':' + key;
+        function width(value, save) {
+            const max = Math.max(190, Math.floor(area.clientWidth * 0.6));
+            const pixels = value ? Math.min(max, Math.max(190, value)) : 0;
+            area.style.setProperty('--list-width', pixels ? pixels + 'px' : 'min(25%, 340px)');
+            handle.setAttribute('aria-valuemin', '190');
+            handle.setAttribute('aria-valuemax', String(max));
+            handle.setAttribute('aria-valuenow', String(el('woist-devices').offsetWidth));
+            if (save && key) {
+                try { global.localStorage.setItem(storage, String(pixels)); } catch (_) { /* Private browsing. */ }
+            }
+        }
+        handle.setAttribute('aria-label', text('split'));
+        let saved = 0;
+        try { if (key) saved = Number(global.localStorage.getItem(storage)); } catch (_) { /* Storage unavailable. */ }
+        width(saved, false);
+        handle.addEventListener('pointerdown', event => handle.setPointerCapture(event.pointerId));
+        handle.addEventListener('pointermove', event => {
+            if (handle.hasPointerCapture(event.pointerId)) width(area.getBoundingClientRect().right - event.clientX - 8, true);
+        });
+        handle.addEventListener('dblclick', () => width(0, true));
+        handle.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+            event.preventDefault();
+            width(el('woist-devices').offsetWidth + (event.key === 'ArrowLeft' ? 16 : -16), true);
+        });
+    }
+
     function start() {
         let bootstrap = {};
         try { bootstrap = JSON.parse(el('woist-bootstrap').textContent); } catch (_) { /* Show empty state. */ }
@@ -637,6 +826,7 @@
         if (restoredView && Number.isFinite(restoredView.scroll)) el('woist-devices').scrollTop = restoredView.scroll;
         configureTileHeader(bootstrap.options || {});
         labels = Object.assign({}, fallback, bootstrap.labels || {});
+        setupControls((bootstrap.options || {}).viewStateKey);
         state = parseState(bootstrap.state) || state;
         configureDesign((bootstrap.options || {}).design);
         ['title', 'refresh', 'fit'].forEach((key) => { el(key).textContent = text(key); });
@@ -657,6 +847,7 @@
                 });
             }
             if (restoredView) fitted = true;
+            if (map.latLngToContainerPoint) map.on('moveend zoomend resize', layoutMarkers);
             map.on('movestart', () => { if (!resizing) fitted = true; });
             configureTiles(bootstrap.options || {});
             layer = global.L.layerGroup().addTo(map);

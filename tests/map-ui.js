@@ -406,3 +406,15 @@ row = elements['device-list'].children[0]; handle = row.children[1].children[0];
 handle.events.pointerdown(pointer('pointerdown', 10));
 handle.events.pointercancel(pointer('pointercancel', 180));
 assert.equal(orderCalls.length, beforeCancel, 'Canceled gestures must never persist an order change.');
+
+const onlineOld = {online: true, location: {latitude: 0, longitude: 0, timestamp: 100, isOld: true}};
+assert.equal(api.matchesFilters(onlineOld, 'online', 'stale', {}, 110), true);
+assert.equal(api.matchesFilters(onlineOld, 'offline', 'stale', {}, 110), false);
+assert.equal(api.matchesFilters({online: false}, 'offline', 'noLocation', {}, 110), true);
+assert.equal(api.matchesFilters({...onlineOld, online: false, location: {...onlineOld.location, isOld: false}}, 'offline', 'current', {staleAfter: 60}, 110), true);
+assert.equal(api.markerCaption({model: 'Apple Watch', marker: {symbol: 'auto'}}), '⌚');
+const stack = Array.from({length: 6}, () => ({x: 100, y: 120}));
+const fan = api.markerLayout(stack, {x: 480, y: 320}, 32)[0];
+assert.equal(new Set(fan.targets.map(p => p.x + ':' + p.y)).size, 6);
+assert.deepEqual(stack[0], {x: 100, y: 120});
+assert.equal(api.markerLayout(stack, {x: 60, y: 80}, 32)[0].targets.length, 0);

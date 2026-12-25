@@ -63,6 +63,8 @@ class iCloudWoIst extends IPSModuleStrict
             $this->RegisterPropertyInteger('StaleAfter', 900);
             $this->RegisterWoIstAccounts();
             $this->RegisterWoIstDeviceSelection();
+            $this->RegisterPropertyString('MapZones', '[]');
+            $this->RegisterPropertyString('PresenceSources', '[]');
             $this->RegisterAttributeString('WoIstDeviceOrder', '[]');
             $this->RegisterWoIstGeocoding();
             $this->RegisterPropertyString('TileURL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
@@ -82,7 +84,7 @@ class iCloudWoIst extends IPSModuleStrict
             $this->RegisterIPSViewStyleMediaMessages();
             $this->MaintainIPSViewHTMLVariable('IPSViewWoIst', $this->Translate('WoIst for IPSView'), 100, '', false);
             $this->ConfigureWoIstIPSViewTransport();
-            $this->CloudDebugTimer('UpdateAccounts', $this->configurationValid() && count($this->WoIstAccountIDs()) > ($this->HasParent() ? 1 : 0) ? 5000 : 0, __FUNCTION__, __LINE__);
+            $this->CloudDebugTimer('UpdateAccounts', $this->configurationValid() && (count($this->WoIstAccountIDs()) > ($this->HasParent() ? 1 : 0) || !empty(json_decode($this->ReadPropertyString('PresenceSources'), true))) ? 5000 : 0, __FUNCTION__, __LINE__);
             if (!$this->ReadPropertyBoolean('EnableAddressResolution')) {
                 $this->ClearReverseGeocodingCache();
             }
@@ -320,6 +322,56 @@ class iCloudWoIst extends IPSModuleStrict
         return $state['success'];
     }
 
+    private function WoIstZones(): array
+    {
+        $zones = [];
+        $members = [];
+        $rows = json_decode($this->ReadPropertyString('MapZones'), true, 8);
+        $sources = json_decode($this->ReadPropertyString('PresenceSources'), true, 8);
+        $rows = is_array($rows) ? array_slice($rows, 0, 100) : [];
+        foreach (is_array($sources) ? array_slice($sources, 0, 20) : [] as $source) {
+            $id = $source['InstanceID'] ?? 0;
+            try {
+                if (!is_int($id) || $id <= 0 || !IPS_InstanceExists($id)) {
+                    continue;
+                }
+                $instance = IPS_GetInstance($id);
+                $account = $instance['ConnectionID'];
+                if ($instance['ModuleInfo']['ModuleID'] !== '{00438FA2-CF5C-45B0-AFF0-A5A5CE66595E}'
+                    || !in_array($account, $this->WoIstAccountIDs(), true)) {
+                    continue;
+                }
+                $snapshot = json_decode(\ICPR_GetMapSnapshot($id), true, 16, JSON_THROW_ON_ERROR);
+                if (($snapshot['account'] ?? null) !== $account) {
+                    continue;
+                }
+                foreach ($snapshot['zones'] as $zone) {
+                    $zone['color'] = $source['color'] ?? -1;
+                    $rows[] = $zone;
+                }
+                $members += $snapshot['members'];
+            } catch (\Throwable) {
+                // A missing presence source must not hide other accounts.
+                continue;
+            }
+        }
+        foreach ($rows as $zone) {
+            $name = $zone['name'] ?? '';
+            $lat = $zone['latitude'] ?? null;
+            $lon = $zone['longitude'] ?? null;
+            $radius = $zone['radius'] ?? null;
+            $color = $zone['color'] ?? -1;
+            if (!is_string($name) || trim($name) === '' || strlen($name) > 256
+                || !$this->finiteNumber($lat) || abs($lat) > 90 || !$this->finiteNumber($lon) || abs($lon) > 180
+                || !$this->finiteNumber($radius) || $radius <= 0 || $radius > 1000000) {
+                continue;
+            }
+            $zones[] = ['name' => trim($name), 'latitude' => $lat, 'longitude' => $lon, 'radius' => $radius,
+                'color'        => is_int($color) && $color >= 0 && $color <= 16777215 ? sprintf('#%06x', $color) : '#377ab8'];
+        }
+        return [$zones, $members];
+    }
+
     private function bootstrap(array $data, bool $filterDevices = true): array
     {
         if (!$this->configurationValid() || !$this->HasWoIstAccounts()) {
@@ -329,6 +381,8 @@ class iCloudWoIst extends IPSModuleStrict
         }
         $updated = is_int($data['updatedAt'] ?? null) && $data['updatedAt'] > 0 ? $data['updatedAt'] : 0;
         $success = ($data['success'] ?? false) === true && ($data['state'] ?? '') === 'authenticated' && $updated > 0;
+        [$zones, $members] = $filterDevices ? $this->WoIstZones() : [[], []];
+        $styles = $this->WoIstMarkerSettings();
         $devices = [];
         $seen = [];
         foreach (is_array($data['devices'] ?? null) ? $data['devices'] : [] as $device) {
@@ -347,8 +401,11 @@ class iCloudWoIst extends IPSModuleStrict
                     'timestamp'          => $raw['timestamp'], 'isOld' => ($raw['isOld'] ?? false) === true];
             }
             $battery = $device['batteryLevel'] ?? null;
+            $member = $members[$device['selectionKey'] ?? ''] ?? [];
+            $style = $styles[$device['selectionKey'] ?? ''] ?? [];
             $devices[] = [
-                'id'           => $device['id'], 'orderKey' => $device['selectionKey'] ?? '', 'name' => is_string($device['name'] ?? null) ? $device['name'] : '',
+                'marker'       => $style, 'zone' => $member['zone'] ?? '', 'stay' => $member['stay'] ?? null,
+                'id'           => $device['id'], 'orderKey' => $device['selectionKey'] ?? '', 'name' => ($style['alias'] ?? '') !== '' ? $style['alias'] : (is_string($device['name'] ?? null) ? $device['name'] : ''),
                 'model'        => is_string($device['model'] ?? null) ? $device['model'] : '',
                 'online'       => ($device['deviceStatus'] ?? 0) === 200,
                 'accountId'    => $device['accountId'] ?? '', 'accountName' => $device['accountName'] ?? '', 'accountAvailable' => $device['accountAvailable'] ?? $success,
@@ -358,6 +415,8 @@ class iCloudWoIst extends IPSModuleStrict
         }
         $labels = [];
         foreach ([
+            'all'                    => 'All', 'online' => 'Online', 'sort' => 'Sort', 'split' => 'List width',
+            'status'                 => 'Device status', 'position' => 'Position', 'done' => 'Done',
             'title'                  => 'WoIst', 'refresh' => 'Refresh from Apple', 'fit' => 'Show all positions', 'devices' => 'Devices',
             'noDevices'              => 'No devices available.', 'noLocation' => 'No position available', 'stale' => 'Last known position',
             'current'                => 'Recent position', 'offline' => 'Offline', 'battery' => 'Battery', 'updated' => 'Account updated',
@@ -375,7 +434,7 @@ class iCloudWoIst extends IPSModuleStrict
         return [
             'state' => ['success' => $success, 'accountState' => is_string($data['state'] ?? null) ? $data['state'] : 'error',
                 'error'           => is_string($data['error'] ?? null) ? $data['error'] : '', 'updatedAt' => $updated,
-                'staleAfter'      => max(60, min(86400, $this->ReadPropertyInteger('StaleAfter'))), 'devices' => $devices,
+                'staleAfter'      => max(60, min(86400, $this->ReadPropertyInteger('StaleAfter'))), 'devices' => $devices, 'zones' => $zones,
                 'geocoding'       => $this->WoIstGeocodingStatus(), 'accounts' => $data['accounts'] ?? []],
             'labels'  => $labels,
             'options' => [...$this->ResponsiveVisualizationLayoutOptions(), 'design' => $this->WoIstDesign(false), 'openFreeMap' => $this->WoIstOpenFreeMap(false), 'maxZoom' => 19]

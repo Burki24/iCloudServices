@@ -69,6 +69,17 @@ IPS_SetProperty($id, 'Devices', json_encode([['deviceID' => 'synthetic-device', 
 IPS_SetProperty($id, 'Zones', json_encode($zones, JSON_THROW_ON_ERROR));
 $memberValue = static fn (string $ident): mixed => $value($id, $presence->GetDeviceVariableIdent('synthetic-device', $ident));
 IPS_ApplyChanges($id);
+$zoneMapID = IPS_CreateInstance('{B67E8FEF-2144-4D93-88D0-FF6FEE4FC92F}');
+IPS_ConnectInstance($zoneMapID, $firstAccount);
+IPS_SetProperty($zoneMapID, 'PresenceSources', json_encode([['InstanceID' => $id]]));
+IPS_ApplyChanges($zoneMapID);
+$zoneMap = IPS\InstanceManager::getInstanceInterface($zoneMapID);
+$zoneState = json_decode($zoneMap->GetState(), true, 512, JSON_THROW_ON_ERROR)['state'];
+$check(count($zoneState['zones']) === 2 && $zoneState['devices'][0]['zone'] === 'Synthetic home' && $zoneState['devices'][0]['stay'] === 100, 'The map must use the evaluated stay and zones of the linked account.');
+IPS_DisconnectInstance($zoneMapID);
+IPS_ConnectInstance($zoneMapID, $secondAccount);
+$check(json_decode($zoneMap->GetState(), true, 512, JSON_THROW_ON_ERROR)['state']['zones'] === [], 'An unassigned account must not provide zones.');
+IPS_DeleteInstance($zoneMapID);
 $check($memberValue('Presence') === 1 && $memberValue('ZoneID') === 'home', 'Initial confident reference position must be present.');
 $check($memberValue('Distance') === 0.0 && $memberValue('DistanceAvailable') === true, 'Reference-centre distance is valid zero.');
 $check($memberValue('StayDuration') === 100 && $memberValue('StayAvailable') === true, 'Observed stay starts with the accepted fix.');

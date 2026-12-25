@@ -49,10 +49,26 @@ Darstellung dieser WoIst-Instanz. Sie verändert weder das Konto noch die
 Geräteinstanzen oder deren Adressversorgung. Zoom, Kartenausschnitt und eine
 weiterhin sichtbare Geräteauswahl bleiben bei Datenupdates erhalten.
 
+## Marker, Filter und Listenbreite
+
+Unter **Geräteauswahl** kannst du für jedes eingetragene Gerät einen Namen auf der Karte, eine Markerfarbe und ein Symbol festlegen. Diese Angaben gelten auch bei **Alle Geräte anzeigen**. Ohne Eintrag bleiben die bisherigen Vorgaben erhalten. **Automatisch** erkennt iPhone, iPad, Watch und Mac am Modellnamen. Für **Kürzel** sind ein bis drei Buchstaben oder Ziffern möglich. Der Designer erlaubt 4 bis 48 Pixel Radius und einen gestrichelten Rand für letzte bekannte Positionen.
+
+Bei überlappenden Punkten verbindet die Karte aufgefächerte Marker mit den gemessenen Standorten. Reicht der Platz nicht, öffnet ein Klick auf den Zähler eine Geräteliste. Der Genauigkeitskreis bezieht sich weiterhin auf die Messung.
+
+**Gerätestatus** filtert nach Online oder Offline laut Kontocache. **Position** unterscheidet aktuelle, letzte bekannte und fehlende Positionen. Beide Filter lassen sich miteinander und mit dem Kontofilter kombinieren. Ein Gerät kann online sein und eine alte Position haben.
+
+Bei mehr als 700 Pixeln Breite lässt sich der Trenner ziehen oder mit den Pfeiltasten verschieben. Ein Doppelklick stellt die Vorgabe wieder her. Der Browser speichert die Breite je Instanz und Ausgabe, sofern lokaler Speicher verfügbar ist.
+
+## Kartenzonen
+
+Ohne Einträge erscheinen keine Kreise. **Eigene Zonen** zeichnet bis zu 100 benannte Kreise mit Farbe, Koordinaten und Radius in Metern. Diese Kreise dienen der Orientierung. Für Aufenthaltszeiten wähle unter **Verknüpfte Anwesenheitsinstanzen** bis zu 20 Instanzen aus zugewiesenen Konten aus. Ihre Zonen erscheinen in der je Quelle gewählten Farbe. Die Karte liest alle fünf Sekunden lokal nach. Bei mehreren Auswertungen desselben Geräts gilt die erste verfügbare. Die GPS-Regeln der Anwesenheitsinstanz bleiben maßgeblich.
+
+Verknüpfte Kreise sind auch bei aktiven Anzeigefiltern sichtbar. Wer Zugriff auf die Karte hat, kann die konfigurierten Zonen sehen. Entferne eine Verknüpfung, um diese Daten aus der Karte zu nehmen.
+
 ## Reihenfolge der Geräteliste
 
 Die Reihenfolge wird je WoIst-Instanz gespeichert und gilt gemeinsam für Kachel
-und IPSView. Unter jeder Gerätekarte befinden sich drei Bedienelemente:
+und IPSView. Nach einem Klick auf **Sortieren** erscheinen unter jeder Gerätekarte drei Bedienelemente. **Fertig** blendet sie aus.
 
 - **↕ Ziehen zum Verschieben:** am Ziehgriff auf ein anderes Gerät ziehen.
   Die Markierung zeigt die Einfügestelle. Am oberen und unteren Listenrand

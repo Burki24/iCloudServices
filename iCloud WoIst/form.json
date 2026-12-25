@@ -1,6 +1,106 @@
 {
     "elements": [
         {
+            "type": "ExpansionPanel",
+            "caption": "Map zones",
+            "items": [
+                {
+                    "type": "List",
+                    "name": "MapZones",
+                    "caption": "Custom zones",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "name": "name",
+                            "caption": "Name",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "name": "latitude",
+                            "caption": "Latitude",
+                            "width": "100px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "digits": 6,
+                                "minimum": -90,
+                                "maximum": 90
+                            }
+                        },
+                        {
+                            "name": "longitude",
+                            "caption": "Longitude",
+                            "width": "100px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "digits": 6,
+                                "minimum": -180,
+                                "maximum": 180
+                            }
+                        },
+                        {
+                            "name": "radius",
+                            "caption": "Radius (m)",
+                            "width": "100px",
+                            "add": 100,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 1,
+                                "maximum": 1000000
+                            }
+                        },
+                        {
+                            "name": "color",
+                            "caption": "Zone color",
+                            "width": "100px",
+                            "add": 3635896,
+                            "edit": {
+                                "type": "SelectColor"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "PresenceSources",
+                    "caption": "Linked presence instances",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "name": "InstanceID",
+                            "caption": "iCloud Presence",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectInstance",
+                                "validModules": [
+                                    "{00438FA2-CF5C-45B0-AFF0-A5A5CE66595E}"
+                                ]
+                            }
+                        },
+                        {
+                            "name": "color",
+                            "caption": "Zone color",
+                            "width": "100px",
+                            "add": 3635896,
+                            "edit": {
+                                "type": "SelectColor"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "type": "NumberSpinner",
             "name": "StaleAfter",
             "caption": "Mark positions as old after seconds",
@@ -87,6 +187,72 @@
                                         "value": ""
                                     }
                                 ]
+                            }
+                        },
+                        {
+                            "name": "Alias",
+                            "caption": "Map name",
+                            "width": "150px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "name": "Color",
+                            "caption": "Marker color",
+                            "width": "120px",
+                            "add": -1,
+                            "edit": {
+                                "type": "SelectColor"
+                            }
+                        },
+                        {
+                            "name": "Symbol",
+                            "caption": "Marker symbol",
+                            "width": "130px",
+                            "add": "",
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "Default",
+                                        "value": ""
+                                    },
+                                    {
+                                        "caption": "Automatic",
+                                        "value": "auto"
+                                    },
+                                    {
+                                        "caption": "Phone",
+                                        "value": "phone"
+                                    },
+                                    {
+                                        "caption": "Watch",
+                                        "value": "watch"
+                                    },
+                                    {
+                                        "caption": "Tablet",
+                                        "value": "tablet"
+                                    },
+                                    {
+                                        "caption": "Computer",
+                                        "value": "computer"
+                                    },
+                                    {
+                                        "caption": "Initials",
+                                        "value": "initials"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "name": "Initials",
+                            "caption": "Initials",
+                            "width": "95px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
                             }
                         }
                     ]

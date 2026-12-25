@@ -362,6 +362,30 @@ class iCloudPresence extends IPSModuleStrict
         }, true);
     }
 
+    /** Read only configured geometry and already evaluated member variables. */
+    public function GetMapSnapshot(): string
+    {
+        return $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): string
+        {
+            $account = $this->GetParentID();
+            if ($account <= 0) {
+                return '{}';
+            }
+            $zones = $this->NormalizeGeofenceZones(json_decode($this->ReadPropertyString('Zones'), true, 16, JSON_THROW_ON_ERROR));
+            $members = [];
+            foreach ($this->selectedMembers() as $id => $name) {
+                $read = fn (string $field): mixed => $this->GetValue($this->GetDeviceVariableIdent((string) $id, $field));
+                if ($read('DataAvailable')) {
+                    $members['account:' . $account . ':' . hash('sha256', (string) $id)] = [
+                        'zone' => $read('Zone'),
+                        'stay' => $read('StayAvailable') ? $read('StayDuration') : null
+                    ];
+                }
+            }
+            return json_encode(['account' => $account, 'zones' => array_values($zones), 'members' => $members], JSON_THROW_ON_ERROR);
+        });
+    }
+
     /** Returns a stable member variable ident for scripts without exposing IDs in variable names. */
     public function GetDeviceVariableIdent(string $DeviceID, string $Ident): string
     {
