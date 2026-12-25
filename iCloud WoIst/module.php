@@ -11,7 +11,10 @@ require_once __DIR__ . '/../libs/helper/VisualizationThemeConfigurationHelper.ph
 require_once __DIR__ . '/../libs/helper/IPSViewStyleConfigurationHelper.php';
 require_once __DIR__ . '/../libs/helper/ResponsiveVisualizationHelper.php';
 require_once __DIR__ . '/../libs/helper/IPSViewHTMLPageHelper.php';
-require_once __DIR__ . '/../libs/helper/OpenFreeMapHelper.php';
+require_once __DIR__ . '/../libs/helper/MapVisualizationHelper.php';
+if (!trait_exists(\Burki24\SymconModuleHelper\OpenFreeMapHelper::class, false)) {
+    require_once __DIR__ . '/../libs/helper/OpenFreeMapHelper.php';
+}
 require_once __DIR__ . '/../libs/WoIstDesign.php';
 require_once __DIR__ . '/../libs/WoIstIPSViewTransport.php';
 require_once __DIR__ . '/../libs/helper/HttpResponseHelper.php';
@@ -34,6 +37,7 @@ class iCloudWoIst extends IPSModuleStrict
     use \Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper;
     use \Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
     use \Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
+    use \Burki24\SymconModuleHelper\MapVisualizationHelper;
     use \Burki24\SymconModuleHelper\OpenFreeMapHelper;
     use \ICloudServices\WoIstDesign;
     use \ICloudServices\WoIstIPSViewTransport;
@@ -255,7 +259,7 @@ class iCloudWoIst extends IPSModuleStrict
 
     private function renderPage(bool $ipsView, array $bootstrap, bool $publicShell = false): string
     {
-        $assets = $this->OpenFreeMapAssets('/hook/' . $this->WoIstIPSViewHookName() . '/assets/maplibre-gl.js');
+        $assets = $this->MapVisualizationAssets($this->OpenFreeMapAssets('/hook/' . $this->WoIstIPSViewHookName() . '/assets/maplibre-gl.js'));
         $bootstrap['mode'] = $ipsView ? 'ipsview' : 'symcon';
         $bootstrap['options']['viewStateKey'] = 'ICWI:' . $this->InstanceID . ':' . ($ipsView ? 'ipsview' : IPS_GetInstance($this->InstanceID)['ConnectionID']);
         $bootstrap['options']['openFreeMap'] = $publicShell ? null : $this->WoIstOpenFreeMap($ipsView);
@@ -347,6 +351,7 @@ class iCloudWoIst extends IPSModuleStrict
                 }
                 foreach ($snapshot['zones'] as $zone) {
                     $zone['color'] = $source['color'] ?? -1;
+                    $zone['hidden'] = $source['hidden'] ?? false;
                     $rows[] = $zone;
                 }
                 $members += $snapshot['members'];
@@ -360,14 +365,13 @@ class iCloudWoIst extends IPSModuleStrict
             $lat = $zone['latitude'] ?? null;
             $lon = $zone['longitude'] ?? null;
             $radius = $zone['radius'] ?? null;
-            $color = $zone['color'] ?? -1;
             if (!is_string($name) || trim($name) === '' || strlen($name) > 256
                 || !$this->finiteNumber($lat) || abs($lat) > 90 || !$this->finiteNumber($lon) || abs($lon) > 180
                 || !$this->finiteNumber($radius) || $radius <= 0 || $radius > 1000000) {
                 continue;
             }
-            $zones[] = ['name' => trim($name), 'latitude' => $lat, 'longitude' => $lon, 'radius' => $radius,
-                'color'        => is_int($color) && $color >= 0 && $color <= 16777215 ? sprintf('#%06x', $color) : '#377ab8'];
+            $zones[] = ['name' => trim($name), 'latitude' => $lat, 'longitude' => $lon, 'radius' => $radius]
+                + $this->MapZoneStyle($zone, 0x377AB8);
         }
         return [$zones, $members];
     }
@@ -422,6 +426,7 @@ class iCloudWoIst extends IPSModuleStrict
             'current'                => 'Recent position', 'offline' => 'Offline', 'battery' => 'Battery', 'updated' => 'Account updated',
             'accounts'               => 'Account filter', 'allAccounts' => 'All accounts', 'unavailableAccount' => 'Unavailable account',
             'dragDevice'             => 'Drag to reorder', 'moveUp' => 'Move up', 'moveDown' => 'Move down', 'resetOrder' => 'Alphabetical order',
+            'overlappingPositions'   => '%d overlapping positions',
             'orderError'             => 'Order could not be saved. Please try again.',
             'accuracy'               => 'Accuracy', 'mapUnavailable' => 'Map tiles unavailable. Device data is still shown.',
             'loadError'              => 'The map could not be loaded.', 'refreshing' => 'Refreshing…',

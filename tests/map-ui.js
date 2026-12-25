@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../iCloud WoIst/visualization/app.js'), 'utf8');
+const source = ['libs/helper/maps/markers.js', 'libs/helper/maps/controls.js', 'iCloud WoIst/visualization/app.js']
+    .map(file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')).join('\n');
 const api = require('../iCloud WoIst/visualization/app.js');
 assert.ok(fs.readFileSync(path.join(__dirname, '../libs/helper/maps/openfreemap.js'), 'utf8').includes('OpenStreetMap contributors'), 'The vector map must include attribution.');
 assert.ok(source.includes(' \u00b7 '), 'Device details must preserve their UTF-8 separator.');
@@ -23,7 +24,7 @@ assert.equal(api.parseState('bad json'), null);
 assert.equal(api.parseState('{"state":{"devices":[],"success":false}}').success, false);
 
 class Element {
-    constructor() { this.children = []; this.dataset = {}; this.attrs = {}; this.events = {}; this.textContent = ''; this.classList = {add() {}, remove() {}}; this.style = {setProperty(name, value) { this[name] = value; }}; }
+    constructor() { this.children = []; this.dataset = {}; this.attrs = {}; this.events = {}; this.textContent = ''; this.classList = {toggle() {}, add() {}, remove() {}}; this.style = {removeProperty(name) { delete this[name]; }, setProperty(name, value) { this[name] = value; }}; }
     appendChild(child) { this.children.push(child); child.parentElement = this; return child; }
     replaceChildren() { this.children = []; }
     setAttribute(name, value) { this.attrs[name] = value; }
@@ -55,15 +56,39 @@ let viewChanges = 0;
 let sizeInvalidations = 0;
 let lastFitPositions;
 const map = {events: {}, setView(center, zoom) { this.center = center; this.zoom = zoom; viewChanges++; return this; }, on(name, action) { this.events[name] = action; }, getCenter() { return this.center; }, getZoom() { return this.zoom; }, fitBounds(positions) { fits++; lastFitPositions = positions; }, removeLayer() {}, invalidateSize(options) { sizeInvalidations++; assert.equal(options.pan, false); }};
-const layer = {addTo() { return this; }, removeLayer(marker) { markers.splice(markers.indexOf(marker), 1); }};
+Object.assign(map, {
+    createPane() {},
+    getContainer() { return elements.map; },
+    getSize() { return {x: 1000, y: 800}; },
+    latLngToContainerPoint([lat, lon]) { return {x: 500 + lon * 10, y: 400 - lat * 10}; },
+    containerPointToLatLng([x, y]) { return [(400 - y) / 10, (x - 500) / 10]; }
+});
+elements.map.getBoundingClientRect = () => ({width: 1000, height: 800, top: 0, left: 0});
+elements.map.offsetWidth = 1000;
+elements.map.offsetHeight = 800;
+elements.map.querySelectorAll = () => [];
+const layer = {clearLayers() {}, eachLayer() {}, addTo() { return this; }, removeLayer(marker) { markers.splice(markers.indexOf(marker), 1); }};
 const window = {
     document: {readyState: 'complete', documentElement: documentRoot, querySelector(selector) { return selector === '.workspace' ? workspace : null; }, getElementById(id) { return elements[id]; }, createElement() { return new Element(); }, querySelectorAll() { return elements['device-list'].children.map((item) => item.children[0]); }},
     requestAction(name) { requests.push(name); }, fetch() { throw new Error('Native tile must not poll.'); }, addEventListener() {}, setInterval() {}, setTimeout() { return 1; }, clearTimeout() {},
     SymconOpenFreeMap: {createController() { const controller = {updates: [], update(value) { if (value) this.updates.push(value); }}; tileProviders.push(controller); return controller; }},
     L: {
         map(_id, options) { assert.equal(options.trackResize, false, 'Only the view-preserving resize handler controls Leaflet resizing.'); return map; }, tileLayer(url, options) { tileProviders.push({url, options}); return {addTo() { return this; }, on() { return this; }}; }, layerGroup() { return layer; }, latLngBounds(value) { return value; },
-        circleMarker(position, options) {
-            const marker = {position, options, addTo() { markers.push(this); return this; }, bindPopup(content, popupOptions) { this.popup = content; this.popupOptions = popupOptions; return this; }, setPopupContent(content) { this.popup = content; return this; }, setLatLng(value) { this.position = value; return this; }, setStyle(value) { this.options = value; return this; }, setRadius(value) { this.options.radius = value; return this; }, on() {}, getLatLng() { return this.position; }, bringToFront() { this.front = true; return this; }, closePopup() { this.opened = false; return this; }, openPopup() { this.opened = true; }, isPopupOpen() { return !!this.opened; }};
+        featureGroup() { return layer; },
+        divIcon(options) { return options; },
+        polyline() { return layer; },
+        marker(position, options) {
+            const icon = new Element(), symbol = new Element();
+            icon.querySelector = () => symbol;
+            const marker = {
+                position, options, getElement() { return icon; }, setZIndexOffset(value) { this.zIndex = value; },
+                addTo() { markers.push(this); return this; },
+                bindPopup(content, popupOptions) { this.popup = content; this.popupOptions = popupOptions; return this; },
+                setPopupContent(content) { this.popup = content; return this; },
+                setLatLng(value) { this.position = value; return this; },
+                on() {}, getLatLng() { return {equals: value => value.every((n, i) => n === this.position[i])}; },
+                closePopup() { this.opened = false; }, openPopup() { this.opened = true; }, isPopupOpen() { return !!this.opened; }
+            };
             return marker;
         }
     }
@@ -86,8 +111,8 @@ assert.equal(fits, 1);
 elements['device-list'].children[0].children[0].events.click();
 assert.equal(viewChanges, 2, 'Explicit device selection changes the viewport.');
 const selectedMarker = markers[0];
-assert.equal(selectedMarker.options.radius, 14, 'A selected device must have a visibly larger map marker.');
-assert.equal(selectedMarker.options.weight, 4, 'Selection must strengthen the marker outline.');
+assert.equal(selectedMarker.getElement().style.width, '28px', 'A selected device must have a visibly larger map marker.');
+assert.equal(selectedMarker.getElement().style['--map-marker-border'], '4px', 'Selection must strengthen the marker outline.');
 assert.deepEqual(Array.from(map.center), [0, 0], 'List selection must center the map on the device, including zero coordinates.');
 assert.equal(selectedMarker.popupOptions.autoPan, false, 'Popup updates cannot pan an out-of-view selected marker into view.');
 const chosenView = {center: map.center, zoom: map.zoom};
@@ -100,7 +125,7 @@ assert.equal(fits, 1, 'Incoming updates preserve the chosen viewport.');
 assert.equal(markers[0], selectedMarker, 'Device updates retain the existing marker and popup.');
 assert.deepEqual(Array.from(markers[0].position), [1, 2], 'The selected marker receives its new coordinates.');
 assert.equal(markers[0].opened, true);
-assert.equal(markers[0].options.radius, 14, 'A selected marker stays highlighted after data updates.');
+assert.equal(markers[0].getElement().style.width, '28px', 'A selected marker stays highlighted after data updates.');
 assert.equal(elements['device-list'].children[0].children[0].attrs['aria-pressed'], 'true', 'Selection survives data updates.');
 assert.equal(viewChanges, 2, 'Updating the selected marker does not setView.');
 assert.deepEqual({center: map.center, zoom: map.zoom}, chosenView);
@@ -145,9 +170,9 @@ window.handleMessage({state: {success: true, devices: [
 ]}, options: {design: {height: 720, fontSize: 18, markerSize: 15, currentColor: '#123456', staleColor: '#abcdef', showTitle: false, showDevices: false, showControls: false}}});
 assert.equal(documentRoot.style['--woist-height'], '720px', 'Saved design dimensions reach the map.');
 assert.equal(documentRoot.style['--woist-font-size'], '18px');
-assert.equal(markers[0].options.radius, 15, 'Designer marker radius changes rendered markers.');
-assert.equal(markers[0].options.fillColor, '#123456');
-assert.equal(markers[1].options.fillColor, '#abcdef', 'Stale positions use their independent designer color.');
+assert.equal(markers[0].getElement().style.width, '30px', 'Designer marker radius changes rendered markers.');
+assert.equal(markers[0].getElement().style['--default-marker-color'], '#123456');
+assert.equal(markers[1].getElement().style['--default-marker-color'], '#abcdef', 'Stale positions use their independent designer color.');
 const providersBeforeDesign = tileProviders.length;
 assert.equal(elements['woist-heading'].hidden, true);
 assert.equal(elements['woist-devices'].hidden, true);
@@ -223,7 +248,7 @@ assert.equal(map.zoom, 12, 'A reconstructed native iframe restores the zoom.');
 assert.equal(fits, fitsBeforeReconnect, 'Restoration prevents initial fitBounds from replacing the saved view.');
 assert.equal(elements['device-list'].children[0].children[0].attrs['aria-pressed'], 'true');
 assert.equal(markers[0].opened, true, 'The selected device and its popup survive iframe reconstruction.');
-assert.equal(markers[0].options.radius, 14, 'The restored selection must also restore marker emphasis.');
+assert.equal(markers[0].getElement().style.width, '28px', 'The restored selection must also restore marker emphasis.');
 restart('ICWI:100:200', false);
 window.handleMessage({state: {success: true, devices: [{id: 'synthetic-a', location: {latitude: 1, longitude: 2, timestamp}}]}});
 assert.equal(elements['device-list'].children[0].children[0].attrs['aria-pressed'], 'true', 'A delayed valid inventory still restores the pending selection.');
@@ -253,15 +278,15 @@ map.setView([0, 0], 18);
 elements['device-list'].children[0].children[0].events.click();
 assert.deepEqual(Array.from(map.center), [10, 20]);
 assert.equal(map.zoom, 18, 'Selecting a device must preserve an already closer zoom.');
-assert.equal(selectionA.options.radius, 17, 'Highlight size must follow the configured base size.');
-assert.equal(selectionA.front, true, 'The selected pin must be brought above overlapping pins.');
+assert.equal(selectionA.getElement().style.width, '34px', 'Highlight size must follow the configured base size.');
+assert.equal(selectionA.zIndex, 1000, 'The selected pin must be brought above overlapping pins.');
 elements['device-list'].children[1].children[0].events.click();
 assert.deepEqual(Array.from(map.center), [30, 40], 'Switching list selection must center the newly selected device.');
-assert.equal(selectionA.options.radius, 12, 'The previous pin returns to its configured size.');
-assert.equal(selectionA.options.weight, 2);
+assert.equal(selectionA.getElement().style.width, '24px', 'The previous pin returns to its configured size.');
+assert.equal(selectionA.getElement().style['--map-marker-border'], '2px');
 assert.equal(selectionA.opened, false, 'The previous popup closes when selecting another device.');
-assert.equal(selectionB.options.radius, 17);
-assert.equal(selectionB.options.fillColor, '#b47722', 'Selection must retain the stale-location color.');
+assert.equal(selectionB.getElement().style.width, '34px');
+assert.equal(selectionB.getElement().style['--default-marker-color'], '#b47722', 'Selection must retain the stale-location color.');
 const selectedCamera = {center: map.center, zoom: map.zoom};
 window.handleMessage({state: {success: true, devices: selectionDevices.map(device => device.id === 'selection-b'
     ? {...device, location: {...device.location, latitude: 31}} : device)}});
@@ -272,7 +297,7 @@ assert.ok(selectionB.popup.children.some(line => line.textContent === 'Updated E
 assert.equal(selectionB.opened, true, 'Address arrival must preserve the open popup.');
 assert.equal(elements['device-list'].children[1].children[0].attrs['aria-pressed'], 'true', 'Address arrival preserves device selection.');
 assert.deepEqual({center: map.center, zoom: map.zoom}, selectedCamera, 'Address arrival preserves zoom and camera.');
-assert.equal(selectionB.options.radius, 17);
+assert.equal(selectionB.getElement().style.width, '34px');
 window.handleMessage({state: {success: true, devices: selectionDevices.map(device => device.id === 'selection-b'
     ? {...device, address: 'Example Quarter, Example Town', addressNotice: 'Approximate – area only (about 368 m)'} : device)}});
 assert.ok(selectionB.popup.children.some(line => line.className.includes('address-warning')), 'A precision downgrade must add a popup warning in place.');
@@ -286,7 +311,7 @@ assert.deepEqual({center: map.center, zoom: map.zoom}, selectedCamera);
 
 elements['device-list'].children[2].children[0].events.click();
 assert.deepEqual({center: map.center, zoom: map.zoom}, selectedCamera, 'Unlocated devices must not move the map.');
-assert.equal(selectionB.options.radius, 12, 'Selecting an unlocated device clears the old marker emphasis.');
+assert.equal(selectionB.getElement().style.width, '24px', 'Selecting an unlocated device clears the old marker emphasis.');
 assert.equal(selectionB.opened, false);
 
 const geoCamera = {center: map.center, zoom: map.zoom};
@@ -413,8 +438,5 @@ assert.equal(api.matchesFilters(onlineOld, 'offline', 'stale', {}, 110), false);
 assert.equal(api.matchesFilters({online: false}, 'offline', 'noLocation', {}, 110), true);
 assert.equal(api.matchesFilters({...onlineOld, online: false, location: {...onlineOld.location, isOld: false}}, 'offline', 'current', {staleAfter: 60}, 110), true);
 assert.equal(api.markerCaption({model: 'Apple Watch', marker: {symbol: 'auto'}}), '⌚');
-const stack = Array.from({length: 6}, () => ({x: 100, y: 120}));
-const fan = api.markerLayout(stack, {x: 480, y: 320}, 32)[0];
-assert.equal(new Set(fan.targets.map(p => p.x + ':' + p.y)).size, 6);
-assert.deepEqual(stack[0], {x: 100, y: 120});
-assert.equal(api.markerLayout(stack, {x: 60, y: 80}, 32)[0].targets.length, 0);
+assert.equal(api.matchesFilters({online: true}, 'online', 'noLocation', {}, 110), true);
+assert.equal(api.matchesFilters({online: true}, 'offline', 'noLocation', {}, 110), false);

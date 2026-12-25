@@ -11,15 +11,15 @@ trait WoIstDesign
 {
     use WoIstColorGuide;
     private const MAP_DESIGN = [
-        'Height'       => [0, 0, 1200, 'Fallback map height in pixels (0 = automatic)'],
-        'FontSize'     => [14, 10, 28, 'Font size in pixels'],
-        'StaleBorder'  => [1, 0, 2, 'Dashed border for last known positions'],
-        'MarkerSize'   => [9, 4, 48, 'Marker radius in pixels'],
-        'CurrentColor' => [0x168D80, 0, 0xFFFFFF, 'Current position color'],
-        'StaleColor'   => [0xB47722, 0, 0xFFFFFF, 'Last known position color'],
-        'ShowTitle'    => [true, 0, 0, 'Show heading'],
-        'ShowDevices'  => [true, 0, 0, 'Show device list'],
-        'ShowControls' => [true, 0, 0, 'Show map controls']
+        'Height'       => [0, 'Fallback map height in pixels (0 = automatic)'],
+        'FontSize'     => [14, ''],
+        'StaleBorder'  => [1, ''],
+        'MarkerSize'   => [9, ''],
+        'CurrentColor' => [0x168D80, 'Current position color'],
+        'StaleColor'   => [0xB47722, 'Last known position color'],
+        'ShowTitle'    => [true, 'Show heading'],
+        'ShowDevices'  => [true, 'Show device list'],
+        'ShowControls' => [true, 'Show map controls']
     ];
 
     /** Proposes saved Tile settings in the open IPSView designer. */
@@ -85,31 +85,33 @@ trait WoIstDesign
                 $items[] = ['type' => 'Label', 'caption' => 'Map settings can follow Tile; IPSView colors and typography are configured independently.'];
                 $items[] = ['type' => 'Button', 'caption' => 'Copy saved Tile design and edit independently', 'onClick' => 'ICWI_CopyTileDesignToIPSView($id);'];
             }
-            $items[] = ['type' => 'ExpansionPanel', 'caption' => $prefix === 'IPSView' ? 'IPSView style' : 'Tile colors',
-                'items'        => $prefix === 'IPSView' ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems()];
+            $style = $prefix === 'IPSView' ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
+            $items[] = ['type' => 'ExpansionPanel', 'caption' => $prefix === 'IPSView' ? 'IPSView style' : 'Tile colors', 'items' => $style];
             if ($prefix === 'IPSView') {
                 $items[] = $this->WoIstColorGuideForm();
             }
-            foreach (self::MAP_DESIGN as $name => [$default, $minimum, $maximum, $label]) {
+            foreach (self::MAP_DESIGN as $name => [, $label]) {
                 if ($prefix === 'IPSView' && $name === 'FontSize') {
                     continue;
                 }
-                $item = ['type' => is_bool($default) ? 'CheckBox' : (str_ends_with($name, 'Color') ? 'SelectColor' : 'NumberSpinner'),
-                    'name'      => $prefix . $name, 'caption' => $label];
+                $item = match ($name) {
+                    'FontSize'                   => $this->MapFontSizeField($prefix),
+                    'MarkerSize'                 => $this->MapMarkerSizeField($prefix, radius: true),
+                    'StaleBorder'                => $this->MapBorderField($prefix . $name, ['off' => 0, 'custom' => 1, 'all' => 2]),
+                    'CurrentColor', 'StaleColor' => $this->MapColorField($prefix . $name, $label),
+                    'Height'                     => ['type' => 'NumberSpinner', 'name' => $prefix . $name, 'caption' => $label, 'minimum' => 0, 'maximum' => 1200],
+                    default                      => ['type' => 'CheckBox', 'name' => $prefix . $name, 'caption' => $label]
+                };
                 if ($prefix === 'IPSView') {
                     $item['enabled'] = !$this->ReadPropertyBoolean('IPSViewUseTileDesign');
                 }
-                if ($name === 'StaleBorder') {
-                    $item['type'] = 'Select';
-                    $item['options'] = [['caption' => 'Off', 'value' => 0], ['caption' => 'Custom colors only', 'value' => 1], ['caption' => 'All', 'value' => 2]];
-                }
-                if ($item['type'] === 'NumberSpinner') {
-                    $item['minimum'] = $minimum;
-                    $item['maximum'] = $maximum;
-                }
                 $items[] = $item;
             }
-            $items[] = $this->OpenFreeMapFormSection($prefix, $prefix !== 'IPSView' || !$this->ReadPropertyBoolean('IPSViewUseTileDesign'));
+            $basemap = $this->OpenFreeMapFormSection($prefix, $prefix !== 'IPSView' || !$this->ReadPropertyBoolean('IPSViewUseTileDesign'));
+            if ($prefix === 'Tile') {
+                $items[] = $this->WoIstTileColorGuide($this->MapDesignerColors($items), $basemap);
+            }
+            $items[] = $basemap;
             $form['elements'][] = ['type' => 'ExpansionPanel', 'caption' => $caption, 'items' => $items];
         }
         return $form;
@@ -124,14 +126,21 @@ trait WoIstDesign
     {
         $prefix = $ipsView && !$this->ReadPropertyBoolean('IPSViewUseTileDesign') ? 'IPSView' : 'Tile';
         $design = [];
-        foreach (self::MAP_DESIGN as $name => [$default, $minimum, $maximum]) {
-            $value = is_bool($default) ? $this->ReadPropertyBoolean($prefix . $name)
-                : max($minimum, min($maximum, $this->ReadPropertyInteger($prefix . $name)));
-            if (str_ends_with($name, 'Color')) {
-                $value = sprintf('#%06x', $value);
-            }
-            $design[lcfirst($name)] = $value;
+        foreach (self::MAP_DESIGN as $name => [$default]) {
+            $value = is_bool($default) ? $this->ReadPropertyBoolean($prefix . $name) : $this->ReadPropertyInteger($prefix . $name);
+            $design[lcfirst($name)] = match ($name) {
+                'Height'                     => max(0, min(1200, $value)),
+                'FontSize'                   => $this->MapFontSize($value),
+                'StaleBorder'                => max(0, min(2, $value)),
+                'MarkerSize'                 => $this->MapMarkerDiameter($value, radius: true),
+                'CurrentColor', 'StaleColor' => $this->MapColorCSS($value),
+                default                      => $value
+            };
         }
+        // Older embedded pages still consume the radius and the numeric border mode.
+        $design['markerDiameter'] = $design['markerSize'];
+        $design['markerSize'] = intdiv($design['markerDiameter'], 2);
+        $design['staleMarkerBorderMode'] = $this->MapBorderMode($design['staleBorder']);
         $design['themeCSS'] = $this->WoIstThemeCSS($ipsView);
         if ($ipsView) {
             // Typography is owned by the central IPSView style, independently of map geometry.

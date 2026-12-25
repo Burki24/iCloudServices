@@ -35,13 +35,8 @@ li + li { margin-top: 8px; }
 .device-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
 .device-list-heading h2 { margin: 0; }
 .device-list-heading button { font-size: 0.8rem; }
-.device-order { display: flex; justify-content: flex-end; gap: 4px; padding-top: 3px; }
-.device-order button { min-width: 44px; padding: 2px 8px; font: inherit; }
-.device-order-handle { touch-action: none; cursor: grab; user-select: none; }
-.device-order-handle:active { cursor: grabbing; }
-.order-drop-target { outline: 3px dashed var(--symc-accent); outline-offset: 2px; }
-.order-drop-target[data-order-placement="before"] { box-shadow: 0 -4px 0 var(--symc-accent); }
-.order-drop-target[data-order-placement="after"] { box-shadow: 0 4px 0 var(--symc-accent); }
+.order-tools { padding-top: 3px; }
+.order-tools button { min-width: 44px; padding: 2px 8px; font: inherit; }
 .device { display: block; width: 100%; text-align: start; background: var(--symc-background); border-inline-start: 4px solid var(--woist-current, #168d80); }
 .device.stale { border-inline-start-color: var(--woist-stale, #b47722); }
 .device.unlocated { border-inline-start-color: #858b94; }
@@ -118,13 +113,8 @@ html.ipsview-mode .message { border-inline-start-width: var(--ipsview-role-line-
 
 #filters { display: flex; flex-wrap: wrap; gap: 5px; max-width: 100%; }
 #filters select { min-width: 0; max-width: 100%; color: inherit; background: var(--symc-surface); }
-#woist-devices:not([data-sort="true"]) .device-order { display: none; }
 #divider { display: none; }
 @container woist-map (min-width: 701px) {
     .workspace { grid-template-columns: minmax(0, 1fr) 16px clamp(190px, var(--list-width, min(25%, 340px)), 60%); gap: 0; }
-    #divider { display: grid; place-items: center; cursor: col-resize; touch-action: none; }
-    #divider::after { content: ''; height: 48px; width: 4px; background: currentColor; opacity: .45; border-radius: 2px; }
+    #divider { display: grid; }
 }
-.leaflet-tooltip.marker-caption { padding: 0; border: 0; background: transparent; box-shadow: none; font-weight: bold; color: white; text-shadow: 0 1px 3px black, 0 0 2px black; }
-.marker-group button { display: block; width: 100%; margin-bottom: 4px; }
-.marker-group { max-height: 35vh; overflow: auto; }

@@ -64,6 +64,15 @@
                             "edit": {
                                 "type": "SelectColor"
                             }
+                        },
+                        {
+                            "name": "hidden",
+                            "caption": "Hide on map",
+                            "width": "160px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
+                            }
                         }
                     ]
                 },
@@ -94,6 +103,15 @@
                             "add": 3635896,
                             "edit": {
                                 "type": "SelectColor"
+                            }
+                        },
+                        {
+                            "name": "hidden",
+                            "caption": "Hide on map",
+                            "width": "160px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
                             }
                         }
                     ]

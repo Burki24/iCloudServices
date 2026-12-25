@@ -2,6 +2,11 @@
 
 ## Neu
 
+- **iCloud WoIst** hält beim Auffächern die Kartenbedienung frei und passt
+  den Kontrast der Symbole und Kürzel an die Markerfarbe an. Der Kachel-Designer
+  zeigt eine Farbkarte mit Legende.
+- Eigene Zonen und die Kreise verknüpfter Anwesenheitsinstanzen lassen sich
+  ausblenden. Die Aufenthaltszeiten bleiben verfügbar.
 - **iCloud WoIst:** Individuelle Namen, Farben, Symbole und Kürzel, aufgefächerte Marker, kombinierbare Online-/Offline- und Positionsfilter, ein Sortiermodus und eine verstellbare Listenbreite stehen in Kachel und IPSView bereit. Eigene Zonen und verknüpfte iCloud-Anwesenheitsinstanzen ergänzen die Karte um Kreise und ausgewertete Aufenthaltszeiten.
 
 - **iCloud Konto:** Die Instanz zeigt den Sitzungsstatus oben und öffnet

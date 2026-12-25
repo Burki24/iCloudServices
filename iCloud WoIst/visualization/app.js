@@ -2,6 +2,7 @@
     'use strict';
 
     const fallback = {
+        overlappingPositions: '%d overlapping positions',
         title: 'iCloud WoIst', refresh: 'Refresh devices', fit: 'Show all', devices: 'Devices',
         noDevices: 'No devices available.', noLocation: 'No location available', stale: 'Last known location',
         current: 'Current location', offline: 'Offline', battery: 'Battery', updated: 'Updated',
@@ -41,10 +42,6 @@
         } catch (_) {
             return null;
         }
-    }
-
-    function escapeHTML(value) {
-        return String(value).replace(/[&<>"']/g, (character) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[character]));
     }
 
     function transportURL(value, location) {
@@ -185,66 +182,29 @@
         return transport;
     }
 
+    const controls = global.SymconMapControls || require('../../libs/helper/maps/controls.js');
+
     function matchesFilters(device, status, position, state, time) {
-        if (status && status !== 'all' && device.online !== (status === 'online')) return false;
-        if (!position || position === 'all') return true;
-        if (!validLocation(device.location)) return position === 'noLocation';
-        const stale = device.accountAvailable === false || isStale(device.location, state, time);
-        return position === (stale ? 'stale' : 'current');
+        const activity = device.online === true ? 'online' : device.online === false ? 'offline' : '';
+        const quality = !validLocation(device.location) ? 'noLocation'
+            : device.accountAvailable === false || isStale(device.location, state, time) ? 'stale' : 'current';
+        return controls.matchesFilters([status === 'all' ? '' : status, activity], [position === 'all' ? '' : position, quality]);
+    }
+
+    function markerSymbol(device) {
+        const {symbol} = device.marker || {};
+        const model = device.model || '';
+        return symbol === 'auto' ? (/watch/i.test(model) ? 'watch' : /ipad/i.test(model) ? 'tablet'
+            : /mac/i.test(model) ? 'computer' : /iphone/i.test(model) ? 'phone' : '') : symbol;
     }
 
     function markerCaption(device) {
-        const {symbol, initials} = device.marker || {};
-        if (symbol === 'initials') return initials || '';
-        const model = device.model || '';
-        const kind = symbol === 'auto' ? (/watch/i.test(model) ? 'watch' : /ipad/i.test(model) ? 'tablet'
-            : /mac/i.test(model) ? 'computer' : /iphone/i.test(model) ? 'phone' : '') : symbol;
+        const kind = markerSymbol(device);
+        if (kind === 'initials') return device.marker.initials || '';
         return ({phone: '📱', watch: '⌚', tablet: '▯', computer: '💻'})[kind] || '';
     }
 
-    // Screen coordinates only. The original measurements remain the basis for fit and accuracy.
-    function markerLayout(points, size, gap) {
-        const groups = [];
-        for (const point of points) {
-            const hits = groups.filter(group => group.some(p => Math.hypot(p.x - point.x, p.y - point.y) < gap));
-            const group = hits.shift();
-            if (!group) groups.push([point]);
-            else {
-                group.push(point);
-                for (const hit of hits) {
-                    group.push(...hit);
-                    groups.splice(groups.indexOf(hit), 1);
-                }
-            }
-        }
-        const occupied = groups.filter(group => group.length === 1).flat();
-        return groups.map(group => {
-            const n = group.length;
-            if (n === 1) return {group, targets: group};
-            const x = group.reduce((sum, p) => sum + p.x / n, 0);
-            const y = group.reduce((sum, p) => sum + p.y / n, 0);
-            const radius = Math.max(gap, gap / (2 * Math.sin(Math.PI / n)));
-            const margin = radius + gap / 2;
-            if (size.x >= 2 * margin && size.y >= 2 * margin + 24 && x >= 0 && y >= 0 && x <= size.x && y <= size.y) {
-                const cx = Math.max(margin, Math.min(size.x - margin, x));
-                const cy = Math.max(margin, Math.min(size.y - margin - 24, y));
-                for (let turn = 0; turn < 4; turn++) {
-                    const targets = group.map((_, i) => {
-                        const angle = 2 * Math.PI * (i + turn / 4) / n;
-                        return {x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle)};
-                    });
-                    if (targets.every(t => occupied.every(p => Math.hypot(t.x - p.x, t.y - p.y) >= gap))) {
-                        occupied.push(...targets);
-                        return {group, targets};
-                    }
-                }
-            }
-            occupied.push(group[0]);
-            return {group, targets: []};
-        });
-    }
-
-    const api = {markerLayout, matchesFilters, markerCaption, validLocation, ageSeconds, isStale, parseState, transportURL, consumeFragmentToken, createIPSViewTransport};
+    const api = {matchesFilters, markerCaption, validLocation, ageSeconds, isStale, parseState, transportURL, consumeFragmentToken, createIPSViewTransport};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (!global.document) return;
 
@@ -255,7 +215,7 @@
     let vectorController = null;
     let vectorInitialization = null;
     let vectorOptions = null;
-    let layer = null;
+    let overlay = null;
     let accuracy = null;
     let selected = null;
     let accountFilter = '';
@@ -266,14 +226,14 @@
     let resizing = false;
     let refreshTimer;
     let refreshPending = false;
-    let dragOrder = null;
+    let ordering;
     let orderPending = false;
     let orderTimer = null;
     let ipsViewTransport = null;
     let viewMemory = null;
     let viewPersistenceReady = false;
     let pendingViewSelection = null;
-    const markers = new Map();
+    let markers = new Map();
     const el = (id) => global.document.getElementById(id);
     const text = (key) => labels[key] || fallback[key] || key;
     const now = () => Date.now() / 1000;
@@ -299,87 +259,6 @@
                 if (result && typeof result.catch === 'function') result.catch(() => { orderPending = false; global.clearTimeout(orderTimer); orderFailure(); });
             }
         } catch (_) { orderPending = false; global.clearTimeout(orderTimer); orderFailure(); }
-    }
-
-    function locateOrderDrop() {
-        if (!dragOrder) return;
-        const target = global.document.elementFromPoint(dragOrder.x, dragOrder.y)?.closest('li[data-order-key]');
-        global.document.querySelectorAll('.order-drop-target').forEach(row => { row.classList.remove('order-drop-target'); delete row.dataset.orderPlacement; });
-        dragOrder.before = null;
-        if (!target || target.parentElement !== el('device-list') || target.dataset.orderKey === dragOrder.key) return;
-        const box = target.getBoundingClientRect();
-        const below = dragOrder.y > box.top + box.height / 2;
-        dragOrder.before = below ? target.nextElementSibling?.dataset.orderKey || '' : target.dataset.orderKey;
-        target.dataset.orderPlacement = below ? 'after' : 'before';
-        target.classList.add('order-drop-target');
-    }
-
-    function scrollOrderDrag() {
-        if (!dragOrder || !dragOrder.moved) return;
-        const list = el('woist-devices');
-        const box = list.getBoundingClientRect();
-        const y = dragOrder.y;
-        const x = dragOrder.x;
-        if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
-            const delta = y < box.top + 40 ? -10 : y > box.bottom - 40 ? 10 : 0;
-            if (delta) { list.scrollTop += delta; locateOrderDrop(); }
-        }
-        dragOrder.frame = global.requestAnimationFrame(scrollOrderDrag);
-    }
-
-    function deviceOrderControls(device, devices, item) {
-        if (!/^account:[1-9][0-9]{0,9}:[a-f0-9]{64}$/.test(device.orderKey || '')) return;
-        const index = devices.indexOf(device);
-        const tools = node('div', 'device-order');
-        const handle = node('button', 'device-order-handle', '↕');
-        const up = node('button', 'device-order-up', '↑');
-        const down = node('button', 'device-order-down', '↓');
-        for (const [button, label] of [[handle, 'dragDevice'], [up, 'moveUp'], [down, 'moveDown']]) {
-            button.type = 'button'; button.title = text(label); button.setAttribute('aria-label', text(label));
-            button.dataset.orderControl = label; button.dataset.orderDevice = device.orderKey;
-            tools.appendChild(button);
-        }
-        up.disabled = index === 0 || !canRefresh();
-        down.disabled = index === devices.length - 1 || !canRefresh();
-        handle.disabled = !canRefresh();
-        const move = direction => {
-            if (direction < 0 && index > 0) sendOrder({device: device.orderKey, before: devices[index - 1].orderKey});
-            if (direction > 0 && index < devices.length - 1) sendOrder({device: device.orderKey, before: devices[index + 2]?.orderKey || ''});
-        };
-        up.addEventListener('click', () => move(-1));
-        down.addEventListener('click', () => move(1));
-        handle.addEventListener('keydown', event => {
-            if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); move(event.key === 'ArrowUp' ? -1 : 1); }
-        });
-        item.dataset.orderKey = device.orderKey;
-        handle.addEventListener('pointerdown', event => {
-            if (event.button !== 0 || event.isPrimary === false || orderPending || dragOrder) return;
-            event.preventDefault();
-            dragOrder = {key: device.orderKey, pointer: event.pointerId, start: event.clientY, x: event.clientX, y: event.clientY, moved: false, before: null};
-            try { handle.setPointerCapture(event.pointerId); } catch (_) { /* Arrow controls remain available. */ }
-        });
-        handle.addEventListener('pointermove', event => {
-            if (!dragOrder || event.pointerId !== dragOrder.pointer) return;
-            if (Math.abs(event.clientY - dragOrder.start) < 6 && !dragOrder.moved) return;
-            dragOrder.moved = true;
-            dragOrder.x = event.clientX; dragOrder.y = event.clientY;
-            event.preventDefault();
-            locateOrderDrop();
-            if (dragOrder.frame === undefined && typeof global.requestAnimationFrame === 'function') dragOrder.frame = global.requestAnimationFrame(scrollOrderDrag);
-        });
-        const finish = event => {
-            if (!dragOrder || event.pointerId !== dragOrder.pointer) return;
-            const operation = dragOrder;
-            dragOrder = null;
-            if (operation.frame !== undefined && typeof global.cancelAnimationFrame === 'function') global.cancelAnimationFrame(operation.frame);
-            try { handle.releasePointerCapture(event.pointerId); } catch (_) { /* Capture may already be released. */ }
-            if (event.type === 'pointerup' && operation.moved && operation.before !== null && operation.before !== operation.key) sendOrder({device: operation.key, before: operation.before});
-            render();
-        };
-        handle.addEventListener('pointerup', finish);
-        handle.addEventListener('pointercancel', finish);
-        handle.addEventListener('lostpointercapture', finish);
-        item.appendChild(tools);
     }
 
     function finishRefresh() {
@@ -437,100 +316,16 @@
         return result;
     }
 
-    let decorations;
-    function layoutMarkers() {
-        if (!map?.latLngToContainerPoint || !layer) return;
-        if (!decorations) decorations = global.L.layerGroup().addTo(map);
-        decorations.clearLayers();
-        const points = [];
-        for (const device of state.devices) {
-            const marker = markers.get(device.id);
-            if (!marker) continue;
-            const source = [device.location.latitude, device.location.longitude];
-            const {x, y} = map.latLngToContainerPoint(source);
-            points.push({x, y, marker, source, device});
-        }
-        const gap = 2 * (design.markerSize || 9) + 14;
-        const occupied = [];
-        for (const {group, targets} of markerLayout(points, map.getSize(), gap)) {
-            const compact = !targets.length;
-            const leader = group.find(p => p.device.id === selected) || group[0];
-            for (const [i, point] of group.entries()) {
-                const {marker, device, source} = point;
-                marker.unbindTooltip();
-                if (compact && point !== leader) {
-                    layer.removeLayer(marker);
-                    continue;
-                }
-                if (!layer.hasLayer(marker)) marker.addTo(layer);
-                const target = targets[i] || point;
-                const end = target === point ? source : map.containerPointToLatLng([target.x, target.y]);
-                marker.setLatLng(end);
-                occupied.push(target);
-                if (target !== point) {
-                    global.L.polyline([source, end], {color: markerStyle(device).fillColor, weight: 2, interactive: false}).addTo(decorations).bringToBack();
-                    for (let step = 0; step < 1; step += 0.1) occupied.push({x: point.x + step * (target.x - point.x), y: point.y + step * (target.y - point.y)});
-                }
-                const caption = compact ? String(group.length) : markerCaption(device);
-                if (caption) {
-                    const label = node('span', '', caption);
-                    label.style.fontSize = Math.max(8, Math.floor(markerStyle(device).radius * Math.min(1.3, 2.4 / Array.from(caption).length))) + 'px';
-                    marker.bindTooltip(label, {permanent: true, direction: 'center', className: 'marker-caption'});
-                }
-                if (compact) {
-                    const menu = node('div', 'marker-group');
-                    for (const entry of group) {
-                        const button = node('button', '', entry.device.name || text('unknown'));
-                        button.addEventListener('click', () => selectDevice(entry.device, true));
-                        menu.appendChild(button);
-                    }
-                    menu.appendChild(popup(device));
-                    marker.setPopupContent(menu);
-                } else marker.setPopupContent(popup(device));
-            }
-        }
-        for (const zone of state.zones || []) {
-            const center = [zone.latitude, zone.longitude];
-            const circle = global.L.circle(center, {radius: zone.radius, color: zone.color, weight: 2, fillOpacity: 0.1, interactive: false}).addTo(decorations).bringToBack();
-            const p = map.latLngToContainerPoint(center);
-            const width = Math.max(50, zone.name.length * 9 + 20);
-            const offset = [0, -40, 40, -80, 80].find(dy => occupied.every(q => Math.abs(q.x - p.x) > width / 2 + gap || Math.abs(q.y - p.y - dy) > gap));
-            if (offset === undefined) continue;
-            circle.bindTooltip(node('span', '', zone.name), {permanent: true, direction: 'center', offset: [0, offset]});
-            occupied.push({x: p.x, y: p.y + offset});
-        }
-    }
-
-    function markerStyle(device) {
-        const chosen = device.id === selected;
-        const stale = device.accountAvailable === false || isStale(device.location, state, now());
-        return {
-            radius: (design.markerSize || 9) + (chosen ? 5 : 0),
-            color: '#ffffff', weight: chosen ? 4 : 2,
-            dashArray: stale && (design.staleBorder === 2 || (design.staleBorder === 1 && device.marker?.color)) ? '4 3' : null,
-            fillColor: device.marker?.color || (stale ? (design.staleColor || '#b47722') : (design.currentColor || '#168d80')),
-            fillOpacity: chosen ? 1 : 0.95
-        };
-    }
-
     function selectDevice(device, focus, open = true) {
         const previous = markers.get(selected);
         if (selected !== device.id && previous && typeof previous.closePopup === 'function') previous.closePopup();
         selected = device.id;
         selectedAccount = device.accountId || '';
-        for (const current of state.devices) {
-            const item = current && markers.get(current.id);
-            if (item) {
-                const style = markerStyle(current);
-                item.setStyle(style).setRadius(style.radius);
-            }
-        }
+        overlay?.select(selected);
         if (accuracy && map) { map.removeLayer(accuracy); accuracy = null; }
         const marker = markers.get(device.id);
         if (marker && map) {
-            marker.bringToFront();
             if (focus) map.setView([device.location.latitude, device.location.longitude], Math.max(map.getZoom(), 15), {animate: false});
-            if (!layer.hasLayer?.(marker) && map.latLngToContainerPoint) layoutMarkers();
             if (open) marker.openPopup();
             const radius = device.location.horizontalAccuracy;
             if (typeof radius === 'number' && Number.isFinite(radius) && radius > 0) {
@@ -589,13 +384,10 @@
 
     function resizeMap() {
         if (!map) return;
-        const center = map.getCenter();
-        const zoom = map.getZoom();
         const wasFitted = fitted;
         resizing = true;
         try {
-            map.invalidateSize({pan: false});
-            map.setView(center, zoom, {animate: false, reset: true});
+            controls.resizeMap(map);
         } finally {
             fitted = wasFitted;
             resizing = false;
@@ -634,24 +426,17 @@
     }
 
     function render() {
+        if (!ready || ordering.dragging) return;
         const orderFocus = global.document.activeElement?.dataset;
-        if (!ready) return;
         const scroll = Number(el('woist-devices').scrollTop) || 0;
         let restoredScroll = null;
         const accounts = Array.isArray(state.accounts) ? state.accounts : [];
         const filter = el('account-filter');
         if (filter) {
             if (accounts.length && accountFilter && !accounts.some(account => account.id === accountFilter)) accountFilter = '';
-            filter.replaceChildren();
-            const all = node('option', '', text('allAccounts'));
-            all.value = '';
-            filter.appendChild(all);
-            for (const account of accounts) {
-                const option = node('option', '', String(account.name || text('unknown')) + (account.success === false ? ' · ' + text('unavailableAccount') : ''));
-                option.value = account.id;
-                filter.appendChild(option);
-            }
-            filter.value = accountFilter;
+            const choices = accounts.map(account => [account.id,
+                String(account.name || text('unknown')) + (account.success === false ? ' · ' + text('unavailableAccount') : '')]);
+            controls.syncChoices(filter, [['', text('allAccounts')], ...choices], accountFilter);
             el('account-filter-label').textContent = text('accounts');
             el('woist-account-filter').hidden = accounts.length < 2;
         }
@@ -673,15 +458,13 @@
         const devices = allDevices.filter(device => (!accountFilter || device.accountId === accountFilter)
             && matchesFilters(device, el('status-filter')?.value, el('position-filter')?.value, state, now()));
         if (el('reset-order')) el('reset-order').disabled = !canRefresh() || allDevices.length === 0;
-        const locatedIDs = new Set(devices.filter((device) => validLocation(device.location)).map((device) => device.id));
-        for (const [id, marker] of markers) {
-            if (!locatedIDs.has(id)) { layer.removeLayer(marker); markers.delete(id); }
-        }
+        const pins = [];
         const missingSource = accounts.find(account => account.id === selectedAccount);
         if (!allDevices.some((device) => device.id === selected) && state.success !== false && (!missingSource || missingSource.success !== false)) selected = null;
         el('empty').hidden = devices.length !== 0;
         el('empty').textContent = text('noDevices');
-        devices.forEach((device) => {
+        const orderKeys = devices.map(device => /^account:[1-9][0-9]{0,9}:[a-f0-9]{64}$/.test(device.orderKey || '') ? device.orderKey : '');
+        devices.forEach((device, index) => {
             const located = validLocation(device.location);
             const stale = located && (device.accountAvailable === false || isStale(device.location, state, now()));
             const button = node('button', 'device' + (!located ? ' unlocated' : stale ? ' stale' : ''));
@@ -694,30 +477,29 @@
             button.addEventListener('click', () => selectDevice(device, true));
             const item = node('li');
             item.appendChild(button);
-            deviceOrderControls(device, devices, item);
+            ordering.append(item, orderKeys, index, canRefresh());
             el('device-list').appendChild(item);
-            if (located && layer) {
-                const position = [device.location.latitude, device.location.longitude];
-                const style = markerStyle(device);
-                const existing = markers.get(device.id);
-                if (existing) {
-                    existing.setLatLng(position).setStyle(style).setRadius(style.radius).setPopupContent(popup(device));
-                } else {
-                    const marker = global.L.circleMarker(position, style).addTo(layer).bindPopup(popup(device), {autoPan: false});
-                    marker.on('click', () => {
-                        const current = state.devices.find((entry) => entry.id === device.id);
-                        if (current) selectDevice(current, false);
-                    });
-                    markers.set(device.id, marker);
-                }
+            if (located && overlay) {
+                const symbol = markerSymbol(device);
+                pins.push({
+                    id: device.id, name: device.name || text('unknown'), stale, symbol,
+                    location: [device.location.latitude, device.location.longitude], popup: popup(device),
+                    initials: symbol === 'initials' ? device.marker.initials : '', color: device.marker?.color,
+                    defaultColor: stale ? (design.staleColor || '#b47722') : (design.currentColor || '#168d80')
+                });
             }
         });
-        layoutMarkers();
+        overlay?.update(pins, state.zones, {
+            diameter: design.markerDiameter ?? 2 * (design.markerSize || 9), emphasis: 10, selected,
+            border: design.staleMarkerBorderMode ?? (['off', 'custom', 'all'][design.staleBorder] || 'off')
+        });
         el('fit').disabled = markers.size === 0;
         if (!fitted && markers.size > 0) fit();
-        if (orderFocus?.orderDevice) {
-            global.document.querySelectorAll('button[data-order-device]').forEach(button => {
-                if (button.dataset.orderDevice === orderFocus.orderDevice && button.dataset.orderControl === orderFocus.orderControl && typeof button.focus === 'function') button.focus({preventScroll: true});
+        if (orderFocus?.orderControl) {
+            global.document.querySelectorAll('button[data-order-control]').forEach(button => {
+                if (button.dataset.id === orderFocus.id && button.dataset.orderControl === orderFocus.orderControl && !button.disabled) {
+                    button.focus({preventScroll: true});
+                }
             });
         }
         if (selected !== null) {
@@ -752,7 +534,6 @@
         state = next;
         if (orderPending) { orderPending = false; global.clearTimeout(orderTimer); }
         if (next.orderError === true) orderFailure();
-        if (dragOrder) return;
         if (ready && (outputMode !== 'ipsview' || !refreshPending)) finishRefresh();
         render();
     };
@@ -761,53 +542,26 @@
         for (const [name, options] of [['status', ['all', 'online', 'offline']], ['position', ['all', 'current', 'stale', 'noLocation']]]) {
             const select = el(name + '-filter');
             if (!select) continue;
-            select.setAttribute('aria-label', text(name));
-            for (const option of options) {
-                const child = node('option', '', option === 'all' ? text(name) + ': ' + text(option) : text(option));
-                child.value = option;
-                select.appendChild(child);
-            }
-            select.addEventListener('change', render);
-        }
-        const sort = el('sort');
-        if (sort) {
-            sort.textContent = text('sort');
-            sort.addEventListener('click', () => {
-                const active = el('woist-devices').dataset.sort !== 'true';
-                el('woist-devices').dataset.sort = String(active);
-                sort.setAttribute('aria-pressed', String(active));
-                sort.textContent = text(active ? 'done' : 'sort');
-                el('reset-order').hidden = !active;
+            controls.bindFilter(select, {
+                label: text(name), change: render,
+                choices: options.map(value => [value, value === 'all' ? text(name) + ': ' + text(value) : text(value)])
             });
         }
-        const handle = el('divider');
-        if (!handle || !handle.parentElement) return;
-        const area = handle.parentElement;
-        const storage = 'woist-width:' + outputMode + ':' + key;
-        function width(value, save) {
-            const max = Math.max(190, Math.floor(area.clientWidth * 0.6));
-            const pixels = value ? Math.min(max, Math.max(190, value)) : 0;
-            area.style.setProperty('--list-width', pixels ? pixels + 'px' : 'min(25%, 340px)');
-            handle.setAttribute('aria-valuemin', '190');
-            handle.setAttribute('aria-valuemax', String(max));
-            handle.setAttribute('aria-valuenow', String(el('woist-devices').offsetWidth));
-            if (save && key) {
-                try { global.localStorage.setItem(storage, String(pixels)); } catch (_) { /* Private browsing. */ }
-            }
-        }
-        handle.setAttribute('aria-label', text('split'));
-        let saved = 0;
-        try { if (key) saved = Number(global.localStorage.getItem(storage)); } catch (_) { /* Storage unavailable. */ }
-        width(saved, false);
-        handle.addEventListener('pointerdown', event => handle.setPointerCapture(event.pointerId));
-        handle.addEventListener('pointermove', event => {
-            if (handle.hasPointerCapture(event.pointerId)) width(area.getBoundingClientRect().right - event.clientX - 8, true);
+        const panel = el('woist-devices');
+        ordering = controls.createOrder({
+            list: el('device-list'), panel, toggle: el('sort'), reset: el('reset-order'), render,
+            labels: {
+                sort: text('sort'), done: text('done'), reset: text('resetOrder'),
+                handle: text('dragDevice'), up: text('moveUp'), down: text('moveDown')
+            },
+            busy: () => orderPending,
+            move: (device, before) => sendOrder({device, before}),
+            restore: () => sendOrder({reset: true})
         });
-        handle.addEventListener('dblclick', () => width(0, true));
-        handle.addEventListener('keydown', event => {
-            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-            event.preventDefault();
-            width(el('woist-devices').offsetWidth + (event.key === 'ArrowLeft' ? 16 : -16), true);
+        const handle = el('divider');
+        if (handle) controls.bindDivider(handle, panel, {
+            storageKey: key && 'woist-width:' + outputMode + ':' + key, variable: '--list-width',
+            minimum: 190, maximum: 60, initial: null, unit: 'px', step: 16, label: text('split')
         });
     }
 
@@ -830,7 +584,6 @@
         state = parseState(bootstrap.state) || state;
         configureDesign((bootstrap.options || {}).design);
         ['title', 'refresh', 'fit'].forEach((key) => { el(key).textContent = text(key); });
-        if (el('reset-order')) { el('reset-order').textContent = text('resetOrder'); el('reset-order').addEventListener('click', () => sendOrder({reset: true})); }
         el('devices-title').textContent = text('devices');
         el('map').setAttribute('aria-label', text('title'));
         try {
@@ -847,12 +600,17 @@
                 });
             }
             if (restoredView) fitted = true;
-            if (map.latLngToContainerPoint) map.on('moveend zoomend resize', layoutMarkers);
             map.on('movestart', () => { if (!resizing) fitted = true; });
             configureTiles(bootstrap.options || {});
-            layer = global.L.layerGroup().addTo(map);
-            if (typeof global.ResizeObserver === 'function') new global.ResizeObserver(resizeMap).observe(el('map'));
-            else global.addEventListener('resize', resizeMap);
+            overlay = global.SymconMapMarkers.createOverlay(map, {
+                language: global.document.documentElement.lang || 'en', groupLabel: text('overlappingPositions'),
+                onSelect(id, grouped) {
+                    const device = state.devices.find(entry => entry.id === id);
+                    if (device) selectDevice(device, grouped);
+                }
+            });
+            markers = overlay.markers;
+            controls.observeMap(el('map'), resizeMap);
         } catch (_) {
             el('map-message').textContent = text('mapUnavailable');
             el('map-message').hidden = false;

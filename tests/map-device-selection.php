@@ -18,10 +18,10 @@ $selection = static function (array $keys) use ($mapID): void
     IPS_ApplyChanges($mapID);
 };
 IPS_SetProperty($mapID, 'SelectedDevices', json_encode([['DeviceKey' => $key($firstAccount), 'Alias' => 'Test marker', 'Color' => 255, 'Symbol' => 'initials', 'Initials' => 'AB']]));
-IPS_SetProperty($mapID, 'MapZones', json_encode([['name' => 'Test circle', 'latitude' => 0, 'longitude' => 0, 'radius' => 25], ['name' => 'Invalid', 'latitude' => 91, 'longitude' => 0, 'radius' => 5]]));
+IPS_SetProperty($mapID, 'MapZones', json_encode([['name' => 'Test circle', 'latitude' => 0, 'longitude' => 0, 'radius' => 25, 'hidden' => true], ['name' => 'Invalid', 'latitude' => 91, 'longitude' => 0, 'radius' => 5]]));
 IPS_ApplyChanges($mapID);
 $styled = $read();
-$check(count($styled['zones']) === 1 && count($styled['devices']) === 2, 'Only valid circles are rendered and styling does not restrict show-all mode.');
+$check(count($styled['zones']) === 1 && $styled['zones'][0]['hidden'] && count($styled['devices']) === 2, 'Only valid circles are rendered and styling does not restrict show-all mode.');
 $byKey = array_column($styled['devices'], null, 'orderKey');
 $check($byKey[$key($firstAccount)]['marker']['color'] === '#0000ff' && $byKey[$key($firstAccount)]['name'] === 'Test marker' && $byKey[$key($secondAccount)]['name'] !== 'Test marker', 'Aliases and colors must stay within the assigned account.');
 IPS_SetProperty($mapID, 'MapZones', '[]');

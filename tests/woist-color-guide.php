@@ -95,21 +95,21 @@ foreach (['Tile', 'IPSView'] as $prefix) {
         }
     }
 }
-$findImage = static function (array $items) use (&$findImage): int
+$findImage = static function (array $items, string $name) use (&$findImage): int
 {
     $count = 0;
     foreach ($items as $item) {
-        $count += ($item['name'] ?? '') === 'WoIstIPSViewColorGuide' ? 1 : 0;
-        $count += $findImage($item['items'] ?? []);
+        $count += ($item['name'] ?? '') === $name ? 1 : 0;
+        $count += $findImage($item['items'] ?? [], $name);
     }
     return $count;
 };
 foreach ($form['elements'] as $item) {
     if (($item['caption'] ?? '') === 'IPSView designer') {
-        $check($findImage($item['items']) === 1, 'The guide must appear once inside the IPSView designer.');
+        $check($findImage($item['items'], 'WoIstIPSViewColorGuide') === 1, 'The guide must appear once inside the IPSView designer.');
     }
     if (($item['caption'] ?? '') === 'Tile designer') {
-        $check($findImage($item['items']) === 0, 'This request adds the guide only to the IPSView designer.');
+        $check($findImage($item['items'], 'WoIstTileColorGuide') === 1, 'The tile uses its own guide.');
     }
 }
 $css = preg_replace('/\s+/', '', file_get_contents($root . '/iCloud WoIst/visualization/style.css'));
@@ -117,7 +117,7 @@ foreach (['.device{background:var(--ipsview-role-page-background);}', 'backgroun
     $check(str_contains($css, $contract), 'Guide must agree with actual map HTML/CSS role usage: ' . $contract);
 }
 $javascript = file_get_contents($root . '/iCloud WoIst/visualization/app.js');
-$check(str_contains($javascript, "color: '#ffffff'") && str_contains($javascript, 'fillOpacity: 0.08'), 'Fixed white marker outlines and accuracy fill must match the map-specific explanation.');
+$check(str_contains(file_get_contents($root . '/libs/helper/maps/markers.css'), 'border: var(--map-marker-border) solid #fff;') && str_contains($javascript, 'fillOpacity: 0.08'), 'Fixed white marker outlines and accuracy fill must match the map-specific explanation.');
 $check(IPS_GetConfiguration($mapID) === $configuration && IPS_GetChildrenIDs($mapID) === $ids, 'Opening the color guide must not save settings or alter variables.');
 $check(!str_contains($map->GetVisualizationTile(), 'WoIstIPSViewColorGuide'), 'The example belongs only to the designer.');
 ob_end_clean();

@@ -37,6 +37,9 @@
         "HttpResponseHelper": {
             "target": "libs/helper/HttpResponseHelper.php"
         },
+        "MapVisualizationHelper": {
+            "target": "libs/helper/MapVisualizationHelper.php"
+        },
         "OpenFreeMapHelper": {
             "target": "libs/helper/OpenFreeMapHelper.php"
         },

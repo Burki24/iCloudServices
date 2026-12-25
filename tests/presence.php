@@ -76,6 +76,11 @@ IPS_ApplyChanges($zoneMapID);
 $zoneMap = IPS\InstanceManager::getInstanceInterface($zoneMapID);
 $zoneState = json_decode($zoneMap->GetState(), true, 512, JSON_THROW_ON_ERROR)['state'];
 $check(count($zoneState['zones']) === 2 && $zoneState['devices'][0]['zone'] === 'Synthetic home' && $zoneState['devices'][0]['stay'] === 100, 'The map must use the evaluated stay and zones of the linked account.');
+IPS_SetProperty($zoneMapID, 'PresenceSources', json_encode([['InstanceID' => $id, 'hidden' => true, 'color' => 0]]));
+IPS_ApplyChanges($zoneMapID);
+$hiddenState = json_decode($zoneMap->GetState(), true, 512, JSON_THROW_ON_ERROR)['state'];
+$check(array_column($hiddenState['zones'], 'hidden') === [true, true] && $hiddenState['zones'][0]['color'] === '#000000'
+    && $hiddenState['devices'][0]['stay'] === 100, 'Hiding linked circles preserves evaluated stays.');
 IPS_DisconnectInstance($zoneMapID);
 IPS_ConnectInstance($zoneMapID, $secondAccount);
 $check(json_decode($zoneMap->GetState(), true, 512, JSON_THROW_ON_ERROR)['state']['zones'] === [], 'An unassigned account must not provide zones.');
