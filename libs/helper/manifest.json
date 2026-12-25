@@ -427,6 +427,50 @@
                     "source_sha": "ce2038f4d5f82d32b7c2c8cfc388fc31a0057e96"
                 }
             ]
+        },
+        "MapVisualizationHelper": {
+            "version": "1.0.0",
+            "sha256": "026449d04c60e1623c2f66dd7df38334f1168196b534b96a411e9285a81f1a94",
+            "path": "libs/helper/MapVisualizationHelper.php",
+            "source_sha": "6390cdcfcda07f27dc991101c7263146b361be08",
+            "assets": [
+                {
+                    "path": "libs/helper/maps/markers.js",
+                    "sha256": "04cce8a245b3c2db17d0174d02a91cfb3562e95b65f9f755e0c84adefffcb9e6"
+                },
+                {
+                    "path": "libs/helper/maps/markers.css",
+                    "sha256": "1f7164ffafc3be2684c531913adfcdc2c8f187d193f9573bc16b47672f7f71c1"
+                },
+                {
+                    "path": "libs/helper/maps/controls.js",
+                    "sha256": "fbdc2844ad78059cf9dec0ccd27a078604171e5cbb90ad096eb1cb09c6a4fba0"
+                },
+                {
+                    "path": "libs/helper/maps/controls.css",
+                    "sha256": "63180734379306f14b4e3f0ac8a2d96a5701e17b85c2dbfeddf016bc8b244f39"
+                },
+                {
+                    "path": "libs/helper/translations/MapVisualizationHelper.json",
+                    "sha256": "0a06450730b840352378dfe04fce223f99dd12bfc211213f71a52b19aaf70f0d"
+                }
+            ],
+            "dependencies": [
+                {
+                    "name": "HelperTranslationHelper",
+                    "version": "1.0.2",
+                    "sha256": "7c0184b51923e3f4f78fb150d403ea092b0117b0b01fb5c04fdc4568b269ebdd",
+                    "path": "libs/helper/HelperTranslationHelper.php",
+                    "source_sha": "6390cdcfcda07f27dc991101c7263146b361be08"
+                },
+                {
+                    "name": "SVGPreviewHelper",
+                    "version": "1.0.0",
+                    "sha256": "14313a55020df27931e1ffe071fa599a39152493c6305ab2ef5322922981817b",
+                    "path": "libs/helper/SVGPreviewHelper.php",
+                    "source_sha": "6390cdcfcda07f27dc991101c7263146b361be08"
+                }
+            ]
         }
     }
 }

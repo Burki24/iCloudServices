@@ -1,0 +1,46 @@
+{
+    "schema": 1,
+    "sourceLanguage": "en",
+    "requiredLanguages": [
+        "en",
+        "de"
+    ],
+    "translations": {
+        "font": {
+            "en": "Font size in pixels",
+            "de": "Schriftgröße in Pixeln"
+        },
+        "radius": {
+            "en": "Marker radius in pixels",
+            "de": "Markierungsradius in Pixeln"
+        },
+        "diameter": {
+            "en": "Marker diameter in pixels",
+            "de": "Markerdurchmesser in Pixeln"
+        },
+        "border": {
+            "en": "Dashed border for last known positions",
+            "de": "Gestrichelter Rand für letzte bekannte Positionen"
+        },
+        "off": {
+            "en": "Off",
+            "de": "Aus"
+        },
+        "custom": {
+            "en": "Only for individual marker colors",
+            "de": "Nur bei individueller Markerfarbe"
+        },
+        "all": {
+            "en": "For all last known positions",
+            "de": "Bei allen letzten bekannten Positionen"
+        },
+        "unused": {
+            "en": "Additional shared style colors without an assigned element in this view",
+            "de": "Weitere Farben des gemeinsamen Stils ohne zugehöriges Element in dieser Ansicht"
+        },
+        "palette": {
+            "en": "The light and dark palettes color the corresponding visible vector layers when custom map colors are enabled.",
+            "de": "Die helle und die dunkle Palette färben bei aktivierten eigenen Kartenfarben die zugehörigen sichtbaren Vektorebenen."
+        }
+    }
+}
