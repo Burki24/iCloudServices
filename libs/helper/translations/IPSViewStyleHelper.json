@@ -127,8 +127,8 @@
             "de": "In benutzerdefinierten Stil übernehmen"
         },
         "action.copy_to_custom_confirm": {
-            "en": "Copy the currently active style values to the custom style and switch to it?",
-            "de": "Die aktuell wirksamen Stilwerte als benutzerdefinierten Stil übernehmen und zu diesem wechseln?"
+            "en": "Copy the active style values into the custom style fields? Use Apply to save them.",
+            "de": "Die aktiven Stilwerte in die Felder für den benutzerdefinierten Stil kopieren? Mit Übernehmen speicherst du sie."
         },
         "preset.standard": {
             "en": "IPSView Standard",
