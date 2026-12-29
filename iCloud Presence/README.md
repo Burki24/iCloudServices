@@ -240,9 +240,39 @@ Dateien in die Library kopieren.
 
 ## Nur Bilder
 
-Im **Kacheldesigner** unter **Layout und Inhalt → Widget-Variante** die Option **Nur Bilder** wählen. Im **IPSView-Designer** unter **Layout und Inhalt** den Schalter **WidgetCompact: Nur Bilder** aktivieren und die vorhandene HTML-Variable WidgetCompact verwenden. Das ausführliche IPSView-Widget bleibt unverändert.
+Der farbige Ring um jedes Gerätebild zeigt den Anwesenheitsstatus. Fehlt ein
+Bild, erscheint ein neutrales Personensymbol. Die Ansicht erhält keine Namen,
+Ortsangaben, Entfernungen oder Aufenthaltszeiten.
 
-Der farbige Ring zeigt den Anwesenheitsstatus. Fehlt ein Bild, erscheint ein neutrales Personensymbol. Bildgröße und Abstand lassen sich im jeweiligen Designer einstellen. Diese Ansicht zeigt die Bilder auch bei deaktivierter Fotoanzeige der Textansicht. Sie erhält keine Namen, Ortsangaben, Entfernungen oder Aufenthaltszeiten. Die bisherigen Einstellungen gelten wieder, sobald du zurückwechselst.
+- **Kachel** – Im **Kacheldesigner → Layout und Inhalt → Widget-Variante**
+  die Option **Nur Bilder** wählen.
+- **IPSView** – Im **IPSView-Designer → Layout und Inhalt** den Schalter
+  **WidgetCompact: Nur Bilder** aktivieren. In der HTMLBox die Variable
+  **Anwesenheit WidgetCompact für IPSView** (`IPSViewPresenceCompact`) einbinden.
+  **Anwesenheit für IPSView** (`IPSViewPresence`) zeigt weiterhin Text.
+
+Öffne anschließend im jeweiligen Designer den Bereich **Nur Bilder**.
+Kachel und IPSView speichern die folgenden Einstellungen unabhängig voneinander.
+
+| Einstellung | Bereich | Vorgabe |
+|---|---|---|
+| Bildgröße automatisch anpassen | Ein oder Aus | Ein |
+| Manuelle Bildgröße inklusive Ring | 24–256 px | 96 px |
+| Ringstärke | 1–10 px | 3 px |
+| Abstand zwischen Bildern | 0–50 px | 10 px |
+
+Die Automatik wählt den größten gemeinsamen Durchmesser, bei dem alle Bilder
+in die verfügbare Breite und Höhe passen. Sie berücksichtigt den Abstand und
+verteilt die Bilder bei Bedarf auf mehrere Reihen. Reicht der Platz auch bei
+24 px nicht, lässt sich die Liste scrollen.
+
+Für eine feste Größe die Automatik ausschalten und den gewünschten Durchmesser
+einstellen. Die Breite des Widgets begrenzt die Größe eines einzelnen Bildes.
+Ein dickerer Ring lässt weniger Platz für das Foto.
+
+Nach **Übernehmen** gelten diese Werte auch dann, wenn die Fotoanzeige der
+Textansicht ausgeschaltet ist. Beim Zurückwechseln gelten wieder die bisherigen
+Werte aus **Layout und Inhalt**.
 
 ## Kompakte Widgets für Kachel und IPSView
 
@@ -347,7 +377,7 @@ als schmale Kopfzeile ohne zusätzliche Zählerzeile.
 *WidgetCompact zeigt Bild, Name und Zone ohne die zusätzlichen Detailangaben.*
 
 - Native Kachel: Unter **Kacheldesigner → Layout und Inhalt → Widget-Variante**
-  zwischen **Widget** und **WidgetCompact** wählen und die Konfiguration
+  zwischen **Widget**, **WidgetCompact** und **Nur Bilder** wählen und die Konfiguration
   übernehmen. Standard ist **Widget**. Die Kachel zeigt keine Schaltflächen
   zur Variantenwahl; frühere lokale Sitzungswerte werden nicht mehr verwendet.
 - IPSView: Bei aktivierter Ausgabe entstehen zwei getrennte HTML-Variablen:
@@ -355,7 +385,7 @@ als schmale Kopfzeile ohne zusätzliche Zählerzeile.
   **Anwesenheit WidgetCompact für IPSView** (`IPSViewPresenceCompact`, zusätzlich).
   Beide können gleichzeitig in unterschiedliche HTMLBoxen eingebunden werden.
 - Beide Varianten verwenden die vorhandenen Bilder, Farben, Hell-/Dunkelstile,
-  Schriften und Designer. WidgetCompact begrenzt die Bild-Ausgangsgröße auf
+  Schriften und Designer. WidgetCompact mit Text begrenzt die Bild-Ausgangsgröße auf
   36 Pixel und die Abstände auf 8 Pixel. Der Detail-Schalter
   betrifft das normale Widget; WidgetCompact blendet Details immer aus.
 
@@ -434,7 +464,11 @@ keine Objekt-ID und kein Messwert. `GetIPSViewHTML` und `GetIPSViewCompactHTML`
 liefern lokale Einbindungen als String; ohne aktivierte Ausgabe können sie
 leer sein. Diese Einbindungen enthalten einen vertraulichen Lesezugang.
 
-`TileWidgetVariant` ist ein String mit `Widget` (Vorgabe) oder `WidgetCompact`.
+`TileWidgetVariant` ist ein String mit `Widget` (Vorgabe), `WidgetCompact` oder
+`WidgetPictures`. `IPSViewCompactPicturesOnly` (bool, `false`) schaltet ausschließlich
+die kompakte IPSView-Ausgabe um. Die Bildansicht verwendet je Designer mit dem
+Präfix `Tile` oder `IPSView` die Felder `PicturesAutoSize` (bool, `true`),
+`PicturesSize` (int, 96), `PicturesRingWidth` (int, 3) und `PicturesSpacing` (int, 10).
 `IPSViewServerURL` ist ein String mit Vorgabe `''`. Die vom Designer verwalteten
 Felder mit Präfix `Tile` beziehungsweise `IPSView` sind `WidgetShowSummary` (bool,
 `true`), `WidgetPhotos` (bool, `true`), `WidgetDetails` (bool, `true`),

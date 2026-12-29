@@ -27,12 +27,25 @@ trait PresenceWidget
     use DesignerColorGuide;
     use \Burki24\SymconModuleHelper\RasterImageHelper;
 
+    // Property suffix => design key, default, minimum, maximum (CSS pixels).
+    private const PRESENCE_PICTURE_FIELDS = [
+        'Size'      => ['pictureSize', 96, 24, 256],
+        'RingWidth' => ['ringWidth', 3, 1, 10],
+        'Spacing'   => ['spacing', 10, 0, 50]
+    ];
+
     private const PRESENCE_WIDGET_TEXT = [
         'tile'                 => 'Tile designer', 'ipsview' => 'IPSView designer', 'layout' => 'Layout and content',
         'picturesOnly'         => 'Pictures only',
         'compactPictures'      => 'WidgetCompact: pictures only',
+        'autoSize'             => 'Automatically fit pictures',
+        'picturesSize'         => 'Manual picture size including ring in pixels',
+        'picturesRingWidth'    => 'Ring width in pixels',
+        'picturesSpacing'      => 'Gap between pictures in pixels',
+        'fitHint'              => 'Automatic sizing fits all pictures into the available space at 24 to 256 pixels. Turn it off to use the manual size.',
+        'compactHint'          => 'For pictures only, use the Presence WidgetCompact for IPSView variable. The full widget keeps its text.',
         'variant'              => 'Widget variant',
-        'variantsHint'         => 'IPSView provides Widget and WidgetCompact as separate HTML variables. WidgetCompact shows device pictures, names and zones without distance, stay duration or diagnostic details.',
+        'variantsHint'         => 'IPSView provides Widget and WidgetCompact as separate HTML variables. WidgetCompact shows pictures with names and zones or just pictures with status rings.',
         'colors'               => 'Colors', 'style' => 'Colors and typography', 'font' => 'Font size in pixels',
         'summary'              => 'Show overall presence',
         'photos'               => 'Show device pictures', 'details' => 'Show details', 'size' => 'Picture size in pixels',
@@ -65,6 +78,10 @@ trait PresenceWidget
             $this->RegisterPropertyInteger($prefix . 'WidgetPictureSize', 48);
             $this->RegisterPropertyInteger($prefix . 'WidgetRadius', 12);
             $this->RegisterPropertyInteger($prefix . 'WidgetSpacing', 10);
+            $this->RegisterPropertyBoolean($prefix . 'PicturesAutoSize', true);
+            foreach (self::PRESENCE_PICTURE_FIELDS as $suffix => [, $default]) {
+                $this->RegisterPropertyInteger($prefix . 'Pictures' . $suffix, $default);
+            }
         }
         $this->RegisterPropertyInteger('TileWidgetFontSize', 14);
         $this->RegisterAttributeString('StatusWidgetState', '{}');
@@ -114,6 +131,7 @@ trait PresenceWidget
                 $layout[] = ['type' => 'NumberSpinner', 'name' => 'TileWidgetFontSize', 'caption' => $this->StatusWidgetText('font'), 'minimum' => 10, 'maximum' => 28];
             } else {
                 $layout[] = ['type' => 'CheckBox', 'name' => 'IPSViewCompactPicturesOnly', 'caption' => $this->StatusWidgetText('compactPictures')];
+                $layout[] = ['type' => 'Label', 'caption' => $this->StatusWidgetText('compactHint')];
             }
             foreach (['ShowSummary' => 'summary', 'Photos' => 'photos', 'Details' => 'details'] as $property => $key) {
                 $layout[] = ['type' => 'CheckBox', 'name' => $prefix . 'Widget' . $property, 'caption' => $this->StatusWidgetText($key)];
@@ -122,6 +140,14 @@ trait PresenceWidget
                 $layout[] = ['type' => 'NumberSpinner', 'name' => $prefix . 'Widget' . $property, 'caption' => $this->StatusWidgetText($key), 'minimum' => $min, 'maximum' => $max];
             }
             $items[] = ['type' => 'ExpansionPanel', 'caption' => $this->StatusWidgetText('layout'), 'items' => $layout];
+            $pictures = [
+                ['type' => 'CheckBox', 'name' => $prefix . 'PicturesAutoSize', 'caption' => $this->StatusWidgetText('autoSize')],
+                ['type' => 'Label', 'caption' => $this->StatusWidgetText('fitHint')]
+            ];
+            foreach (self::PRESENCE_PICTURE_FIELDS as $suffix => [, , $min, $max]) {
+                $pictures[] = ['type' => 'NumberSpinner', 'name' => $prefix . 'Pictures' . $suffix, 'caption' => $this->StatusWidgetText('pictures' . $suffix), 'minimum' => $min, 'maximum' => $max];
+            }
+            $items[] = ['type' => 'ExpansionPanel', 'caption' => $this->StatusWidgetText('picturesOnly'), 'items' => $pictures];
             $form['elements'][] = ['type' => 'ExpansionPanel', 'caption' => $this->StatusWidgetText(strtolower($prefix)), 'items' => $items];
         }
         $form['elements'][] = ['type' => 'Label', 'caption' => $this->StatusWidgetText('imageHint')];
@@ -237,9 +263,9 @@ trait PresenceWidget
             'ControlBackground'       => 'Background of an unselected device card.',
             'LabelText'               => 'Device names, heading and avatar initials.',
             'TextInactive'            => 'Distance, stay duration, diagnostic text and summary counts in Widget.',
-            'Positive'                => 'Present: zone text and left status stripe. The header uses a 13% status tint.',
-            'Information'             => 'Absent: zone text and left status stripe.',
-            'Warning'                 => 'Unknown: status text, left stripe and connection warnings.',
+            'Positive'                => 'Present devices use this color for the picture ring, zone text and left stripe. The header uses a 13% status tint.',
+            'Information'             => 'Absent devices use this color for the picture ring, zone text and left stripe.',
+            'Warning'                 => 'Unknown status uses this color for the picture ring, status text and left stripe. Connection warnings also use it.',
             'Border'                  => 'Device card border; visible when border width is greater than zero.',
             'Accent'                  => 'Outline of the selected device card.',
             'AccentSoft'              => 'Selected card background, derived from Accent with 18% opacity.',
@@ -348,6 +374,10 @@ trait PresenceWidget
             $design['showSummary'] = false;
             $design['photos'] = true;
             $design['details'] = false;
+            $design['autoSize'] = $this->ReadPropertyBoolean($prefix . 'PicturesAutoSize');
+            foreach (self::PRESENCE_PICTURE_FIELDS as $suffix => [$key, , $min, $max]) {
+                $design[$key] = max($min, min($max, $this->ReadPropertyInteger($prefix . 'Pictures' . $suffix)));
+            }
         } elseif ($compact) {
             $design['pictureSize'] = min(36, $design['pictureSize']);
             $design['spacing'] = min(8, $design['spacing']);

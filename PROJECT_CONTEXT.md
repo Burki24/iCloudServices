@@ -1,5 +1,21 @@
 # Entwicklungsstand
 
+## Größenanpassung für „Nur Bilder“
+
+Aufbauend auf Version 0.70 erhalten Kachel und IPSView WidgetCompact eigene
+Bildoptionen. Die bisher gemeinsam mit Textansichten genutzten Größen und
+Abstände bleiben für die Textansichten erhalten. Die Bildansicht startet mit
+Automatik, auch bei bestehenden Instanzen. Die neuen Properties erfordern keine
+Änderung der HTML-Variablen, ihrer IDs oder der gespeicherten Geräteauswahl.
+
+Chromium 158 mit synthetischen Daten, Kachel-HTML und verschachteltem
+IPSView-HTTP-Frame jeweils in Hell und Dunkel geprüft. Vier Bilder bei
+1554 × 110 px verfügbarer Fläche ergaben 102 px Durchmesser, bei 218 × 218 px
+zwei Reihen mit 100 px. Bei 48 Geräten und Überlauf erreichten echte
+Mausradaktionen beide Scrollgrenzen. Auswahl und Scrollposition blieben
+beim Datenupdate erhalten. Die Prüfung in der Symcon-Konsole, der nativen
+Kachel, dem IPSView-Webclient und der nativen IPSView-App steht aus.
+
 ## Native Instanzkonfiguration des Kontos
 
 Das Kontoformular verwendet die nativen Symcon-Elemente und den vorhandenen

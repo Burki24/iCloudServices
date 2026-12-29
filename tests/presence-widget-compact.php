@@ -56,12 +56,45 @@ IPS_SetProperty($widgetID, 'IPSViewCompactPicturesOnly', true);
 IPS_ApplyChanges($widgetID);
 foreach ([$decodeWidget($widget->GetVisualizationTile()), json_decode($request('POST', $token, '/compact')[1], true, 512, JSON_THROW_ON_ERROR)] as $pictures) {
     $check($pictures['options']['variant'] === 'WidgetPictures' && $pictures['options']['design']['photos'] && !$pictures['options']['design']['showSummary'], 'Picture mode must suppress summary and enable photos.');
+    $design = $pictures['options']['design'];
+    $check(($design['autoSize'] ?? false) && $design['pictureSize'] === 96 && $design['ringWidth'] === 3 && $design['spacing'] === 10, 'Picture defaults are independent of text widget settings.');
     $check(array_keys($pictures['state']) === ['members'] && count($pictures['state']['members']) > 0, 'Picture mode must only deliver members.');
     foreach ($pictures['state']['members'] as $member) {
         $check(count($member) === 4 && !array_diff(array_keys($member), ['id', 'tone', 'presenceLabel', 'image']), 'No names or location details may reach the picture renderer.');
     }
 }
-$check(json_decode($request('POST', $token, '')[1], true, 512, JSON_THROW_ON_ERROR)['options']['variant'] === 'Widget', 'The full IPSView widget remains independent.');
+foreach (['Tile', 'IPSView'] as $prefix) {
+    $check(($fields[$prefix . 'PicturesAutoSize']['type'] ?? '') === 'CheckBox', 'Each designer needs its own automatic sizing switch.');
+    foreach (['Size' => [24, 256], 'RingWidth' => [1, 10], 'Spacing' => [0, 50]] as $key => [$min, $max]) {
+        $field = $fields[$prefix . 'Pictures' . $key];
+        $check($field['type'] === 'NumberSpinner' && $field['minimum'] === $min && $field['maximum'] === $max, 'Incorrect picture control limits for ' . $prefix . $key);
+    }
+}
+$full = json_decode($request('POST', $token)[1], true, 512, JSON_THROW_ON_ERROR)['options'];
+foreach (['TilePicturesAutoSize' => false, 'TilePicturesSize' => 180, 'TilePicturesRingWidth' => 6, 'TilePicturesSpacing' => 0,
+    'IPSViewPicturesSize'        => 300, 'IPSViewPicturesRingWidth' => 0, 'IPSViewPicturesSpacing' => 60] as $property => $value) {
+    IPS_SetProperty($widgetID, $property, $value);
+}
+IPS_ApplyChanges($widgetID);
+$tileDesign = $decodeWidget($widget->GetVisualizationTile())['options']['design'];
+$webDesign = json_decode($request('POST', $token, '/compact')[1], true, 512, JSON_THROW_ON_ERROR)['options']['design'];
+$check(!$tileDesign['autoSize'] && $tileDesign['pictureSize'] === 180 && $tileDesign['ringWidth'] === 6 && $tileDesign['spacing'] === 0, 'Manual tile values and zero gap must survive.');
+$check($webDesign['autoSize'] && $webDesign['pictureSize'] === 256 && $webDesign['ringWidth'] === 1 && $webDesign['spacing'] === 50, 'Compact picture values must be bounded independently.');
+$check($full['variant'] === 'Widget' && $full === json_decode($request('POST', $token)[1], true, 512, JSON_THROW_ON_ERROR)['options'], 'The full IPSView widget remains independent.');
+IPS_SetProperty($widgetID, 'IPSViewPicturesAutoSize', false);
+IPS_SetProperty($widgetID, 'IPSViewPicturesSize', 10);
+IPS_SetProperty($widgetID, 'IPSViewPicturesRingWidth', 12);
+IPS_SetProperty($widgetID, 'IPSViewPicturesSpacing', -1);
+IPS_ApplyChanges($widgetID);
+$webDesign = json_decode($request('POST', $token, '/compact')[1], true, 512, JSON_THROW_ON_ERROR)['options']['design'];
+$check(!$webDesign['autoSize'] && $webDesign['pictureSize'] === 24 && $webDesign['ringWidth'] === 10 && $webDesign['spacing'] === 0, 'Manual IPSView values must respect the other limits.');
+$check($tileDesign === $decodeWidget($widget->GetVisualizationTile())['options']['design'], 'Changing IPSView must preserve the tile settings.');
+IPS_SetProperty($widgetID, 'TileWidgetVariant', 'Widget');
+IPS_SetProperty($widgetID, 'IPSViewCompactPicturesOnly', false);
+IPS_ApplyChanges($widgetID);
+$restored = $decodeWidget($widget->GetVisualizationTile())['options']['design'];
+$check(!$restored['photos'] && $restored['spacing'] === 20 && $restored['pictureSize'] === 48 && !isset($restored['autoSize']), 'The original tile settings must return after leaving picture mode.');
+$check(json_decode($request('POST', $token, '/compact')[1], true, 512, JSON_THROW_ON_ERROR)['options']['design']['pictureSize'] === 36, 'The compact text widget keeps its existing size limit.');
 IPS_SetProperty($widgetID, 'EnableIPSView', false);
 IPS_ApplyChanges($widgetID);
 $check($request('POST', $token, '/compact')[0] === 404 && IPS_VariableExists($compactID), 'Disabling output revokes compact access while retaining its variable.');

@@ -3,6 +3,9 @@
 ## Neu
 
 - **iCloud Anwesenheit:** Die Kachel und WidgetCompact in IPSView können ausschließlich Bilder mit einem farbigen Anwesenheitsring anzeigen. Namen und Ortsangaben entfallen in dieser Ansicht.
+- **iCloud Anwesenheit** passt in „Nur Bilder“ die Größe automatisch an die
+  verfügbare Fläche an. Für Kachel und IPSView lassen sich eine feste Größe
+  von 24 bis 256 Pixeln, Ringstärke und Bildabstand getrennt einstellen.
 
 - **iCloud WoIst** bündelt die Filter und **Sortieren** direkt unter **Geräte**.
   In IPSView lassen sich **Alle**, **Online** und **Offline** direkt antippen.

@@ -6,6 +6,7 @@
     const root = doc.getElementById('status-widget');
     const content = doc.getElementById('widget-content');
     const list = doc.getElementById('members');
+    const connection = doc.getElementById('connection');
     const nativeTile = !doc.documentElement.classList.contains('ipsview-mode');
     const rows = new Map();
     let selected = '';
@@ -13,6 +14,33 @@
     let timer = null;
     let activeRequest = null;
     let generation = 0;
+    let pictureDesign = null;
+    function sizePictures() {
+        const count = rows.size;
+        if (!pictureDesign || !count) return;
+        const {autoSize, pictureSize = 96, spacing = 10} = pictureDesign;
+        let diameter = pictureSize;
+        if (autoSize) {
+            // Measure the viewport, not the list, which can already be overflowing.
+            const width = content.offsetWidth;
+            const height = content.offsetHeight - (connection.hidden ? 0 : connection.offsetHeight);
+            diameter = 24;
+            for (let columns = 1; columns <= count; columns++) {
+                const lines = Math.ceil(count / columns);
+                const across = (width - (columns - 1) * spacing) / columns;
+                const down = (height - (lines - 1) * spacing) / lines;
+                diameter = Math.max(diameter, Math.floor(Math.min(across, down, 256)));
+            }
+        }
+        list.style.setProperty('--picture-diameter', diameter + 'px');
+    }
+    if (typeof global.ResizeObserver === 'function') {
+        const observer = new global.ResizeObserver(sizePictures);
+        observer.observe(content);
+        observer.observe(connection);
+    } else {
+        global.addEventListener('resize', sizePictures);
+    }
     const text = (id, value) => { doc.getElementById(id).textContent = typeof value === 'string' ? value : ''; };
     const tone = value => ['positive', 'neutral'].includes(value) ? value : 'unknown';
     function renderDetails(element, member, compact) {
@@ -115,6 +143,11 @@
         if (!keep.has(selected)) selected = '';
         text('empty', options.empty);
         doc.getElementById('empty').hidden = keep.size > 0;
+        pictureDesign = pictures ? design : null;
+        if (pictures) {
+            list.style.setProperty('--picture-ring', (design.ringWidth ?? 3) + 'px');
+            sizePictures();
+        }
         content.scrollTop = scrollTop; content.scrollLeft = scrollLeft;
     }
     global.handleMessage = value => {
@@ -134,7 +167,6 @@
     }
     async function poll() {
         if (stopped) return;
-        const message = doc.getElementById('connection');
         const currentGeneration = generation;
         const controller = new AbortController();
         activeRequest = controller;
@@ -148,9 +180,9 @@
             if (!response.ok) throw new Error('Transport unavailable');
             const payload = await response.json();
             if (!payload || !Array.isArray(payload.state && payload.state.members) || !payload.options) throw new Error('Invalid state');
-            if (!stopped && currentGeneration === generation) { render(payload); message.hidden = true; }
+            if (!stopped && currentGeneration === generation) { connection.hidden = true; render(payload); }
         } catch (_) {
-            if (!stopped && currentGeneration === generation) { message.textContent = bootstrap.options.connectionError; message.hidden = false; }
+            if (!stopped && currentGeneration === generation) { connection.textContent = bootstrap.options.connectionError; connection.hidden = false; sizePictures(); }
         } finally {
             global.clearTimeout(timeout); if (activeRequest === controller) activeRequest = null;
             if (!stopped && currentGeneration === generation) timer = global.setTimeout(poll, 5000);
