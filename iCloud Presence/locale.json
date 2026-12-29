@@ -95,6 +95,8 @@
             "The picture could not be prepared. Choose another image.": "Das Bild konnte nicht aufbereitet werden. Bitte ein anderes Bild auswählen.",
             "Presence for IPSView": "Anwesenheit für IPSView",
             "Presence WidgetCompact for IPSView": "Anwesenheit WidgetCompact für IPSView",
+            "Pictures only": "Nur Bilder",
+            "WidgetCompact: pictures only": "WidgetCompact: Nur Bilder",
             "Widget variant": "Widget-Variante",
             "Widget": "Widget",
             "WidgetCompact": "WidgetCompact",

@@ -50,6 +50,18 @@ $widget->RequestAction('IPSViewHTMLRegenerateVariables', '');
 $check(str_contains(GetValue($compactID), '/compact/page'), 'Regeneration must not overwrite compact HTML with normal HTML.');
 $check(IPS_GetObjectIDByIdent('IPSViewPresence', $widgetID) === $normalID && IPS_GetObjectIDByIdent('IPSViewPresenceCompact', $widgetID) === $compactID, 'Reapplying configuration preserves both output IDs.');
 $check($request('POST', '', '/compact')[0] === 403 && $request('GET', '', '/compact/page?x')[0] === 404, 'Compact endpoints require the same authentication and exact-path checks.');
+IPS_SetProperty($widgetID, 'TileWidgetVariant', 'WidgetPictures');
+IPS_SetProperty($widgetID, 'TileWidgetPhotos', false);
+IPS_SetProperty($widgetID, 'IPSViewCompactPicturesOnly', true);
+IPS_ApplyChanges($widgetID);
+foreach ([$decodeWidget($widget->GetVisualizationTile()), json_decode($request('POST', $token, '/compact')[1], true, 512, JSON_THROW_ON_ERROR)] as $pictures) {
+    $check($pictures['options']['variant'] === 'WidgetPictures' && $pictures['options']['design']['photos'] && !$pictures['options']['design']['showSummary'], 'Picture mode must suppress summary and enable photos.');
+    $check(array_keys($pictures['state']) === ['members'] && count($pictures['state']['members']) > 0, 'Picture mode must only deliver members.');
+    foreach ($pictures['state']['members'] as $member) {
+        $check(count($member) === 4 && !array_diff(array_keys($member), ['id', 'tone', 'presenceLabel', 'image']), 'No names or location details may reach the picture renderer.');
+    }
+}
+$check(json_decode($request('POST', $token, '')[1], true, 512, JSON_THROW_ON_ERROR)['options']['variant'] === 'Widget', 'The full IPSView widget remains independent.');
 IPS_SetProperty($widgetID, 'EnableIPSView', false);
 IPS_ApplyChanges($widgetID);
 $check($request('POST', $token, '/compact')[0] === 404 && IPS_VariableExists($compactID), 'Disabling output revokes compact access while retaining its variable.');

@@ -160,5 +160,15 @@ async function settle() { for (let i = 0; i < 12; i++) await Promise.resolve(); 
     assert.equal(compact.nodes['status-widget'].dataset.variant, 'normal', 'Designer changes control the native variant without a local override.');
     assert.equal(compactList.children[0], compactRow); assert.equal(compactRow.attrs['aria-pressed'], 'true');
     assert.equal(compactViewport.scrollTop, 81); assert.equal(compactViewport.scrollLeft, 4);
+    compact.window.handleMessage({options: {variant: 'WidgetPictures'}, state: {members: [
+        {id: 'alpha', tone: 'positive', presenceLabel: 'Present', image: ''},
+        {id: 'beta', tone: 'unknown', image: 'data:image/png;base64,AAAA'}
+    ]}});
+    assert.equal(compact.nodes['summary'].hidden, true);
+    assert.equal(compactList.children[0].parts.copy.hidden, true);
+    assert.equal(compactList.children[0].parts.avatar.dataset.placeholder, 'true');
+    assert.equal(compactList.children[1].parts.avatar.children.length, 1);
+    compact.window.handleMessage(compactUpdate);
+    assert.equal(compactList.children[0].parts.copy.hidden, false);
     console.log('Status widget SDK updates, keyed rows, selection, scroll, images and polling recovery passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

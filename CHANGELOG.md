@@ -2,6 +2,8 @@
 
 ## Neu
 
+- **iCloud Anwesenheit:** Die Kachel und WidgetCompact in IPSView können ausschließlich Bilder mit einem farbigen Anwesenheitsring anzeigen. Namen und Ortsangaben entfallen in dieser Ansicht.
+
 - **iCloud WoIst** bündelt die Filter und **Sortieren** direkt unter **Geräte**.
   In IPSView lassen sich **Alle**, **Online** und **Offline** direkt antippen.
   Die Auswahlmenüs der Kachel verwenden die Text- und Hintergrundfarbe der Kachel.

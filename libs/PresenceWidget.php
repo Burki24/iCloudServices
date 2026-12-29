@@ -29,6 +29,8 @@ trait PresenceWidget
 
     private const PRESENCE_WIDGET_TEXT = [
         'tile'                 => 'Tile designer', 'ipsview' => 'IPSView designer', 'layout' => 'Layout and content',
+        'picturesOnly'         => 'Pictures only',
+        'compactPictures'      => 'WidgetCompact: pictures only',
         'variant'              => 'Widget variant',
         'variantsHint'         => 'IPSView provides Widget and WidgetCompact as separate HTML variables. WidgetCompact shows device pictures, names and zones without distance, stay duration or diagnostic details.',
         'colors'               => 'Colors', 'style' => 'Colors and typography', 'font' => 'Font size in pixels',
@@ -54,6 +56,7 @@ trait PresenceWidget
         $this->RegisterVisualizationThemeProperties();
         $this->RegisterIPSViewStyleProperties();
         $this->RegisterPropertyString('IPSViewServerURL', '');
+        $this->RegisterPropertyBoolean('IPSViewCompactPicturesOnly', false);
         $this->RegisterPropertyString('TileWidgetVariant', 'Widget');
         foreach (['Tile', 'IPSView'] as $prefix) {
             $this->RegisterPropertyBoolean($prefix . 'WidgetShowSummary', true);
@@ -107,8 +110,10 @@ trait PresenceWidget
             $layout = [];
             if ($prefix === 'Tile') {
                 $layout[] = ['type' => 'Select', 'name' => 'TileWidgetVariant', 'caption' => $this->StatusWidgetText('variant'),
-                    'options'       => [['caption' => 'Widget', 'value' => 'Widget'], ['caption' => 'WidgetCompact', 'value' => 'WidgetCompact']]];
+                    'options'       => [['caption' => 'Widget', 'value' => 'Widget'], ['caption' => 'WidgetCompact', 'value' => 'WidgetCompact'], ['caption' => $this->StatusWidgetText('picturesOnly'), 'value' => 'WidgetPictures']]];
                 $layout[] = ['type' => 'NumberSpinner', 'name' => 'TileWidgetFontSize', 'caption' => $this->StatusWidgetText('font'), 'minimum' => 10, 'maximum' => 28];
+            } else {
+                $layout[] = ['type' => 'CheckBox', 'name' => 'IPSViewCompactPicturesOnly', 'caption' => $this->StatusWidgetText('compactPictures')];
             }
             foreach (['ShowSummary' => 'summary', 'Photos' => 'photos', 'Details' => 'details'] as $property => $key) {
                 $layout[] = ['type' => 'CheckBox', 'name' => $prefix . 'Widget' . $property, 'caption' => $this->StatusWidgetText($key)];
@@ -338,19 +343,30 @@ trait PresenceWidget
             $design[lcfirst($name)] = max($min, min($max, $this->ReadPropertyInteger($prefix . 'Widget' . $name)));
         }
         $design['fontSize'] = $ipsView ? $this->IPSViewStyleRootFontSize() : max(10, min(28, $this->ReadPropertyInteger('TileWidgetFontSize'))) . 'px';
-        if ($compact) {
+        $picturesOnly = $ipsView ? $compact && $this->ReadPropertyBoolean('IPSViewCompactPicturesOnly') : $this->ReadPropertyString('TileWidgetVariant') === 'WidgetPictures';
+        if ($picturesOnly) {
+            $design['showSummary'] = false;
+            $design['photos'] = true;
+            $design['details'] = false;
+        } elseif ($compact) {
             $design['pictureSize'] = min(36, $design['pictureSize']);
             $design['spacing'] = min(8, $design['spacing']);
         }
         $state = json_decode($this->ReadAttributeString('StatusWidgetState'), true, 512, JSON_THROW_ON_ERROR);
-        if ($compact) {
+        if ($picturesOnly) {
+            $pictures = [];
+            foreach ($state['members'] ?? [] as $member) {
+                $pictures[] = array_intersect_key($member, array_flip(['id', 'image', 'tone', 'presenceLabel']));
+            }
+            $state = ['members' => $pictures];
+        } elseif ($compact) {
             $state['summary']['detail'] = '';
             foreach ($state['members'] ?? [] as $index => $member) {
                 $state['members'][$index] = array_replace($member, ['status' => $member['zone'] ?? '', 'detail' => '', 'detailLines' => [], 'reason' => '']);
             }
         }
         return ['state' => $state,
-            'options'   => array_merge($this->ResponsiveVisualizationLayoutOptions(!$ipsView), ['design' => $design, 'variant' => $compact ? 'WidgetCompact' : 'Widget',
+            'options'   => array_merge($this->ResponsiveVisualizationLayoutOptions(!$ipsView), ['design' => $design, 'variant' => $picturesOnly ? 'WidgetPictures' : ($compact ? 'WidgetCompact' : 'Widget'),
                 'themeCSS'                                                                               => $ipsView ? $this->VisualizationBaseThemeCSS() . $this->IPSViewStyleCSSVariables(':root') : $this->VisualizationThemeCSS(),
                 'connectionError'                                                                        => $this->StatusWidgetText('connection'), 'empty' => $this->StatusWidgetText('empty'),
                 'transport'                                                                              => $ipsView ? ['url' => '/hook/' . $this->StatusWidgetHookName() . ($compact ? '/compact' : ''), 'token' => '', 'fragmentToken' => true] : null])];

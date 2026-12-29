@@ -238,6 +238,12 @@ Ein vollständiges iCloud Services-Modulupdate enthält auch die benötigten Hel
 und Widget-Ressourcen. Anwender müssen keine Helper einzeln herunterladen oder
 Dateien in die Library kopieren.
 
+## Nur Bilder
+
+Im **Kacheldesigner** unter **Layout und Inhalt → Widget-Variante** die Option **Nur Bilder** wählen. Im **IPSView-Designer** unter **Layout und Inhalt** den Schalter **WidgetCompact: Nur Bilder** aktivieren und die vorhandene HTML-Variable WidgetCompact verwenden. Das ausführliche IPSView-Widget bleibt unverändert.
+
+Der farbige Ring zeigt den Anwesenheitsstatus. Fehlt ein Bild, erscheint ein neutrales Personensymbol. Bildgröße und Abstand lassen sich im jeweiligen Designer einstellen. Diese Ansicht zeigt die Bilder auch bei deaktivierter Fotoanzeige der Textansicht. Sie erhält keine Namen, Ortsangaben, Entfernungen oder Aufenthaltszeiten. Die bisherigen Einstellungen gelten wieder, sobald du zurückwechselst.
+
 ## Kompakte Widgets für Kachel und IPSView
 
 Die Instanz selbst ist eine HTML-Kachel mit Gesamtanwesenheit und den ausgewählten

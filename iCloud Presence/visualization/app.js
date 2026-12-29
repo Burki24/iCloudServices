@@ -39,7 +39,8 @@
         const options = payload.options;
         const design = options.design || {};
         const compact = options.variant === 'WidgetCompact';
-        root.dataset.variant = compact ? 'compact' : 'normal';
+        const pictures = options.variant === 'WidgetPictures';
+        root.dataset.variant = pictures ? 'pictures' : compact ? 'compact' : 'normal';
         const scrollTop = content.scrollTop;
         const scrollLeft = content.scrollLeft;
         root.style.setProperty('--symc-tile-header-inset', Math.max(0, Math.min(100, Number(options.tileHeaderInset) || 0)) + 'px');
@@ -53,7 +54,7 @@
         text('summary-detail', state.summary && state.summary.detail);
         doc.getElementById('summary-detail').hidden = compact;
         const summary = doc.getElementById('summary');
-        summary.hidden = design.showSummary === false;
+        summary.hidden = pictures || design.showSummary === false;
         summary.dataset.tone = tone(state.summary && state.summary.tone);
         const members = Array.isArray(state.members) ? state.members : [];
         const keep = new Set();
@@ -75,6 +76,9 @@
             if (row.previousElementSibling !== previous || row.parentElement !== list) list.insertBefore(row, previous ? previous.nextElementSibling : list.firstElementChild);
             previous = row;
             row.dataset.tone = tone(member.tone);
+            row.querySelector('.copy').hidden = pictures;
+            if (pictures) row.setAttribute('aria-label', (keep.size + ' · ' + (member.presenceLabel || '')).trim());
+            else row.removeAttribute?.('aria-label');
             row.setAttribute('aria-pressed', String(selected === member.id));
             for (const key of ['name', 'status', 'reason']) {
                 const value = key === 'status' && compact ? member.zone : key === 'reason' && compact ? '' : member[key];
@@ -90,14 +94,21 @@
             const avatar = row.querySelector('.avatar');
             avatar.hidden = design.photos === false;
             const image = typeof member.image === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(member.image) ? member.image : '';
-            if (avatar.dataset.image !== image) {
+            const fallback = () => {
+                avatar.replaceChildren();
+                avatar.dataset.placeholder = String(pictures);
+                if (!pictures) avatar.textContent = (member.name || '?').trim().split(/\s+/).map(word => word[0]).slice(0, 2).join('').toUpperCase();
+            };
+            if (avatar.dataset.image !== image || avatar.dataset.variant !== root.dataset.variant) {
+                avatar.dataset.variant = root.dataset.variant;
+                avatar.dataset.placeholder = 'false';
                 avatar.replaceChildren();
                 if (image) {
-                    const img = doc.createElement('img'); img.src = image; img.alt = ''; img.addEventListener('error', () => { avatar.textContent = (member.name || '?').slice(0, 2); }, {once: true}); avatar.appendChild(img);
+                    const img = doc.createElement('img'); img.src = image; img.alt = ''; img.addEventListener('error', () => { if (img.parentElement === avatar) fallback(); }, {once: true}); avatar.appendChild(img);
                 }
                 avatar.dataset.image = image;
             }
-            if (!image) avatar.textContent = (member.name || '?').trim().split(/\s+/).map(word => word[0]).slice(0, 2).join('').toUpperCase();
+            if (!image) fallback();
             row.style.gridTemplateColumns = design.photos === false ? 'minmax(0, 1fr)' : '';
         }
         for (const [id, row] of rows) if (!keep.has(id)) { row.remove(); rows.delete(id); }
