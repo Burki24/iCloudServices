@@ -10,9 +10,13 @@ require_once __DIR__ . '/HelperTranslationHelper.php';
 
 if (!trait_exists(VisuToolkitHelper::class, false)) {
     /**
-     * Optional Wilkware Visu Core status colors. No parent connection or remote writes.
+     * Optional Wilkware Visu Core colors. No parent connection or remote writes.
      *
-     * @version 1.0.0
+     * Modules can opt into automatic colors with VISU_TOOLKIT_BINDINGS.
+     * Each role or palette key maps to [tile property, IPSView property]
+     * or [] for CSS only. Without bindings the status-only contract applies.
+     *
+     * @version 1.1.0
      */
     trait VisuToolkitHelper
     {
@@ -32,8 +36,30 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             'info'       => 'Information',
             'ok'         => 'Success',
             'warning'    => 'Warning',
-            'error'      => 'Error and danger'
+            'error'      => 'Error',
+            'event'      => 'Event',
+            'task'       => 'Task',
+            'neutral'    => 'Neutral',
+            'all'        => 'All',
+            'green'      => 'Green',
+            'blue'       => 'Blue',
+            'yellow'     => 'Yellow',
+            'orange'     => 'Orange',
+            'red'        => 'Red',
+            'violet'     => 'Violet',
+            'gray'       => 'Gray',
+            'brown'      => 'Brown',
+            'colors'     => 'Colors from Visu Toolkit',
+            'disabled'   => 'Off',
+            'enabled'    => 'Use Visu Toolkit colors',
+            'legacy'     => 'Previous setting (status colors only)',
+            'missing'    => 'Unavailable',
+            'auto_hint'  => 'After saving, Visu Toolkit supplies the colors listed below. Other colors and individual markers keep their settings. Switching off restores your colors.'
         ];
+        private const VISU_TOOLKIT_KEYS = ['info', 'ok', 'warning', 'error', 'event', 'task', 'neutral', 'all'];
+        private const VISU_TOOLKIT_PALETTE = ['green', 'blue', 'yellow', 'orange', 'red', 'violet', 'gray', 'brown'];
+
+        // Compatibility with the original tile tokens and IPSView properties.
         private const VISU_TOOLKIT_MAP = [
             'info'    => ['info', 'Information', '#62AEE8'],
             'ok'      => ['success', 'Positive', '#56C881'],
@@ -41,16 +67,26 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             'error'   => ['danger', 'Critical', '#E36D6D']
         ];
 
-        /** Register independent, unlinked selectors for the supported outputs. */
+        /**
+         * Register independent selectors. A color source of -1 preserves the original
+         * instance selection, 0 disables it and a positive ID enables automatic colors.
+         */
         protected function RegisterVisuToolkitProperties(): void
         {
             $this->RegisterPropertyInteger('VisuToolkitInstance', 0);
+            if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
+                // -1 preserves the original status-only assignment without migrating stored IDs.
+                $this->RegisterPropertyInteger('VisuToolkitColorSource', -1);
+                if (defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES')) {
+                    $this->RegisterPropertyInteger('IPSViewVisuToolkitColorSource', -1);
+                }
+            }
             if (defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES')) {
                 $this->RegisterPropertyInteger('IPSViewVisuToolkitInstance', 0);
             }
         }
 
-        /** Validate schema 1, dropping invalid roles independently. No raw toolkit data is retained. */
+        /** Validate schema 1, dropping invalid roles and palette entries independently. No raw toolkit data is retained. */
         protected static function VisuToolkitDecode(string $json): array
         {
             if (strlen($json) > 65536) {
@@ -60,16 +96,12 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             if (($data['version'] ?? null) !== 1 || !is_array($data['roles'] ?? null)) {
                 return [];
             }
-            $roles = [];
-            foreach (self::VISU_TOOLKIT_MAP as $role => $_) {
-                $value = $data['roles'][$role] ?? null;
-                if (is_string($value) && preg_match('/^#[a-fA-F0-9]{6}$/D', $value)) {
-                    $roles[$role] = strtoupper($value);
-                }
-            }
+            $roles = self::VisuToolkitFilter($data['roles'], self::VISU_TOOLKIT_KEYS);
+            $palette = self::VisuToolkitFilter((array) ($data['palette'] ?? []), self::VISU_TOOLKIT_PALETTE);
             $threshold = $data['contrast'] ?? null;
-            return $roles === [] ? [] : [
+            return !$roles && !$palette ? [] : [
                 'roles'    => $roles,
+                'palette'  => $palette,
                 'contrast' => is_float($threshold) && $threshold >= 0.5 && $threshold <= 0.9 ? $threshold : 0.72
             ];
         }
@@ -117,6 +149,18 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
                     return $form;
                 }
             }
+            if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
+                $locks = [];
+                foreach (array_keys($selection) as $index) {
+                    foreach ($this->VisuToolkitColors((bool) $index) as $key => $color) {
+                        $property = static::VISU_TOOLKIT_BINDINGS[$key][$index] ?? '';
+                        if ($property !== '') {
+                            $locks[$property] = true;
+                        }
+                    }
+                }
+                $this->VisuToolkitLockFields($form['elements'], $locks);
+            }
             foreach ($form['elements'] as &$panel) {
                 $this->VisuToolkitPanel($panel, $selection);
             }
@@ -129,6 +173,12 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         {
             foreach ($this->VisuToolkitInherited(true) as $role => $color) {
                 $style[self::VISU_TOOLKIT_MAP[$role][1]] = $color;
+            }
+            foreach ($this->VisuToolkitColors(true) as $key => $color) {
+                $property = static::VISU_TOOLKIT_BINDINGS[$key][1] ?? '';
+                if (preg_match('/^IPSViewStyle([A-Za-z]+)Color$/D', $property, $match) && isset($style[$match[1]])) {
+                    $style[$match[1]] = $color;
+                }
             }
             return $style;
         }
@@ -146,7 +196,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         /** Install a separate style layer. Consume palette updates without rebuilding the host page. */
         protected function VisuToolkitTileHTML(string $html): string
         {
-            if (!str_contains($html, '</body>') || ($this->ReadPropertyInteger('VisuToolkitInstance') <= 0 && !$this->VisuToolkitAvailable())) {
+            if (!str_contains($html, '</body>') || ($this->VisuToolkitSelection()[0] <= 0 && !$this->VisuToolkitAvailable())) {
                 return $html;
             }
             $css = $this->VisuToolkitStatusCSS();
@@ -162,8 +212,9 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         }
         if (data && data.type === 'visu-toolkit-status') {
             const rules = Object.entries(data.colors || {}).filter(([key, value]) =>
-                /^--symc-(on-)?(success|info|danger|warning)$/.test(key) && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value));
+                /^--(?:symc-(?:on-)?(?:success|info|danger|warning)|visu-toolkit-(?:info|ok|warning|error|event|task|neutral|all|green|blue|yellow|orange|red|violet|gray|brown))$/.test(key) && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value));
             sheet.textContent = ':root{' + rules.map(([key, value]) => key + ':' + value).join(';') + '}';
+            window.dispatchEvent(new Event('visu-toolkit-colors'));
             return;
         }
         if (typeof original === 'function') return original.apply(this, arguments);
@@ -188,12 +239,19 @@ JS;
                     return [];
                 }
             }
-            $items = [[
-                'type'         => 'SelectInstance',
-                'name'         => $ipsView ? 'IPSViewVisuToolkitInstance' : 'VisuToolkitInstance',
-                'caption'      => $this->VisuToolkitText($ipsView ? 'source_ips' : 'source'),
-                'validModules' => [self::VISU_TOOLKIT_MODULE]
-            ]];
+            if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
+                $items = $this->VisuToolkitSourceItems($ipsView);
+                if ($this->VisuToolkitSource($ipsView) >= 0 || !$id) {
+                    return $items;
+                }
+            } else {
+                $items = [[
+                    'type'         => 'SelectInstance',
+                    'name'         => $ipsView ? 'IPSViewVisuToolkitInstance' : 'VisuToolkitInstance',
+                    'caption'      => $this->VisuToolkitText($ipsView ? 'source_ips' : 'source'),
+                    'validModules' => [self::VISU_TOOLKIT_MODULE]
+                ]];
+            }
             $locked = $ipsView && $this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_CUSTOM;
             $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText($locked ? 'custom' : 'hint')];
             if (!$id) {
@@ -217,9 +275,7 @@ JS;
             }
             $palette = $this->VisuToolkitInherited($ipsView);
             $local = !$ipsView && method_exists($this, 'VisualizationThemeColorOverrides') ? $this->VisualizationThemeColorOverrides() : [];
-            $rows = [];
-            $swatches = '';
-            $y = 0;
+            $labels = [];
             foreach ($ipsView ? static::VISU_TOOLKIT_IPSVIEW_ROLES : static::VISU_TOOLKIT_ROLES as $role) {
                 [$token, $field, $default] = self::VISU_TOOLKIT_MAP[$role];
                 $property = $ipsView ? 'IPSViewStyle' . $field . 'Color' : 'VisualizationTheme' . ($role === 'info' ? 'Information' : ucfirst($token)) . 'Color';
@@ -234,6 +290,45 @@ JS;
                 $origin = $custom !== null ? 'local' : (isset($palette[$role]) ? 'core' : 'base');
                 $color = $custom ?? $palette[$role] ?? $default;
                 $label = ($names[$property] ?? $this->VisuToolkitText($role)) . ' · ' . $this->VisuToolkitText($origin) . ' · ' . $color;
+                $labels[$label] = $color;
+            }
+            return [...$items, $this->VisuToolkitSwatches($labels)];
+        }
+
+        /** Localized labels for toolkit keys in module-specific color guides. */
+        protected function VisuToolkitColorLabel(string $key): string
+        {
+            return in_array($key, self::VISU_TOOLKIT_KEYS, true) || in_array($key, self::VISU_TOOLKIT_PALETTE, true)
+                ? $this->VisuToolkitText($key) : '';
+        }
+
+        /** Colors actually supplied to this output, keyed by the original Visu Toolkit names. */
+        protected function VisuToolkitColors(bool $ipsView): array
+        {
+            if ($this->VisuToolkitSource($ipsView) <= 0) {
+                return [];
+            }
+            return $this->VisuToolkitBoundColors($ipsView, $this->VisuToolkitState()['sources'] ?? []);
+        }
+
+        private static function VisuToolkitFilter(array $input, array $keys): array
+        {
+            $colors = [];
+            foreach ($keys as $key) {
+                $value = $input[$key] ?? null;
+                if (is_string($value) && preg_match('/^#[a-fA-F0-9]{6}$/D', $value)) {
+                    $colors[$key] = strtoupper($value);
+                }
+            }
+            return $colors;
+        }
+
+        private function VisuToolkitSwatches(array $labels): array
+        {
+            $rows = [];
+            $swatches = '';
+            $y = 0;
+            foreach ($labels as $label => $color) {
                 $rows[] = ['type' => 'Label', 'caption' => $label];
                 $swatches .= '<rect x="4" y="' . ($y + 3) . '" width="40" height="22" rx="4" stroke="#828282" fill="' . $color . '"/>'
                     . '<text x="54" y="' . ($y + 20) . '">' . htmlspecialchars($label, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</text>';
@@ -241,11 +336,103 @@ JS;
             }
             $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="' . $y . '" viewBox="0 0 640 ' . $y
                 . '" font-family="sans-serif" font-size="16"><rect width="100%" height="100%" fill="white"/>' . $swatches . '</svg>';
-            $items[] = [
+            return [
                 'type'    => 'ExpansionPanel',
                 'caption' => $this->VisuToolkitText('applied'),
                 'items'   => [['type' => 'Image', 'image' => 'data:image/svg+xml;base64,' . base64_encode($svg), 'width' => '100%'], ...$rows]
             ];
+        }
+
+        private function VisuToolkitBoundColors(bool $ipsView, array $sources): array
+        {
+            $id = $this->VisuToolkitSource($ipsView);
+            if ($id <= 0 || !isset($sources[$id]) || ($ipsView && $this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_CUSTOM)) {
+                return [];
+            }
+            $data = $sources[$id];
+            return array_intersect_key(($data['roles'] ?? []) + ($data['palette'] ?? []), static::VISU_TOOLKIT_BINDINGS);
+        }
+
+        private function VisuToolkitSource(bool $ipsView): int
+        {
+            if (!defined(static::class . '::VISU_TOOLKIT_BINDINGS') || ($ipsView && !defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES'))) {
+                return -1;
+            }
+            return $this->ReadPropertyInteger(($ipsView ? 'IPSView' : '') . 'VisuToolkitColorSource');
+        }
+
+        private function VisuToolkitLockFields(array &$items, array $locks): void
+        {
+            if (!$locks) {
+                return;
+            }
+            foreach ($items as &$item) {
+                if (($item['type'] ?? '') === 'SelectColor' && isset($locks[$item['name'] ?? ''])) {
+                    $item['enabled'] = false;
+                }
+                if (isset($item['items'])) {
+                    $this->VisuToolkitLockFields($item['items'], $locks);
+                }
+            }
+            unset($item);
+        }
+
+        /** A single selection stores a concrete core ID, even when only one core exists. */
+        private function VisuToolkitSourceItems(bool $ipsView): array
+        {
+            $prefix = $ipsView ? 'IPSView' : '';
+            $legacy = $this->ReadPropertyInteger($prefix . 'VisuToolkitInstance');
+            $source = $this->VisuToolkitSource($ipsView);
+            try {
+                $cores = $this->VisuToolkitAvailable() ? IPS_GetInstanceListByModuleID(self::VISU_TOOLKIT_MODULE) : [];
+            } catch (Throwable) {
+                $cores = [];
+            }
+            $options = [];
+            if ($legacy > 0) {
+                $options[] = ['value' => -1, 'caption' => $this->VisuToolkitText('legacy') . ' · #' . $legacy];
+            }
+            $options[] = ['value' => $legacy === 0 && $source < 0 ? -1 : 0, 'caption' => $this->VisuToolkitText('disabled')];
+            foreach ($cores as $id) {
+                $caption = $this->VisuToolkitText('enabled');
+                if (count($cores) > 1) {
+                    try {
+                        $caption = IPS_GetName($id) . ' · #' . $id;
+                    } catch (Throwable) {
+                        continue;
+                    }
+                }
+                $options[] = ['value' => $id, 'caption' => $caption];
+            }
+            if ($source > 0 && !in_array($source, $cores, true)) {
+                $options[] = ['value' => $source, 'caption' => $this->VisuToolkitText('missing') . ' · #' . $source];
+            }
+            $items = [[
+                'type'    => 'Select',
+                'name'    => $prefix . 'VisuToolkitColorSource',
+                'caption' => $this->VisuToolkitText('colors'),
+                'options' => $options
+            ]];
+            if ($source < 0 && $legacy > 0) {
+                return $items;
+            }
+            if ($ipsView && $this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_CUSTOM) {
+                $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('custom')];
+                return $items;
+            }
+            $colors = $this->VisuToolkitColors($ipsView);
+            if ($source > 0 && !$colors) {
+                $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('inactive')];
+                return $items;
+            }
+            if ($colors) {
+                $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('auto_hint')];
+                $labels = [];
+                foreach ($colors as $key => $hex) {
+                    $labels[$this->VisuToolkitText($key) . ' · ' . $hex] = $hex;
+                }
+                $items[] = $this->VisuToolkitSwatches($labels);
+            }
             return $items;
         }
 
@@ -254,6 +441,12 @@ JS;
             $selection = [$this->ReadPropertyInteger('VisuToolkitInstance')];
             if (defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES')) {
                 $selection[] = $this->ReadPropertyInteger('IPSViewVisuToolkitInstance');
+            }
+            foreach (array_keys($selection) as $index) {
+                $source = $this->VisuToolkitSource((bool) $index);
+                if ($source >= 0) {
+                    $selection[$index] = $source;
+                }
             }
             return $selection;
         }
@@ -361,7 +554,7 @@ JS;
         private function VisuToolkitInherited(bool $ipsView, ?array $sources = null): array
         {
             $id = $this->VisuToolkitSelection()[(int) $ipsView] ?? 0;
-            if ($id <= 0 || ($ipsView && $this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_CUSTOM)) {
+            if ($id <= 0 || $this->VisuToolkitSource($ipsView) >= 0 || ($ipsView && $this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_CUSTOM)) {
                 return [];
             }
             $sources ??= $this->VisuToolkitState()['sources'] ?? [];
@@ -387,6 +580,12 @@ JS;
                 return [];
             }
             $sources ??= $this->VisuToolkitState()['sources'] ?? [];
+            if ($this->VisuToolkitSource($ipsView) > 0) {
+                foreach ($this->VisuToolkitBoundColors($ipsView, $sources) as $key => $color) {
+                    $tokens['--visu-toolkit-' . $key] = $color;
+                }
+                return $tokens;
+            }
             $roles = $this->VisuToolkitInherited($ipsView, $sources);
             if (!$roles) {
                 return [];
