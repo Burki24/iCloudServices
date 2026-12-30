@@ -19,7 +19,7 @@ require_once __DIR__ . '/IPSViewStyleProfileHelper.php';
  * their components, but do not define module-specific colors, gradients,
  * typography, borders or shadows.
  *
- * @version 1.6.12
+ * @version 1.6.13
  */
 trait IPSViewStyleHelper
 {
@@ -914,7 +914,7 @@ trait IPSViewStyleHelper
         ]];
 
         [$colors, $opacities] = $this->IPSViewStyleFormProperties();
-        $columns = method_exists($this, 'IPSViewStyleFormColorRoles') ? 2 : 3;
+        $columns = method_exists($this, 'IPSViewStyleFormColorRoles') || defined(static::class . '::IPSVIEW_DESIGNER_AREAS') ? 2 : 3;
         foreach (array_chunk(array_keys($colors), $columns) as $keys) {
             $row = [];
             foreach ($keys as $key) {
@@ -1163,17 +1163,21 @@ trait IPSViewStyleHelper
     }
 
     /**
-     * Optional IPSViewStyleFormColorRoles() limits the form and copy action only.
+     * Optional IPSViewStyleFormColorRoles() or IPSVIEW_DESIGNER_AREAS limit the form and copy action only.
      * Always retain the complete source, profile, registration and CSS contracts.
      *
      * @return array{array<string,string>,array<string,string>} Color and opacity properties.
      */
     private function IPSViewStyleFormProperties(): array
     {
-        if (!method_exists($this, 'IPSViewStyleFormColorRoles')) {
+        if (method_exists($this, 'IPSViewStyleFormColorRoles')) {
+            $areas = array_flip($this->IPSViewStyleFormColorRoles());
+        } elseif (defined(static::class . '::IPSVIEW_DESIGNER_AREAS')) {
+            $areas = static::IPSVIEW_DESIGNER_AREAS;
+        } else {
             return [self::IPSVIEW_STYLE_COLOR_PROPERTIES, self::IPSVIEW_STYLE_OPACITY_PROPERTIES];
         }
-        $colors = array_intersect_key(self::IPSVIEW_STYLE_COLOR_PROPERTIES, array_flip($this->IPSViewStyleFormColorRoles()));
+        $colors = array_intersect_key(self::IPSVIEW_STYLE_COLOR_PROPERTIES, $areas);
         $opacityRoles = $colors;
         if (isset($colors['Shadow'])) {
             $opacityRoles['ShadowColor'] = true;

@@ -8,6 +8,9 @@ use InvalidArgumentException;
 
 require_once __DIR__ . '/HelperTranslationHelper.php';
 require_once __DIR__ . '/VisualizationThemeHelper.php';
+if (!class_exists(SVGPreviewHelper::class, false)) {
+    require_once __DIR__ . '/SVGPreviewHelper.php';
+}
 
 /**
  * Adds optional, reusable color settings to the Symcon HTML-SDK theme.
@@ -16,7 +19,7 @@ require_once __DIR__ . '/VisualizationThemeHelper.php';
  * the properties and insert the form items only when their tile should expose
  * the shared customization UI.
  *
- * @version 1.0.3
+ * @version 1.0.4
  */
 trait VisualizationThemeConfigurationHelper
 {
@@ -108,7 +111,7 @@ trait VisualizationThemeConfigurationHelper
     }
 
     /**
-     * Optional VisualizationThemeFormColorRoles() restricts the visible selectors
+     * Optional VisualizationThemeFormColorRoles() or TILE_DESIGNER_AREAS restrict the visible selectors
      * to the consumer's semantic roles without changing registration or CSS.
      *
      * @return array<int,array<string,mixed>> Symcon configuration-form items.
@@ -135,8 +138,11 @@ trait VisualizationThemeConfigurationHelper
 
         $colors = self::VISUALIZATION_THEME_COLORS;
         $columns = 3;
-        if (method_exists($this, 'VisualizationThemeFormColorRoles')) {
-            $colors = array_intersect_key($colors, array_flip($this->VisualizationThemeFormColorRoles()));
+        if (method_exists($this, 'VisualizationThemeFormColorRoles') || defined(static::class . '::TILE_DESIGNER_AREAS')) {
+            $areas = method_exists($this, 'VisualizationThemeFormColorRoles')
+                ? array_flip($this->VisualizationThemeFormColorRoles())
+                : static::TILE_DESIGNER_AREAS;
+            $colors = array_intersect_key($colors, $areas);
             $columns = 2;
         }
         foreach (array_chunk($colors, $columns, true) as $definitions) {
@@ -207,6 +213,110 @@ trait VisualizationThemeConfigurationHelper
             'caption' => $caption,
             'items'   => [...$items, ...$sections, $guide]
         ];
+    }
+
+    /**
+     * Expand named TileSettings and IPSViewSettings panels after output controls
+     * have been inserted. Static typography and layout groups are optional.
+     * Other entries retain their order in the output section.
+     *
+     * @param list<array<string,mixed>> $elements
+     * @param callable(bool,array):array $guide Returns the matching illustrated panel.
+     */
+    protected function InsertVisualizationDesigners(array &$elements, callable $guide): void
+    {
+        foreach ($elements as &$element) {
+            $name = $element['name'] ?? '';
+            if (!in_array($name, ['TileSettings', 'IPSViewSettings'], true)) {
+                if (isset($element['items'])) {
+                    $this->InsertVisualizationDesigners($element['items'], $guide);
+                }
+                continue;
+            }
+
+            $ipsView = $name === 'IPSViewSettings';
+            $style = $ipsView ? $this->IPSViewStyleFormItems('220px') : $this->VisualizationThemeFormItems('220px');
+            $groups = ['DesignerTypography' => [], 'DesignerLayout' => []];
+            $output = [];
+            foreach ($element['items'] as $item) {
+                $group = $item['name'] ?? '';
+                if (isset($groups[$group])) {
+                    $groups[$group] = $item['items'];
+                } else {
+                    $output[] = $item;
+                }
+            }
+            $element = $this->VisualizationDesignerPanel(
+                $ipsView,
+                $element['caption'],
+                $style,
+                $guide($ipsView, $style),
+                output: $output,
+                typography: $groups['DesignerTypography'],
+                layout: $groups['DesignerLayout']
+            ) + $element;
+        }
+    }
+
+    /**
+     * Pair the actual localized selectors with a module-specific color guide.
+     * The module supplies trusted static SVG fragments in a 480 by 320 area.
+     * Never pass device data or user-provided markup. Each role points to one
+     * numbered location and a translatable description in the module locale.
+     *
+     * @param list<array<string,mixed>> $style Controls from the same designer.
+     * @param array<string,array{int,int,string}> $areas Role => [x, y, explanation].
+     * @return array<string,mixed>
+     */
+    protected function VisualizationDesignerColorGuide(
+        bool $ipsView,
+        array $style,
+        string $hint,
+        string $drawing,
+        array $areas
+    ): array {
+        $prefix = $ipsView ? 'IPSViewStyle' : 'VisualizationTheme';
+        $captions = [];
+        $pending = $style;
+        while ($pending !== []) {
+            $item = array_pop($pending);
+            if (isset($item['items'])) {
+                array_push($pending, ...$item['items']);
+            }
+            if (($item['type'] ?? '') === 'SelectColor' && isset($item['name'])) {
+                $captions[$item['name']] = $item['caption'];
+            }
+        }
+        $height = max(320, 32 * count($areas) + 24);
+        $hint = $this->Translate($hint);
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="' . $height . '" viewBox="0 0 900 ' . $height . '" font-family="sans-serif">'
+            . '<title>' . SVGPreviewHelper::escape($hint) . '</title>'
+            . '<rect width="100%" height="100%" fill="#ffffff"/>'
+            . '<g transform="translate(0 ' . (($height - 320) / 2) . ')">' . $drawing;
+        $labels = '';
+        $legend = [];
+        foreach ($areas as $role => [$x, $y, $description]) {
+            $property = $prefix . $role . 'Color';
+            if (!isset($captions[$property])) {
+                throw new InvalidArgumentException('Missing designer color selector ' . $property);
+            }
+            $number = count($legend) + 1;
+            $caption = $number . ' · ' . $captions[$property];
+            $svg .= '<circle cx="' . $x . '" cy="' . $y . '" r="12" fill="#162e45" stroke="white" stroke-width="2"/>'
+                . '<text x="' . $x . '" y="' . ($y + 5) . '" text-anchor="middle" fill="#fff" font-size="14">' . $number . '</text>';
+            $labels .= '<text x="492" y="' . ($number * 32) . '" fill="#162e45" font-size="17">' . SVGPreviewHelper::escape($caption) . '</text>';
+            $legend[] = ['type' => 'Label', 'caption' => $caption . ' — ' . $this->Translate($description)];
+        }
+        return ['type' => 'ExpansionPanel', 'items' => [
+            ['type' => 'Label', 'caption' => $hint],
+            [
+                'type'  => 'Image',
+                'name'  => ($ipsView ? 'IPSView' : 'Tile') . 'DesignerColorGuide',
+                'width' => '100%',
+                'image' => SVGPreviewHelper::dataUri($svg . '</g>' . $labels . '</svg>')
+            ],
+            ...$legend
+        ]];
     }
 
     /** Replaces a nested static form marker with the shared tile-theme controls. */

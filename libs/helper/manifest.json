@@ -183,10 +183,10 @@
             ]
         },
         "VisualizationThemeConfigurationHelper": {
-            "version": "1.0.3",
-            "sha256": "17caa77f8446651e11852ef0719525122ea2bd92a4d7d36d319039d6ee2cab14",
+            "version": "1.0.4",
+            "sha256": "af5beb5be9be1e7f055751c06e890eca3896627659ba772478b4a626c08bcd93",
             "path": "libs/helper/VisualizationThemeConfigurationHelper.php",
-            "source_sha": "d4c2990ce9046af3345be6734deeb6f2fbd58772",
+            "source_sha": "cf63ea56d61ee29d89a4a4d6fce99161a36db705",
             "assets": [
                 {
                     "path": "libs/helper/translations/VisualizationThemeConfigurationHelper.json",
@@ -207,14 +207,21 @@
                     "sha256": "ffd5ba38a26191fd40c5900f8338ae520fa12904474493712eac7975304f4672",
                     "path": "libs/helper/VisualizationThemeHelper.php",
                     "source_sha": "ce2038f4d5f82d32b7c2c8cfc388fc31a0057e96"
+                },
+                {
+                    "name": "SVGPreviewHelper",
+                    "version": "1.0.0",
+                    "sha256": "14313a55020df27931e1ffe071fa599a39152493c6305ab2ef5322922981817b",
+                    "path": "libs/helper/SVGPreviewHelper.php",
+                    "source_sha": "cf63ea56d61ee29d89a4a4d6fce99161a36db705"
                 }
             ]
         },
         "IPSViewStyleConfigurationHelper": {
-            "version": "1.1.3",
-            "sha256": "82589e20672d89c6bb650eb98027ac81c32fa66c87c438823de5e930db1511d4",
+            "version": "1.1.4",
+            "sha256": "a670ac8046482721068af1af3ea56b31f4ec36848b7825feaa818469cfc5b1b4",
             "path": "libs/helper/IPSViewStyleConfigurationHelper.php",
-            "source_sha": "d4c2990ce9046af3345be6734deeb6f2fbd58772",
+            "source_sha": "cf63ea56d61ee29d89a4a4d6fce99161a36db705",
             "assets": [
                 {
                     "path": "libs/helper/translations/IPSViewStyleConfigurationHelper.json",
@@ -361,10 +368,10 @@
                 },
                 {
                     "name": "IPSViewStyleHelper",
-                    "version": "1.6.12",
-                    "sha256": "8ed3d0674b102d157c6bb64373f84ec98d45c524c9fee1309195314a8b14bbaa",
+                    "version": "1.6.13",
+                    "sha256": "6b4d0e8977be1a74449e651543092e9a2175643c632fc15b16b49e4d99b2642c",
                     "path": "libs/helper/IPSViewStyleHelper.php",
-                    "source_sha": "d4c2990ce9046af3345be6734deeb6f2fbd58772",
+                    "source_sha": "cf63ea56d61ee29d89a4a4d6fce99161a36db705",
                     "assets": [
                         {
                             "path": "libs/helper/translations/IPSViewStyleHelper.json",
