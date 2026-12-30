@@ -30,6 +30,7 @@ The files in this directory are vendored from
 | `ReverseGeocodingHelper.php` | 1.1.1 | `074ff0b278647716e87e844c6a58942070feba4b051632dcaa15cf721298abfa` |
 | `PersistentJsonCacheHelper.php` | 1.0.1 | `e048ce434b80f396e1821fdfba65982ad6c02123c50a2e335c6d436d0aa3ae38` |
 | `VariablePresentationHelper.php` | 2.1.1 | `c3212189b2dffda2e582a59ab8ba5d7f2a563dc2f3ea841ec9e877e4400de650` |
+| `VisuToolkitHelper.php` | 1.0.0 | `bc010622406528f777510048edc1c76220b88a987c66adf567881587b1275bd6` |
 | `VisualizationThemeConfigurationHelper.php` | 1.0.4 | `af5beb5be9be1e7f055751c06e890eca3896627659ba772478b4a626c08bcd93` |
 | `VisualizationThemeHelper.php` | 1.1.2 | `ffd5ba38a26191fd40c5900f8338ae520fa12904474493712eac7975304f4672` |
 
