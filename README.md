@@ -98,6 +98,11 @@ gespeichert hat, übernimmt die aktuelle Adresse aus der IPSView-Ausgabe.
 
 ## Verhalten
 
+WoIst, Anwesenheit und Fotos haben jeweils einen **Kachel-Designer** und einen
+**IPSView-Designer**. Auf die Farben folgen die Anzeigeoptionen und die
+modulspezifischen Einstellungen. Die **Farbzuordnung** zeigt am Ende, wo die
+Farben wirken. Vorhandene Einstellungen bleiben erhalten.
+
 WoIst kann Gerätepositionen optional über einen eigenen Nominatim-Server oder
 Geoapify in Adressen auflösen und diese in Geräteliste und Popup anzeigen. Verbundene
 iCloud-Geräteinstanzen können dieselbe Adresse als Variable **Adresse** aus

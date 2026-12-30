@@ -244,9 +244,9 @@ Der farbige Ring um jedes Gerätebild zeigt den Anwesenheitsstatus. Fehlt ein
 Bild, erscheint ein neutrales Personensymbol. Die Ansicht erhält keine Namen,
 Ortsangaben, Entfernungen oder Aufenthaltszeiten.
 
-- **Kachel** – Im **Kacheldesigner → Layout und Inhalt → Widget-Variante**
+- **Kachel** – Im **Kachel-Designer → Darstellung und Inhalt → Widget-Variante**
   die Option **Nur Bilder** wählen.
-- **IPSView** – Im **IPSView-Designer → Layout und Inhalt** den Schalter
+- **IPSView** – Im **IPSView-Designer → Darstellung und Inhalt** den Schalter
   **WidgetCompact: Nur Bilder** aktivieren. In der HTMLBox die Variable
   **Anwesenheit WidgetCompact für IPSView** (`IPSViewPresenceCompact`) einbinden.
   **Anwesenheit für IPSView** (`IPSViewPresence`) zeigt weiterhin Text.
@@ -272,7 +272,7 @@ Ein dickerer Ring lässt weniger Platz für das Foto.
 
 Nach **Übernehmen** gelten diese Werte auch dann, wenn die Fotoanzeige der
 Textansicht ausgeschaltet ist. Beim Zurückwechseln gelten wieder die bisherigen
-Werte aus **Layout und Inhalt**.
+Werte aus **Darstellung und Inhalt**.
 
 ## Kompakte Widgets für Kachel und IPSView
 
@@ -292,8 +292,8 @@ native Kachel pro Gerät nur Name, optionales Bild und **Anwesend**,
 und Bilder an die Breite an. Bei mehr Platz erscheint wieder die Ansicht der
 gewählten Widget-Variante.
 
-Unter **Layout und Inhalt → Gesamtanwesenheit anzeigen** lässt sich die Kopfzeile
-im Kacheldesigner und im IPSView-Designer separat ein- oder ausblenden. Sie ist
+Unter **Darstellung und Inhalt → Gesamtanwesenheit anzeigen** lässt sich die Kopfzeile
+im Kachel-Designer und im IPSView-Designer separat ein- oder ausblenden. Sie ist
 standardmäßig sichtbar. Der Schalter gilt für **Widget** und **WidgetCompact**.
 
 ![Anwesenheitswidget mit Gesamtanwesenheit, Gerätebildern und Standortdetails](../docs/images/presence-widget-redacted.png)
@@ -334,14 +334,24 @@ bleiben lokal in Symcon; externe Bilddienste, Dateipfade und SVG werden nicht
 eingebunden. Beide Darstellungen verwenden dasselbe Bild. Änderungen werden nach
 Übernahme der Konfiguration sichtbar.
 
-**Kacheldesigner** und **IPSView-Designer** werden unabhängig eingestellt:
+**Kachel-Designer** und **IPSView-Designer** werden unabhängig eingestellt:
 
 - Kachel: native Symcon-Farben oder eigene semantische Farben und Schriftgröße.
 - IPSView: zentraler Stil mit Hell-/Dunkelvorgaben, eigenen Farben, Transparenzen,
   Schriftfamilie, Schriftgröße und Effekten; keine Kopplung an die Kachelfarben.
 - Beide: Bilder und Details ein-/ausblenden, Bildgröße, Eckenradius und Abstände.
 
-Im **IPSView-Designer → Farbzuordnung: Widget und WidgetCompact** erklärt ein
+Unter **Kachel-Designer → Farbzuordnung** zeigt eine nummerierte Grafik die
+acht Farbrollen. Grün, Blau und Orange stehen im Beispiel für anwesend,
+abwesend und unbekannt. In **Nur Bilder** zeigen die Ringe den Status.
+Die Farben für Namen und Detailzeilen sind dort ohne sichtbaren Text wirkungslos.
+
+Unter **IPSView-Designer → Ausgabe und Verbindung** richtest du die Ausgabe ein.
+Unter **Stil, Farben und Schrift** findest du die Farben des HTML-Widgets.
+Beide Designer gruppieren die Anzeigeoptionen unter **Darstellung und Inhalt**
+und die Bildoptionen unter **Nur Bilder**.
+
+Im **IPSView-Designer → Farbzuordnung** erklärt ein
 nummeriertes Beispielbild die zwölf verwendeten Farbrollen. Die deutsche Legende
 verwendet dieselben Feldnamen wie der Designer, etwa **View-Hintergrund**,
 **Bedienelement-Hintergrund**, **Label-Schrift** und **Akzentfarbe**. Die Grafik
@@ -376,7 +386,7 @@ als schmale Kopfzeile ohne zusätzliche Zählerzeile.
 
 *WidgetCompact zeigt Bild, Name und Zone ohne die zusätzlichen Detailangaben.*
 
-- Native Kachel: Unter **Kacheldesigner → Layout und Inhalt → Widget-Variante**
+- Native Kachel: Unter **Kachel-Designer → Darstellung und Inhalt → Widget-Variante**
   zwischen **Widget**, **WidgetCompact** und **Nur Bilder** wählen und die Konfiguration
   übernehmen. Standard ist **Widget**. Die Kachel zeigt keine Schaltflächen
   zur Variantenwahl; frühere lokale Sitzungswerte werden nicht mehr verwendet.

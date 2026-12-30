@@ -1,6 +1,12 @@
 {
     "translations": {
         "de": {
+            "Schematic tile with example colors. The picture-only view uses status rings instead of text and stripes.": "Schematische Kachel mit Beispielfarben. In der reinen Bildansicht zeigen Ringe den Status anstelle von Text und Streifen.",
+            "Background around the cards and behind the summary.": "Hintergrund rund um die Karten und hinter der Zusammenfassung.",
+            "Base text color. Card surfaces and borders are derived from it.": "Grundfarbe für Text. Kartenflächen und Rahmen werden daraus abgeleitet.",
+            "Summary heading, device names and initials.": "Überschrift der Zusammenfassung, Gerätenamen und Initialen.",
+            "Counts, distances and stay durations.": "Anzahl, Entfernungen und Aufenthaltsdauer.",
+            "Selected card outline and tinted background.": "Umrandung und getönter Hintergrund der ausgewählten Karte.",
             "Donations": "Spenden / Schenkung",
             "You can support the author with a voluntary contribution via PayPal.": "Wenn du den Autor unterstützen möchtest, kannst du freiwillig per PayPal spenden.",
             "The visualization WebHook is unavailable. Save the configuration to retry registration.": "Der WebHook für die Visualisierung ist nicht verfügbar. Beim Übernehmen der Konfiguration wird die Registrierung erneut versucht.",
@@ -129,7 +135,7 @@
             "%d change awaiting confirmation": "%d Wechsel wartet auf Bestätigung",
             "%d changes awaiting confirmation": "%d Wechsel warten auf Bestätigung",
             "%d present · %d absent · %d unknown": "%d anwesend · %d abwesend · %d unbekannt",
-            "Tile designer": "Kacheldesigner",
+            "Tile designer": "Kachel-Designer",
             "IPSView designer": "IPSView-Designer",
             "Layout and content": "Layout und Inhalt",
             "Colors": "Farben",

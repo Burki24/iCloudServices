@@ -85,6 +85,15 @@ foreach (['Tile', 'IPSView'] as $prefix) {
 foreach (['VisualizationThemeTextColor', 'VisualizationThemeBackgroundColor', 'IPSViewStyleViewBackgroundColor', 'TileWidgetPhotos', 'IPSViewWidgetPhotos', 'TileWidgetSpacing', 'IPSViewWidgetSpacing'] as $field) {
     $check(isset($fields[$field]), 'Independent designers must expose ' . $field);
 }
+$tileImage = $fields['PresenceTileColorGuide']['image'] ?? '';
+$tileSVG = base64_decode(explode(',', $tileImage, 2)[1] ?? '', true);
+$check(str_starts_with($tileImage, 'data:image/svg+xml;base64,') && (new DOMDocument())->loadXML($tileSVG, LIBXML_NONET), 'The tile guide is a self-contained SVG.');
+$check(!preg_match('/<(?:script|foreignObject|image)\b|\bhref\s*=|<!DOCTYPE/i', $tileSVG), 'Tile guide must not contain external content.');
+foreach (['Background', 'Text', 'Heading', 'Subheading', 'Accent', 'Information', 'Success', 'Warning'] as $index => $role) {
+    $caption = $fields['VisualizationTheme' . $role . 'Color']['caption'];
+    $check(str_contains($tileSVG, ($index + 1) . ' · ' . $caption), 'The legend must match the tile selector for ' . $role);
+}
+$check(!isset($fields['VisualizationThemeDangerColor']) && !isset($fields['IPSViewStyleNativeColorsPanel']), 'Unused roles stay hidden.');
 $guide = $fields['PresenceIPSViewColorGuide'] ?? [];
 $check(($guide['type'] ?? '') === 'Image' && ($guide['width'] ?? '') === '100%', 'The IPSView designer needs a responsive explanatory image.');
 $guidePrefix = 'data:image/svg+xml;base64,';

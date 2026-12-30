@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace ICloudServices;
 
+use Burki24\SymconModuleHelper\SVGPreviewHelper;
 use Throwable;
+
+if (!class_exists(SVGPreviewHelper::class, false)) {
+    require_once __DIR__ . '/helper/SVGPreviewHelper.php';
+}
 
 require_once __DIR__ . '/helper/IPSViewHTMLPageHelper.php';
 require_once __DIR__ . '/helper/VisualizationAssetHelper.php';
@@ -110,7 +115,28 @@ trait PresenceWidget
         $this->WriteAttributeInteger('StatusWidgetConnection', $connection);
     }
 
-    /** Shared independent designers; semantic Tile colors and the complete IPSView style editor. */
+    /** @return list<string> The tile has no separate critical status. */
+    protected function VisualizationThemeFormColorRoles(): array
+    {
+        return ['Text', 'Heading', 'Subheading', 'Background', 'Accent', 'Information', 'Success', 'Warning'];
+    }
+
+    /** @return list<string> Colors used by the presence widgets. */
+    protected function IPSViewStyleFormColorRoles(): array
+    {
+        return [
+            'ViewBackground', 'ControlBackground', 'ControlActiveBackground', 'Text',
+            'LabelText', 'TextInactive', 'Border', 'Accent', 'Information', 'Positive', 'Warning', 'Shadow'
+        ];
+    }
+
+    /** This widget renders semantic HTML rather than native controls. */
+    protected function IPSViewStyleNativeFamilyNames(): array
+    {
+        return [];
+    }
+
+    /** Create both designers with independent layout and picture settings. */
     protected function StatusWidgetForm(array $form): array
     {
         foreach (['Tile', 'IPSView'] as $prefix) {
@@ -119,16 +145,14 @@ trait PresenceWidget
                 $items[] = ['type' => 'ValidationTextBox', 'name' => 'IPSViewServerURL', 'caption' => $this->StatusWidgetText('url')];
                 $items[] = ['type' => 'Label', 'caption' => $this->StatusWidgetText('urlHint')];
             }
-            $items[] = ['type' => 'ExpansionPanel', 'caption' => $this->StatusWidgetText($prefix === 'Tile' ? 'colors' : 'style'),
-                'items'        => $prefix === 'Tile' ? $this->VisualizationThemeFormItems() : $this->IPSViewStyleFormItems()];
-            if ($prefix === 'IPSView') {
-                $items[] = $this->StatusWidgetColorGuide();
-            }
+            $ipsView = $prefix === 'IPSView';
+            $style = $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
+            $typography = [];
             $layout = [];
             if ($prefix === 'Tile') {
                 $layout[] = ['type' => 'Select', 'name' => 'TileWidgetVariant', 'caption' => $this->StatusWidgetText('variant'),
                     'options'       => [['caption' => 'Widget', 'value' => 'Widget'], ['caption' => 'WidgetCompact', 'value' => 'WidgetCompact'], ['caption' => $this->StatusWidgetText('picturesOnly'), 'value' => 'WidgetPictures']]];
-                $layout[] = ['type' => 'NumberSpinner', 'name' => 'TileWidgetFontSize', 'caption' => $this->StatusWidgetText('font'), 'minimum' => 10, 'maximum' => 28];
+                $typography[] = ['type' => 'NumberSpinner', 'name' => 'TileWidgetFontSize', 'caption' => $this->StatusWidgetText('font'), 'minimum' => 10, 'maximum' => 28];
             } else {
                 $layout[] = ['type' => 'CheckBox', 'name' => 'IPSViewCompactPicturesOnly', 'caption' => $this->StatusWidgetText('compactPictures')];
                 $layout[] = ['type' => 'Label', 'caption' => $this->StatusWidgetText('compactHint')];
@@ -139,7 +163,6 @@ trait PresenceWidget
             foreach (['PictureSize' => ['size', 24, 96], 'Radius' => ['radius', 0, 32], 'Spacing' => ['spacing', 4, 24]] as $property => [$key, $min, $max]) {
                 $layout[] = ['type' => 'NumberSpinner', 'name' => $prefix . 'Widget' . $property, 'caption' => $this->StatusWidgetText($key), 'minimum' => $min, 'maximum' => $max];
             }
-            $items[] = ['type' => 'ExpansionPanel', 'caption' => $this->StatusWidgetText('layout'), 'items' => $layout];
             $pictures = [
                 ['type' => 'CheckBox', 'name' => $prefix . 'PicturesAutoSize', 'caption' => $this->StatusWidgetText('autoSize')],
                 ['type' => 'Label', 'caption' => $this->StatusWidgetText('fitHint')]
@@ -147,8 +170,16 @@ trait PresenceWidget
             foreach (self::PRESENCE_PICTURE_FIELDS as $suffix => [, , $min, $max]) {
                 $pictures[] = ['type' => 'NumberSpinner', 'name' => $prefix . 'Pictures' . $suffix, 'caption' => $this->StatusWidgetText('pictures' . $suffix), 'minimum' => $min, 'maximum' => $max];
             }
-            $items[] = ['type' => 'ExpansionPanel', 'caption' => $this->StatusWidgetText('picturesOnly'), 'items' => $pictures];
-            $form['elements'][] = ['type' => 'ExpansionPanel', 'caption' => $this->StatusWidgetText(strtolower($prefix)), 'items' => $items];
+            $form['elements'][] = $this->VisualizationDesignerPanel(
+                $ipsView,
+                $this->StatusWidgetText(strtolower($prefix)),
+                $style,
+                $ipsView ? $this->StatusWidgetColorGuide() : $this->StatusWidgetTileColorGuide($style),
+                output: $items,
+                typography: $typography,
+                layout: $layout,
+                sections: [['type' => 'ExpansionPanel', 'caption' => $this->StatusWidgetText('picturesOnly'), 'items' => $pictures]]
+            );
         }
         $form['elements'][] = ['type' => 'Label', 'caption' => $this->StatusWidgetText('imageHint')];
         $form['elements'][] = ['type' => 'Label', 'caption' => $this->StatusWidgetText('variantsHint')];
@@ -253,6 +284,65 @@ trait PresenceWidget
     protected function StatusWidgetText(string $key): string
     {
         return $this->Translate(self::PRESENCE_WIDGET_TEXT[$key]);
+    }
+
+    /**
+     * Draw the tile guide from the actual localized selectors. The example uses
+     * artificial initials and positions only, even when devices are configured.
+     *
+     * @param list<array<string,mixed>> $style
+     * @return array<string,mixed>
+     */
+    private function StatusWidgetTileColorGuide(array $style): array
+    {
+        $labels = [];
+        foreach ($style as $row) {
+            foreach ($row['items'] ?? [] as $field) {
+                $labels[$field['name']] = $field['caption'];
+            }
+        }
+        $roles = [
+            'Background'  => [32, 24, 'Background around the cards and behind the summary.'],
+            'Text'        => [327, 143, 'Base text color. Card surfaces and borders are derived from it.'],
+            'Heading'     => [183, 125, 'Summary heading, device names and initials.'],
+            'Subheading'  => [208, 155, 'Counts, distances and stay durations.'],
+            'Accent'      => [330, 201, 'Selected card outline and tinted background.'],
+            'Information' => [94, 245, 'Absent devices use this color for the picture ring, zone text and left stripe.'],
+            'Success'     => [94, 151, 'Present devices use this color for the picture ring, zone text and left stripe. The header uses a 13% status tint.'],
+            'Warning'     => [94, 339, 'Unknown status uses this color for the picture ring, status text and left stripe. Connection warnings also use it.']
+        ];
+        $hint = $this->Translate('Schematic tile with example colors. The picture-only view uses status rings instead of text and stripes.');
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="390" viewBox="0 0 760 390">'
+            . '<title>' . SVGPreviewHelper::escape($hint) . '</title>'
+            . '<rect width="760" height="390" fill="#ffffff"/><rect x="14" y="12" width="360" height="366" rx="14" fill="#f3f6fa"/>'
+            . '<rect x="32" y="38" width="324" height="49" rx="8" fill="#d7efe5"/>'
+            . '<path d="M50 54h109M50 69h72" stroke="#30455b" stroke-width="6"/>'
+            . '<text x="298" y="70" font-family="sans-serif" font-size="21" fill="#166246">1/3</text>';
+        foreach (['#21815d', '#2c73ab', '#aa650c'] as $index => $color) {
+            $fill = $index === 1 ? '#dceafa' : '#e5eaf0';
+            $stroke = $index === 1 ? '#6453bc' : '#cbd3dd';
+            $svg .= '<g transform="translate(32 ' . (107 + 94 * $index) . ')">'
+                . '<rect width="324" height="68" rx="9" fill="' . $fill . '" stroke="' . $stroke . '" stroke-width="3"/>'
+                . '<path d="M3 9v50M80 35h72" stroke="' . $color . '" stroke-width="5"/>'
+                . '<circle cx="40" cy="34" r="23" fill="#fff" stroke="' . $color . '" stroke-width="4"/>'
+                . '<text x="40" y="40" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#30455b">' . ['AB', 'CD', 'EF'][$index] . '</text>'
+                . '<path d="M80 18h108" stroke="#30455b" stroke-width="7"/><path d="M80 48h125" stroke="#758295" stroke-width="4"/></g>';
+        }
+        $legend = [];
+        foreach ($roles as $role => [$x, $y, $description]) {
+            $number = count($legend) + 1;
+            $caption = $labels['VisualizationTheme' . $role . 'Color'];
+            $svg .= '<circle cx="' . $x . '" cy="' . $y . '" r="12" fill="#18354b" stroke="white" stroke-width="2"/>'
+                . '<text x="' . $x . '" y="' . ($y + 5) . '" text-anchor="middle" fill="#fff" font-size="14">' . $number . '</text>'
+                . '<text x="390" y="' . (43 + 43 * count($legend)) . '" font-family="sans-serif" font-size="16" fill="#18354b">'
+                . $number . ' · ' . SVGPreviewHelper::escape($caption) . '</text>';
+            $legend[] = ['type' => 'Label', 'caption' => $number . ' · ' . $caption . ' — ' . $this->Translate($description)];
+        }
+        return ['type' => 'ExpansionPanel', 'items' => [
+            ['type' => 'Label', 'caption' => $hint],
+            ['type' => 'Image', 'name' => 'PresenceTileColorGuide', 'width' => '100%', 'image' => SVGPreviewHelper::dataUri($svg . '</svg>')],
+            ...$legend
+        ]];
     }
 
     /** Module-specific guide, encoded at build time with the central SVGPreviewHelper. */

@@ -56,7 +56,7 @@ Unter **Geräteauswahl** kannst du für jedes eingetragene Gerät einen Namen au
 Bei überlappenden Punkten verbindet die Karte aufgefächerte Marker mit den gemessenen Standorten. Reicht der Platz nicht, öffnet ein Klick auf den Zähler eine Geräteliste. Der Genauigkeitskreis bezieht sich weiterhin auf die Messung.
 Die Karte hält beim Auffächern Platz für Zoomtasten und Quellenangaben frei.
 Kürzel und Symbole wechseln je nach Markerfarbe zwischen Schwarz und Weiß.
-Im **Kachel-Designer** zeigt die **Farbzuordnung der Kachel**, wo die Farben wirken.
+Im **Kachel-Designer** zeigt die **Farbzuordnung**, wo die Farben wirken.
 
 Unter **Geräte** wählst du **Alle**, **Online** oder **Offline**. In der Kachel
 öffnest du dazu das Auswahlmenü, in IPSView tippst du direkt auf den Status.
@@ -69,7 +69,7 @@ nach aktuellen, letzten bekannten oder fehlenden Positionen filtern. Ein Gerät
 kann online sein und eine alte Position haben. Beide Filter lassen sich mit
 dem Kontofilter kombinieren und wirken auf Karte und Liste.
 
-Im **IPSView-Designer** legst du unter **Gerätestatus beim Öffnen** fest,
+Unter **IPSView-Designer → Ausgabe und Verbindung → Gerätestatus beim Öffnen** legst du fest,
 ob die Karte und die Liste mit **Alle** (Vorgabe), **Online** oder **Offline**
 starten. Die Einstellung gilt für alle IPSViews dieser Instanz. Sie ist
 unabhängig vom Kachel-Design. Ein lokal gespeicherter Statusfilter hat Vorrang.
@@ -373,12 +373,12 @@ In der nativen Symcon-Kachel wird Platz für deren sichtbare Kachelüberschrift 
 
 Für IPSView:
 
-1. Im **IPSView-Designer** die HTML-Ausgabe aktivieren und **Übernehmen** wählen.
+1. Unter **IPSView-Designer → Ausgabe und Verbindung** die HTML-Ausgabe aktivieren und **Übernehmen** wählen.
 2. Die erzeugte String-Variable **WoIst für IPSView** (`IPSViewWoIst`) in IPSView
    als WebContent einbinden. Sie lädt die Karte vom Symcon-Server.
 3. Falls der Client die Serveradresse nicht automatisch erkennt, die
    **Symcon-Server-URL für IPSView** wie unten beschrieben eintragen.
-4. Farben und Schrift unter **IPSView-Stil** einstellen. Diese gelten unabhängig
+4. Farben und Schrift unter **Stil, Farben und Schrift** einstellen. Diese gelten unabhängig
    von der Farbgestaltung der nativen Kachel.
 
 **Karteneinstellungen der Kachel verwenden** ist zunächst aktiviert. Gemeint
@@ -469,13 +469,24 @@ und müssen nicht einzeln heruntergeladen werden.
 
 ### Farben und IPSView-Stil
 
-Der Kachel-Designer enthält den zentralen Bereich **Kachelfarben** für Text, Überschriften, Hintergrund, Akzent und Statusfarben. Ohne eigene Farben folgt die Ausgabe weiterhin dem nativen Symcon-Design einschließlich Hell-/Dunkelwechsel.
+Im **Kachel-Designer** findest du unter **Farben** die Einstellungen für
+Text, Überschriften, Hintergrund, Akzent und Warnungen. Ohne eigene Farben
+folgt die Karte dem Symcon-Design einschließlich Hell-/Dunkelwechsel.
+Die Schriftgröße steht unter **Schrift**.
 
-Im IPSView-Designer bietet **IPSView-Stil** die zentralen Stilquellen: eigene Einstellungen, eine IPSView-Mediendatei, ein Stilprofil sowie helle, dunkle und weitere vorgegebene Farbpaletten. Einstellbar sind unter anderem Ansicht und Seitenhintergrund, aktive/inaktive Bedienelemente und Texte, Akzent- und Statusfarben, Popups, Transparenz, Schrift, Schriftgröße/-skalierung, Rahmen und Schatten. Die erweiterten nativen Farben zeigen die für Kartenbedienelemente und Popups relevanten Familien. Nicht jede Rolle wird von jeder Kartenkomponente benötigt.
+Im **IPSView-Designer** wählst du unter **Stil, Farben und Schrift** eigene
+Einstellungen, eine IPSView-Mediendatei, ein Stilprofil oder eine vorgegebene
+Palette. Angezeigt werden die Farbrollen der HTML-Karte. Gespeicherte Farben
+nativer IPSView-Bedienelemente bleiben erhalten und sind ausgeblendet.
+
+In beiden Designern folgen **Darstellung und Inhalt**, **Kartenmarker**,
+**OpenFreeMap** und **Farbzuordnung**. Bei den Kartenmarkern bleibt die
+Größe als Radius gespeichert. Ein Radius von 9 Pixeln ergibt wie bisher
+einen Durchmesser von 18 Pixeln.
 
 **Karteneinstellungen der Kachel verwenden** und die Kopieraktion betreffen
 Kartenlayout, Positionsmarker und OpenFreeMap-Profil. IPSView-Farben und Schrift
-bleiben davon unabhängig; die Schriftgröße wird unter **IPSView-Stil** eingestellt.
+bleiben davon unabhängig; die Schriftgröße wird unter **Stil, Farben und Schrift** eingestellt.
 Eine gewählte Medien-Stilquelle wird bei Medienänderungen neu eingelesen.
 Einstellungen nach dem Bearbeiten übernehmen; bei einer geänderten Stilquelle
 das Formular neu öffnen, um deren passende Bearbeitungsfelder zu sehen.
@@ -494,7 +505,7 @@ Farbänderungen werden in die bestehende Karte übertragen. Zoom, Kartenausschni
 
 ### Farbzuordnung im IPSView-Designer
 
-Unter **IPSView-Designer → Farbzuordnung: WoIst-Karte** zeigt eine eigene,
+Unter **IPSView-Designer → Farbzuordnung** zeigt eine eigene,
 nummerierte Kartenillustration die Farbzuordnungen für Bedienleiste, Karte,
 Geräteliste, Popup und Positionsmarker. Bild und Legende verwenden dieselben
 deutschen Feldnamen wie der Designer, ergänzt um technische Rollennamen.

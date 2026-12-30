@@ -114,8 +114,16 @@ $form = json_decode($map->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR
 $mapMenus = array_filter($form['elements'], static fn ($item): bool => in_array($item['caption'] ?? '', ['Tile designer', 'IPSView designer'], true));
 $check(count($mapMenus) === 2, 'Both designers must exist.');
 foreach ($mapMenus as $panel) {
-    $defaults = array_column($panel['items'], null, 'name')['IPSViewDefaultStatus'] ?? null;
-    if ($panel['caption'] === 'IPSView designer') {
+    $prefix = $panel['caption'] === 'IPSView designer' ? 'IPSViewDesigner' : 'TileDesigner';
+    $groups = array_column($panel['items'], null, 'name');
+    $defaults = array_column($groups[$prefix . 'Output']['items'] ?? [], null, 'name')['IPSViewDefaultStatus'] ?? null;
+    $check(isset($groups[$prefix . 'Layout'], $groups[$prefix . 'Markers']) && end($panel['items'])['name'] === $prefix . 'Guide', 'Both maps group layout and markers before their final color guide.');
+    $ipsView = $panel['caption'] === 'IPSView designer';
+    $colors = $groups[$prefix . ($ipsView ? 'Style' : 'Colors')];
+    $check(substr_count(json_encode($colors, JSON_THROW_ON_ERROR), '"type":"SelectColor"') === ($ipsView ? 17 : 6), 'The map style lists only the colors represented in its guide.');
+    $radius = $groups[$prefix . 'Markers']['items'][0];
+    $check($radius['minimum'] === 4 && $radius['maximum'] === 48 && $initial['options']['design']['markerSize'] === 9, 'Saved radii keep their unit, range and default.');
+    if ($ipsView) {
         $check(array_column($defaults['options'] ?? [], 'value') === ['all', 'online', 'offline'] && ($defaults['enabled'] ?? true), 'IPSView must offer the status defaults even when using the tile design.');
     } else {
         $check($defaults === null, 'The tile designer must not offer an IPSView status default.');
@@ -414,11 +422,11 @@ $fields = $flatten($styleForm['elements']);
 foreach (['VisualizationThemeUseCustomColors', 'VisualizationThemeTextColor', 'VisualizationThemeBackgroundColor',
     'IPSViewStyleSource', 'IPSViewStyleMediaID', 'IPSViewStyleProfileMediaID', 'IPSViewStyleViewBackgroundColor',
     'IPSViewStyleTextColor', 'IPSViewStyleTextActiveColor', 'IPSViewStylePopupBackgroundColor',
-    'IPSViewStyleTransparentBackground', 'IPSViewStyleFontFamily', 'IPSViewStyleFontScale',
-    'IPSViewStyleNativeFamily_base'] as $field) {
+    'IPSViewStyleTransparentBackground', 'IPSViewStyleFontFamily', 'IPSViewStyleFontScale'] as $field) {
     $check(isset($fields[$field]), 'The shared designer field must be exposed: ' . $field);
 }
-$check(!isset($fields['IPSViewStyleNativeFamily_slider']), 'Unrelated native control families must not clutter a map designer.');
+$check(!isset($fields['IPSViewStyleNativeColorsPanel']) && !isset($fields['VisualizationThemeDangerColor']), 'Only HTML map colors belong in the designer.');
+$check(IPS_GetProperty($styleMapID, 'IPSViewStyleNativeBaseColors') !== null, 'Previously stored native colors stay registered.');
 IPS_SetProperty($styleMapID, 'VisualizationThemeUseCustomColors', true);
 IPS_SetProperty($styleMapID, 'VisualizationThemeBackgroundColor', 0x123456);
 IPS_SetProperty($styleMapID, 'IPSViewStyleViewBackgroundColor', 0x654321);

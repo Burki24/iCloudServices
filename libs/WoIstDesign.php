@@ -48,10 +48,22 @@ trait WoIstDesign
         }, true);
     }
 
-    /** Only native color families used by the map's controls and popups are shown. */
+    /** @return list<string> Tile frame and controls, independent of position and map colors. */
+    protected function VisualizationThemeFormColorRoles(): array
+    {
+        return ['Text', 'Heading', 'Subheading', 'Background', 'Accent', 'Warning'];
+    }
+
+    /** @return list<string> Exclude the two separate position colors from the HTML style. */
+    protected function IPSViewStyleFormColorRoles(): array
+    {
+        return [...array_diff(array_keys(self::WOIST_GUIDE_ROLES), ['CurrentColor', 'StaleColor', 'ShadowColor']), 'Shadow'];
+    }
+
+    /** The HTML widget uses semantic CSS roles and no native IPSView controls. */
     protected function IPSViewStyleNativeFamilyNames(): array
     {
-        return ['base', 'association', 'shadowGrid', 'dialog'];
+        return [];
     }
 
     private function IPSViewMapDesignFields(): array
@@ -91,37 +103,54 @@ trait WoIstDesign
                 $items[] = ['type' => 'Label', 'caption' => 'A status filter saved on the device takes precedence.'];
                 $items[] = ['type' => 'CheckBox', 'name' => 'IPSViewUseTileDesign', 'caption' => 'Use Tile map settings',
                     'onChange'     => 'ICWI_UpdateIPSViewDesignAvailability($id, $IPSViewUseTileDesign);'];
-                $items[] = ['type' => 'Label', 'caption' => 'Map settings can follow Tile; IPSView colors and typography are configured independently.'];
+                $items[] = ['type' => 'Label', 'caption' => 'Layout, markers and OpenFreeMap follow the tile while linked. IPSView style, typography and the initial status filter remain independent.'];
                 $items[] = ['type' => 'Button', 'caption' => 'Copy saved Tile design and edit independently', 'onClick' => 'ICWI_CopyTileDesignToIPSView($id);'];
             }
-            $style = $prefix === 'IPSView' ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
-            $items[] = ['type' => 'ExpansionPanel', 'caption' => $prefix === 'IPSView' ? 'IPSView style' : 'Tile colors', 'items' => $style];
-            if ($prefix === 'IPSView') {
-                $items[] = $this->WoIstColorGuideForm();
-            }
+            $ipsView = $prefix === 'IPSView';
+            $style = $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
+            $markers = [];
+            $layout = [];
+            $linked = $ipsView && $this->ReadPropertyBoolean('IPSViewUseTileDesign');
             foreach (self::MAP_DESIGN as $name => [, $label]) {
-                if ($prefix === 'IPSView' && $name === 'FontSize') {
+                if ($name === 'FontSize') {
                     continue;
                 }
                 $item = match ($name) {
-                    'FontSize'                   => $this->MapFontSizeField($prefix),
                     'MarkerSize'                 => $this->MapMarkerSizeField($prefix, radius: true),
                     'StaleBorder'                => $this->MapBorderField($prefix . $name, ['off' => 0, 'custom' => 1, 'all' => 2]),
                     'CurrentColor', 'StaleColor' => $this->MapColorField($prefix . $name, $label),
                     'Height'                     => ['type' => 'NumberSpinner', 'name' => $prefix . $name, 'caption' => $label, 'minimum' => 0, 'maximum' => 1200],
                     default                      => ['type' => 'CheckBox', 'name' => $prefix . $name, 'caption' => $label]
                 };
-                if ($prefix === 'IPSView') {
-                    $item['enabled'] = !$this->ReadPropertyBoolean('IPSViewUseTileDesign');
+                if ($ipsView) {
+                    $item['enabled'] = !$linked;
                 }
-                $items[] = $item;
+                if (in_array($name, ['MarkerSize', 'StaleBorder', 'CurrentColor', 'StaleColor'], true)) {
+                    $markers[$name] = $item;
+                } else {
+                    $layout[] = $item;
+                }
             }
-            $basemap = $this->OpenFreeMapFormSection($prefix, $prefix !== 'IPSView' || !$this->ReadPropertyBoolean('IPSViewUseTileDesign'));
-            if ($prefix === 'Tile') {
-                $items[] = $this->WoIstTileColorGuide($this->MapDesignerColors($items), $basemap);
-            }
-            $items[] = $basemap;
-            $form['elements'][] = ['type' => 'ExpansionPanel', 'caption' => $caption, 'items' => $items];
+            $basemap = $this->OpenFreeMapFormSection($prefix, !$linked);
+            $guide = $ipsView ? $this->WoIstColorGuideForm()
+                : $this->WoIstTileColorGuide($this->MapDesignerColors([...$style, ...array_values($markers)]), $basemap);
+            $form['elements'][] = $this->VisualizationDesignerPanel(
+                $ipsView,
+                $caption,
+                $style,
+                $guide,
+                output: $items,
+                typography: $ipsView ? [] : [$this->MapFontSizeField($prefix)],
+                layout: $layout,
+                markers: [
+                    $markers['MarkerSize'],
+                    ['type' => 'Label', 'caption' => 'The diameter is twice the radius. A radius of 9 pixels gives an 18-pixel marker.'],
+                    $markers['StaleBorder'],
+                    $markers['CurrentColor'],
+                    $markers['StaleColor']
+                ],
+                sections: [$basemap]
+            );
         }
         return $form;
     }

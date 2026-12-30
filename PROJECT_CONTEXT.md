@@ -1,5 +1,14 @@
 # Entwicklungsstand
 
+## Gemeinsame Designer für WoIst, Anwesenheit und Fotos
+
+Die Formulargruppen kommen aus `VisualizationThemeConfigurationHelper`.
+Die Module wählen ihre Farbrollen über die beiden Formularfilter aus.
+Bestehende native Farbwerte bleiben registriert. Die Karte behält Radius,
+Statusfilter und die Verknüpfung über `IPSViewUseTileDesign`. Stil und
+Schrift bleiben unabhängig. Die Umstellung benötigt das regulär verteilte
+Helper-Bundle mit `VisualizationDesignerPanel()` und den IPSView-Filtern.
+
 ## Größenanpassung für „Nur Bilder“
 
 Aufbauend auf Version 0.70 erhalten Kachel und IPSView WidgetCompact eigene

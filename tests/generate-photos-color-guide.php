@@ -19,14 +19,23 @@ foreach (['photos-color-guide' => 'PHOTO_GUIDE_LABELS', 'photos-tile-color-guide
         $svg .= '<rect x="120" y="45" width="390" height="335" fill="#c3d8eb"/><circle cx="400" cy="115" r="35" fill="#ffe4a8"/><path d="M120 380L240 180L350 300L430 230L510 380" fill="#8eaea3"/><text x="60" y="410">Familie.jpg · 24.10.2026</text>';
         $svg .= '<rect x="402" y="391" width="50" height="39" rx="7" fill="#e7ecf5" stroke="#92a1b5"/><rect x="460" y="391" width="60" height="39" rx="7" fill="#b8cce6" stroke="#92a1b5"/><rect x="528" y="391" width="50" height="39" rx="7" fill="#e7ecf5" stroke="#92a1b5"/><text x="420" y="417">‹</text><text x="482" y="417" fill="#2e4c72">Ⅱ</text><text x="546" y="417">›</text>';
         $svg .= '<text x="35" y="471" style="fill:#b07d20">' . ($language === 'de' ? 'Beispiel: Verbindungshinweis' : 'Example: connection notice') . '</text>';
-        $positions = $stem === 'photos-color-guide' ? [[45, 27], [580, 413], [70, 210], [185, 410], [491, 393], [517, 430], [595, 160], [320, 468]] : [[45, 27], [185, 410], [491, 393], [320, 468], [70, 210], [580, 413]];
+        $ipsView = $stem === 'photos-color-guide';
+        $svg .= '<rect x="398" y="387" width="58" height="47" rx="9" fill="none" stroke="#3567ba" stroke-width="3"/>'
+            . '<rect x="196" y="75" width="236" height="46" rx="8" fill="#eef2f7"/><text x="217" y="104" style="fill:#63738b">'
+            . ($language === 'de' ? 'Kein Bild' : 'No picture') . '</text>';
+        if ($ipsView) {
+            $svg .= '<path d="M52 384H586Q599 384 599 371V59" fill="none" stroke="#738095" stroke-width="6" opacity=".55"/>';
+        }
+        $positions = $ipsView
+            ? [[45, 27], [580, 413], [70, 210], [230, 410], [485, 393], [517, 430], [595, 160], [320, 468], [389, 97], [398, 415], [330, 384]]
+            : [[45, 27], [230, 410], [485, 393], [320, 468], [389, 97], [398, 415]];
         foreach (array_values($trait->getConstant($constant)) as $index => $label) {
             [$key, $fallback] = $label;
             $catalog = json_decode(file_get_contents(dirname(__DIR__) . '/libs/helper/translations/' . ($label[2] ?? 'IPSViewStyleHelper') . '.json'), true)['translations'];
             $text = $catalog[$key][$language] ?? $fallback;
             [$x, $y] = $positions[$index];
             $number = $index + 1;
-            $svg .= '<circle class="pin" cx="' . $x . '" cy="' . $y . '" r="15"/><text class="number" x="' . $x . '" y="' . $y . '">' . $number . '</text><text x="650" y="' . (55 + $index * 51) . '">' . $number . ' ' . SVG::escape($text) . '</text>';
+            $svg .= '<circle class="pin" cx="' . $x . '" cy="' . $y . '" r="15"/><text class="number" x="' . $x . '" y="' . $y . '">' . $number . '</text><text x="650" y="' . (45 + $index * ($ipsView ? 43 : 68)) . '">' . $number . ' ' . SVG::escape($text) . '</text>';
         }
         $svg .= '</svg>' . "\n";
         $path = dirname(__DIR__) . '/iCloud Photos/visualization/' . $stem . ($language === 'de' ? '-de' : '');

@@ -43,7 +43,12 @@ das Ressourcenbudget des Kontos gilt für alle diese Instanzen gemeinsam.
 
 ## Bedienung und Designer
 
-Kacheldesigner und IPSView-Designer besitzen unabhängige Vorgaben für Einzelbild
+Im **Kachel-Designer** findest du zuerst **Farben**. Im **IPSView-Designer**
+stehen **Ausgabe und Verbindung** sowie **Stil, Farben und Schrift** am Anfang.
+Die **Farbzuordnung** am Ende zeigt auch den Hinweis im leeren Rahmen,
+den Tastaturfokus und in IPSView die Schatten von Rahmen und Schaltflächen.
+
+Unter **Darstellung und Inhalt** hat jede Ausgabe eigene Vorgaben für Einzelbild
 oder Diashow, vollständiges Bild oder zugeschnittenen Rahmen, Beschriftung,
 Intervall (5–3600 Sekunden) und zufällige Reihenfolge innerhalb jeder geladenen
 Seite. Ohne Zufall folgt die Ausgabe Apples absteigender Albumreihenfolge.

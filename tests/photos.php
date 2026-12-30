@@ -113,7 +113,23 @@ try {
         }
         IPS_ApplyChanges($childID);
         $widget = IPS\InstanceManager::getInstanceInterface($childID);
-        $widget->GetConfigurationForm();
+        $photoForm = json_decode($widget->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR);
+        $designers = array_column($photoForm['elements'], null, 'caption');
+        foreach (['Tile', 'IPSView'] as $output) {
+            $sections = $designers[$output . ' designer']['items'];
+            $names = array_column($sections, 'name');
+            $expected = $output === 'Tile'
+                ? ['TileDesignerColors', 'TileDesignerLayout', 'TileDesignerGuide']
+                : ['IPSViewDesignerOutput', 'IPSViewDesignerStyle', 'IPSViewDesignerLayout', 'IPSViewDesignerGuide'];
+            $check($names === $expected, 'Photo designers put colors before the slideshow options and the guide.');
+            $guide = end($sections)['items'];
+            $svg = base64_decode(explode(',', $guide[1]['image'], 2)[1], true);
+            $count = $output === 'Tile' ? 6 : 11;
+            $check(substr_count($svg, 'class="pin"') === $count && count($guide) === $count + 2, 'The illustration matches every photo color role.');
+            $check(substr_count(json_encode($sections, JSON_THROW_ON_ERROR), '"type":"SelectColor"') === $count, 'Each photo color selector has one legend entry.');
+            $layout = array_column($sections, null, 'name')[$output . 'DesignerLayout']['items'];
+            $check(array_column($layout, 'name') === array_map(static fn ($field) => $output . 'Photo' . $field, ['Mode', 'Fit', 'Seconds', 'Shuffle', 'Caption']), 'Each output retains its own photo settings.');
+        }
         $check($widget->ReadPhotoWidget('model')['state']['items'] === [], 'An album is empty until manually synchronized.');
         $widgetIDs[] = $childID;
     }

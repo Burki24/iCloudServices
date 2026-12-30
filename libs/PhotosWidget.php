@@ -30,14 +30,17 @@ trait PhotosWidget
         'ViewBackground' => 'Widget background around the picture.', 'ControlBackground' => 'Button backgrounds.',
         'PageBackground' => 'Empty picture frame and letterboxing.', 'Text' => 'Filename and date.',
         'TextActive'     => 'Active pause button text.', 'ControlActiveBackground' => 'Active pause button background.',
-        'Border'         => 'Picture and button borders.', 'Warning' => 'Connection or image errors.'
+        'Border'         => 'Picture and button borders.', 'Warning' => 'Connection or image errors.',
+        'TextInactive'   => 'Empty picture hint.', 'Accent' => 'Keyboard focus outline.', 'Shadow' => 'Picture and button shadows.'
     ];
 
     private const PHOTO_GUIDE_LABELS = [
         'ViewBackground' => ['color.view_background', 'View background'], 'ControlBackground' => ['color.control_background', 'Control background'],
         'PageBackground' => ['color.page_background', 'Page background'], 'Text' => ['color.text_primary', 'Primary text'],
         'TextActive'     => ['color.text_active', 'Active text'], 'ControlActiveBackground' => ['color.control_active_background', 'Active control background'],
-        'Border'         => ['color.border', 'Border color'], 'Warning' => ['color.warning', 'Warning status']
+        'Border'         => ['color.border', 'Border color'], 'Warning' => ['color.warning', 'Warning status'],
+        'TextInactive'   => ['color.text_inactive', 'Inactive text'], 'Accent' => ['color.accent', 'Accent color'],
+        'Shadow'         => ['color.shadow', 'Shadow color']
     ];
 
     private const PHOTO_TILE_GUIDE_LABELS = [
@@ -185,6 +188,25 @@ trait PhotosWidget
         }, true);
     }
 
+    /** @return list<string> Color selectors represented in the tile guide. */
+    protected function VisualizationThemeFormColorRoles(): array
+    {
+        return array_keys(self::PHOTO_TILE_GUIDE_LABELS);
+    }
+
+    /** @return list<string> Colors used by the photo page, toolbar, focus and shadows. */
+    protected function IPSViewStyleFormColorRoles(): array
+    {
+        return array_keys(self::PHOTO_GUIDE_ROLES);
+    }
+
+    /** Only the semantic HTML style applies to this widget. */
+    protected function IPSViewStyleNativeFamilyNames(): array
+    {
+        return [];
+    }
+
+    /** Group output, colors and independent slideshow settings before the guide. */
     protected function PhotoWidgetForm(array $form): array
     {
         array_push($form['actions'], ...$this->VisualizationHookFormItems());
@@ -193,14 +215,21 @@ trait PhotosWidget
             if ($prefix === 'IPSView') {
                 $items[] = ['type' => 'ValidationTextBox', 'name' => 'IPSViewServerURL', 'caption' => $this->Translate('Symcon server URL (optional; normally detected automatically)')];
             }
-            $items[] = ['type' => 'Select', 'name' => $prefix . 'PhotoMode', 'caption' => $this->Translate('Display mode'), 'options' => [['caption' => $this->Translate('Single picture'), 'value' => 'single'], ['caption' => $this->Translate('Slideshow'), 'value' => 'slideshow']]];
-            $items[] = ['type' => 'Select', 'name' => $prefix . 'PhotoFit', 'caption' => $this->Translate('Picture fit'), 'options' => [['caption' => $this->Translate('Show complete picture'), 'value' => 'contain'], ['caption' => $this->Translate('Fill frame (crop)'), 'value' => 'cover']]];
-            $items[] = ['type' => 'NumberSpinner', 'name' => $prefix . 'PhotoSeconds', 'caption' => $this->Translate('Slideshow interval in seconds'), 'minimum' => 5, 'maximum' => 3600];
-            $items[] = ['type' => 'CheckBox', 'name' => $prefix . 'PhotoShuffle', 'caption' => $this->Translate('Random order within each loaded page')];
-            $items[] = ['type' => 'CheckBox', 'name' => $prefix . 'PhotoCaption', 'caption' => $this->Translate('Show filename and date')];
-            $items[] = ['type' => 'ExpansionPanel', 'caption' => $this->Translate('Colors and typography'), 'items' => $prefix === 'Tile' ? $this->VisualizationThemeFormItems() : $this->IPSViewStyleFormItems()];
-            $items[] = $this->PhotoColorGuide($prefix === 'IPSView');
-            $form['elements'][] = ['type' => 'ExpansionPanel', 'caption' => $this->Translate($prefix === 'IPSView' ? 'IPSView designer' : 'Tile designer'), 'items' => $items];
+            $layout = [];
+            $layout[] = ['type' => 'Select', 'name' => $prefix . 'PhotoMode', 'caption' => $this->Translate('Display mode'), 'options' => [['caption' => $this->Translate('Single picture'), 'value' => 'single'], ['caption' => $this->Translate('Slideshow'), 'value' => 'slideshow']]];
+            $layout[] = ['type' => 'Select', 'name' => $prefix . 'PhotoFit', 'caption' => $this->Translate('Picture fit'), 'options' => [['caption' => $this->Translate('Show complete picture'), 'value' => 'contain'], ['caption' => $this->Translate('Fill frame (crop)'), 'value' => 'cover']]];
+            $layout[] = ['type' => 'NumberSpinner', 'name' => $prefix . 'PhotoSeconds', 'caption' => $this->Translate('Slideshow interval in seconds'), 'minimum' => 5, 'maximum' => 3600];
+            $layout[] = ['type' => 'CheckBox', 'name' => $prefix . 'PhotoShuffle', 'caption' => $this->Translate('Random order within each loaded page')];
+            $layout[] = ['type' => 'CheckBox', 'name' => $prefix . 'PhotoCaption', 'caption' => $this->Translate('Show filename and date')];
+            $ipsView = $prefix === 'IPSView';
+            $form['elements'][] = $this->VisualizationDesignerPanel(
+                $ipsView,
+                $this->Translate($ipsView ? 'IPSView designer' : 'Tile designer'),
+                $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems(),
+                $this->PhotoColorGuide($ipsView),
+                output: $items,
+                layout: $layout
+            );
         }
         return $form;
     }

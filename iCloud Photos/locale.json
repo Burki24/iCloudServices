@@ -42,7 +42,7 @@
             "Show filename and date": "Dateiname und Datum anzeigen",
             "Colors and typography": "Farben und Schrift",
             "IPSView designer": "IPSView-Designer",
-            "Tile designer": "Kacheldesigner",
+            "Tile designer": "Kachel-Designer",
             "Color mapping: Photos": "Farbzuordnung: Fotos",
             "Schematic photo widget. Example colors are not a live preview.": "Schematisches Foto-Widget. Die Beispielfarben sind keine Live-Vorschau.",
             "Widget background around the picture.": "Widget-Hintergrund um das Bild.",
@@ -73,6 +73,7 @@
             "Photo cache unavailable or configured limits are invalid.": "Foto-Cache nicht verfügbar oder konfigurierte Grenzen ungültig.",
             "Preview unavailable. Refresh photo data or choose another picture.": "Vorschau nicht verfügbar. Fotodaten aktualisieren oder ein anderes Bild auswählen.",
             "Photos could not be loaded. Check the account session and try again later.": "Fotos konnten nicht geladen werden. Kontositzung prüfen und später erneut versuchen.",
+            "Picture and button shadows.": "Schatten von Bilderrahmen und Schaltflächen.",
             "Empty picture hint.": "Hinweis bei leerem Bilderrahmen.",
             "Keyboard focus outline.": "Umrandung des Tastaturfokus."
         }
