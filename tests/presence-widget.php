@@ -105,7 +105,7 @@ foreach (['color-guide', 'color-guide-de'] as $asset) {
     $check(base64_decode(substr($encodedGuide, strlen($guidePrefix)), true) === file_get_contents($root . '/iCloud Presence/visualization/' . $asset . '.svg'), 'Each localized image must exactly match its SVG source.');
 }
 $styleCatalog = json_decode(file_get_contents($root . '/libs/helper/translations/IPSViewStyleHelper.json'), true)['translations'];
-foreach (['view_background', 'control_background', 'label_text', 'text_inactive', 'positive', 'information', 'warning', 'border', 'accent', 'control_active_background', 'shadow'] as $key) {
+foreach (['view_background', 'control_background', 'text_primary', 'label_text', 'text_inactive', 'positive', 'information', 'warning', 'border', 'accent', 'control_active_background', 'shadow'] as $key) {
     $check(str_contains($guideSVG, $styleCatalog['color.' . $key]['de']), 'Guide must use the exact central German designer caption: ' . $key);
 }
 $guideXML = new DOMDocument();

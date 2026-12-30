@@ -2,6 +2,8 @@
 
 ## Neu
 
+- Die Gerätesuche erhält einen Kachel-Designer mit Farbkarte. Die IPSView-Legende der Anwesenheit benennt die Rückfallfarbe für Text.
+
 - WoIst, Anwesenheit und Fotos ordnen die Designer einheitlich und zeigen
   die für die jeweilige Ausgabe verwendeten Farben. Die Anwesenheitskachel
   erhält eine Farbkarte. Die Fotolegende erklärt auch den leeren Bildrahmen,

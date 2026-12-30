@@ -39,8 +39,8 @@ Voraussetzung sind Symcon 9.0, PHP 8.5 und ein bereits angemeldetes
    Zwei-Faktor-Code werden ausschließlich im Konto eingegeben.
 
 Ohne Programmierung lassen sich die angelegten Variablen als einzelne Kacheln
-oder in der Listendarstellung der Instanz verwenden. Diese Geräteinstanz besitzt
-keinen eigenen Kachel- oder IPSView-Designer.
+oder in der Listendarstellung der Instanz verwenden. Der **Kachel-Designer** gestaltet die Suchkachel der Instanz. Eine eigene
+IPSView-Ausgabe gibt es für dieses Modul nicht.
 
 ## Gerätekachel mit Standort
 
@@ -67,7 +67,11 @@ als 15 Minuten zurückliegt. Diese Warnung verändert nicht die Bedeutung der
 Variable **Standort veraltet**. Ein Geräte- oder Kontowechsel löscht den
 bisherigen Ort einschließlich seiner Adresse.
 
-Die Darstellung verwendet die Farben des Symcon-Designs, unterstützt helle und
+Unter **Kachel-Designer → Farben** kannst du Text, Standortüberschrift,
+Hintergrund, Akzent und Warnungen anpassen. Die **Farbzuordnung** zeigt auch
+die Schaltfläche für den Suchton. Ihre Funktion bleibt unverändert.
+
+Die Darstellung verwendet standardmäßig die Farben des Symcon-Designs, unterstützt helle und
 dunkle Ansichten und lässt sich bei kleinen Kacheln mit dem Mausrad scrollen.
 Datenupdates aktualisieren den Inhalt ohne Neuladen und erhalten die
 Scrollposition. Das Öffnen der Kachel, Standortupdates und Wiederverbindung

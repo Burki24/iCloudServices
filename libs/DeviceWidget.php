@@ -5,15 +5,23 @@ declare(strict_types=1);
 namespace ICloudServices;
 
 require_once __DIR__ . '/helper/IPSViewHTMLPageHelper.php';
-require_once __DIR__ . '/helper/VisualizationThemeHelper.php';
+require_once __DIR__ . '/helper/VisualizationThemeConfigurationHelper.php';
 require_once __DIR__ . '/helper/ResponsiveVisualizationHelper.php';
 
 /** Device-specific location card; shared rendering, theme and input remain helper-owned. */
 trait DeviceWidget
 {
     use \Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
-    use \Burki24\SymconModuleHelper\VisualizationThemeHelper;
+    use \Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
     use \Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
+
+    protected const TILE_DESIGNER_AREAS = [
+        'Text'       => [228, 42, 'Device name, position and button text'],
+        'Heading'    => [164, 119, 'Location heading'],
+        'Background' => [409, 44, 'Area around the location card'],
+        'Accent'     => [328, 255, 'Sound button background'],
+        'Warning'    => [307, 184, 'Location warnings and device errors']
+    ];
 
     private const DEVICE_WIDGET_TEXT = [
         'title'       => 'Find phone', 'location' => 'Last known location', 'none' => 'No known location available.',
@@ -130,5 +138,28 @@ trait DeviceWidget
         return is_numeric($location['latitude'] ?? null) && (float) $location['latitude'] === $this->GetValue('Latitude')
             && is_numeric($location['longitude'] ?? null) && (float) $location['longitude'] === $this->GetValue('Longitude')
             && ($location['timestamp'] ?? null) === $this->GetValue('LocationTimestamp');
+    }
+
+    /** Show a synthetic example without loading live content. */
+    private function DesignerGuide(bool $ipsView, array $style): array
+    {
+        $drawing = <<<'SVG'
+        <rect x="14" y="12" width="452" height="296" rx="14" fill="#edf3f8"/>
+        <rect x="36" y="28" width="30" height="46" rx="5" stroke="#32638a" stroke-width="3" fill="white"/>
+        <circle cx="51" cy="68" r="2" fill="#32638a"/>
+        <path d="M88 42h136M88 64h88" stroke="#203950" stroke-width="9"/>
+        <rect x="36" y="93" width="408" height="108" rx="10" fill="white" stroke="#a9bfd2"/>
+        <path d="M60 119h99" stroke="#2d557b" stroke-width="12"/><path d="M60 145h210M60 164h133" stroke="#485d75" stroke-width="7"/>
+        <path d="M60 184h237" stroke="#ab540c" stroke-width="8"/>
+        <rect x="36" y="228" width="408" height="57" rx="9" fill="#c6e8e4" stroke="#799ca8"/>
+        <path d="M208 250h8l10-8v28l-10-8h-8z" fill="#274561"/><path d="M235 248q7 8 0 16M242 243q12 13 0 26" fill="none" stroke="#274561" stroke-width="3"/>
+        SVG;
+        return $this->VisualizationDesignerColorGuide(
+            $ipsView,
+            $style,
+            'Find phone. The sound button uses a light accent tint. Its action stays unchanged.',
+            $drawing,
+            static::TILE_DESIGNER_AREAS
+        );
     }
 }

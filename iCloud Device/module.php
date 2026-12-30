@@ -37,6 +37,7 @@ class iCloudDevice extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::Create();
+            $this->RegisterVisualizationThemeProperties();
             $this->RegisterPropertyString('DeviceID', '');
             $this->RegisterPropertyInteger('AddressSource', 0);
             $this->RegisterAttributeString('LastError', '');
@@ -105,6 +106,8 @@ class iCloudDevice extends IPSModuleStrict
             foreach (['SoundResult', 'LostModeResult'] as $field) {
                 $form['actions'] = $this->SetFormFieldVisibility($form['actions'], [$field], $this->ReadAttributeString($field) !== '');
             }
+            $style = $this->VisualizationThemeFormItems('220px');
+            $form['elements'][] = $this->VisualizationDesignerPanel(false, 'Tile designer', $style, $this->DesignerGuide(false, $style));
             return $this->EncodeConfigurationForm($form);
         });
     }

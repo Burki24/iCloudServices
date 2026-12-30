@@ -68,7 +68,14 @@
             "LocationTimestamp": "Standortzeit",
             "LastUpdate": "Letzter erfolgreicher Geräteabruf",
             "Yes": "Ja",
-            "No": "Nein"
+            "No": "Nein",
+            "Tile designer": "Kachel-Designer",
+            "Find phone. The sound button uses a light accent tint. Its action stays unchanged.": "Telefonsuche. Die Schaltfläche für den Ton nutzt eine helle Akzentfläche. Ihre Funktion bleibt unverändert.",
+            "Device name, position and button text": "Gerätename, Position und Schaltflächentext",
+            "Location heading": "Überschrift der Standortkarte",
+            "Area around the location card": "Fläche um die Standortkarte",
+            "Sound button background": "Hintergrund der Tonschaltfläche",
+            "Location warnings and device errors": "Standortwarnungen und Gerätefehler"
         }
     }
 }

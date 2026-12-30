@@ -1,5 +1,12 @@
 # Entwicklungsstand
 
+## Gerätekachel
+
+Der Kachel-Designer verwendet die fünf sichtbaren Rollen der Gerätesuche.
+Die Grundschrift bleibt bei 14 Pixeln. Geräteaktionen und Standortbezug sind
+unverändert. Die Farbkarte braucht den regulär verteilten Konfigurationshelper
+mit Unterstützung für nummerierte SVG-Legenden.
+
 ## Gemeinsame Designer für WoIst, Anwesenheit und Fotos
 
 Die Formulargruppen kommen aus `VisualizationThemeConfigurationHelper`.

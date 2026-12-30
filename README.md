@@ -98,6 +98,10 @@ gespeichert hat, übernimmt die aktuelle Adresse aus der IPSView-Ausgabe.
 
 ## Verhalten
 
+Beim iCloud-Gerät gestaltet der **Kachel-Designer** die Standortkarte und
+die Schaltfläche für den Suchton. In der Anwesenheit erklärt die IPSView-
+Farbkarte zusätzlich die Rückfallfarbe für Text.
+
 WoIst, Anwesenheit und Fotos haben jeweils einen **Kachel-Designer** und einen
 **IPSView-Designer**. Auf die Farben folgen die Anzeigeoptionen und die
 modulspezifischen Einstellungen. Die **Farbzuordnung** zeigt am Ende, wo die

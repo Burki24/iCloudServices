@@ -15,6 +15,18 @@ $check((IPS_GetVariable($addressID)['VariableCustomAction'] ?? 0) === 0, 'Addres
 $check(IPS_GetVariablePresentation($addressID)['PRESENTATION'] === VARIABLE_PRESENTATION_VALUE_PRESENTATION, 'Address must use the central native text presentation.');
 $check($value($firstDevice, 'Address') === '', 'Without an enabled map there is no address.');
 $deviceForm = json_decode(IPS_GetConfigurationForm($firstDevice), true, 512, JSON_THROW_ON_ERROR);
+$tilePanel = array_column($deviceForm['elements'], null, 'caption')['Tile designer'];
+$check(array_column($tilePanel['items'], 'name') === ['TileDesignerColors', 'TileDesignerGuide'], 'The device exposes only the tile designer.');
+$deviceSVG = base64_decode(explode(',', $tilePanel['items'][1]['items'][1]['image'], 2)[1], true);
+$check((new DOMDocument())->loadXML($deviceSVG, LIBXML_NONET) && !str_contains($deviceSVG, '<image'), 'The phone illustration uses synthetic content.');
+$deviceColors = [];
+foreach ($tilePanel['items'][0]['items'] as $row) {
+    foreach ($row['items'] ?? [] as $field) {
+        $deviceColors[] = $field['name'];
+        $check(str_contains($deviceSVG, $field['caption']), 'Every visible color must occur in the phone guide.');
+    }
+}
+$check(count($deviceColors) === 5 && in_array('VisualizationThemeWarningColor', $deviceColors, true), 'Location warnings use their own role.');
 $sourceField = array_values(array_filter($deviceForm['elements'], static fn ($field): bool => ($field['name'] ?? '') === 'AddressSource'))[0];
 // Official SelectInstance contract: integer property plus a module-ID restriction.
 $check($sourceField['type'] === 'SelectInstance' && $sourceField['validModules'] === [$mapModule], 'Address source selection must use the documented instance/module filter.');

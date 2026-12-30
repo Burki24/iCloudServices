@@ -80,5 +80,6 @@
     <text x="775" y="472">10 Selection background (derived)</text><text x="793" y="490" class="small">AccentSoft</text>
     <text x="775" y="514">11 Active control background</text><text x="793" y="532" class="small">ControlActiveBackground</text>
     <text x="775" y="556">12 Shadow color</text><text x="793" y="574" class="small">ShadowColor</text>
+    <text x="775" y="607">Primary text (fallback)</text><text x="793" y="625" class="small">Text</text>
   </g>
 </svg>
