@@ -31,6 +31,11 @@ $id = IPS_CreateInstance('{B67E8FEF-2144-4D93-88D0-FF6FEE4FC92F}');
 IPS_ConnectInstance($id, $firstAccount);
 IPS_SetProperty($id, 'EnableIPSView', true);
 IPS_SetProperty($id, 'IPSViewUseTileDesign', false);
+if (in_array('--toolkit', $argv, true)) {
+    require __DIR__ . '/visu-core.php';
+    IPS_SetProperty($id, 'VisuToolkitColorSource', $coreID);
+    IPS_SetProperty($id, 'IPSViewVisuToolkitColorSource', $coreID);
+}
 IPS_SetProperty($id, 'TileMarkerSize', 17);
 IPS_SetProperty($id, 'IPSViewMarkerSize', 13);
 if (in_array('--dark-fixture', $argv, true)) {

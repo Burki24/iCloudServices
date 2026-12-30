@@ -385,7 +385,27 @@ das Ergebnis leer. Diesen Aufruf nutzt die optionale Adressanzeige der Anwesenhe
 
 ## Kachel- und IPSView-Designer
 
-**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Warnhinweise. Die Farben von Markern, Zonen und Basiskarte bleiben erhalten. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+Bei vorhandener Visu Zentrale erscheint **Farben aus Visu Toolkit** im
+Kachel- und im IPSView-Designer. Wähle je Ausgabe **Farben übernehmen**
+oder bei mehreren Zentralen die gewünschte Instanz und speichere.
+Unter **Farbzuordnung** siehst du die übernommenen Werte. In IPSView gilt
+die Auswahl nur für den eigenen Stil. Stilvorlagen und Medien bleiben unverändert.
+
+Blau kennzeichnet aktuelle Positionen und den Genauigkeitskreis. Neutral
+steht für letzte bekannte oder fehlende Positionen und den Offline-Filter.
+Erfolg markiert den Online-Filter, Alle die unbeschränkte Auswahl und
+Violett das ausgewählte Gerät. Information, Warnung und Fehler unterscheiden
+eine leere Liste, Karten- oder Adresshinweise und Fehler beim Abruf oder
+Sortieren. Individuelle Gerätefarben haben weiter Vorrang. Bei verknüpftem
+Kartendesign bleiben die gespeicherten Kachelwerte die Grundlage für
+IPSView. Die automatische Farbquelle wählst du je Ausgabe. Zonen und
+OpenFreeMap behalten ihre Farben.
+
+Für gelieferte Werte sind die entsprechenden eigenen Farbfelder gesperrt.
+Mit **Aus** gelten wieder deine gespeicherten Farben. Fehlt ein Wert, greift
+die lokale Einstellung für dieses Feld. Bestehende Verknüpfungen behalten
+unter **Bisherige Einstellung (nur Statusfarben)** die bisherige Warnfarbe
+mit Vorrang für eigene Anpassungen.
 
 Im **Kachel-Designer** lassen sich Schriftgröße, Radius und Farben der Standortmarkierungen sowie Überschrift, Geräteliste und Bedienelemente einstellen. Einstellungen anschließend übernehmen. Karte und Geräteliste nutzen die verfügbare Breite und Höhe der Kachel. Auf schmalen Kacheln steht die Liste unter der Karte und scrollt innerhalb ihres Bereichs. Bei ausgeblendeter Liste nutzt die Karte die gesamte freie Fläche. Die bisherige Kartenhöhe dient nur noch als Fallback; die tatsächliche Kachelgröße hat Vorrang. Neue Instanzen verwenden dafür automatisch `0`.
 

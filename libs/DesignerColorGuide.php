@@ -30,4 +30,19 @@ trait DesignerColorGuide
         }
         return ['type' => 'ExpansionPanel', 'caption' => $this->Translate($title), 'items' => $items];
     }
+    /** Explain each effective color next to the module's schematic example. */
+    private function WithToolkitLegend(array $guide, bool $ipsView, array $uses): array
+    {
+        // Another library may already have loaded the status-only helper.
+        if (!method_exists($this, 'VisuToolkitColors')) {
+            return $guide;
+        }
+        foreach ($this->VisuToolkitColors($ipsView) as $key => $color) {
+            $guide['items'][] = [
+                'type'    => 'Label',
+                'caption' => $this->VisuToolkitColorLabel($key) . ' · ' . $color . ' — ' . $this->Translate($uses[$key])
+            ];
+        }
+        return $guide;
+    }
 }

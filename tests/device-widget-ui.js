@@ -12,7 +12,7 @@ const sample = {
 };
 function harness() {
     const ids = [...fs.readFileSync(path.join(__dirname, '../iCloud Device/visualization/index.html'), 'utf8').matchAll(/id="([^"]+)"/g)].map(match => match[1]);
-    const nodes = Object.fromEntries(ids.map(id => [id, {textContent: '', hidden: false, disabled: false, scrollTop: 0, scrollLeft: 0,
+    const nodes = Object.fromEntries(ids.map(id => [id, {dataset: {}, textContent: '', hidden: false, disabled: false, scrollTop: 0, scrollLeft: 0,
         style: {setProperty(key, value) { this[key] = value; }}, events: {}, addEventListener(name, fn) { this.events[name] = fn; }}]));
     nodes['device-bootstrap'].textContent = JSON.stringify(sample);
     const commands = []; const intervals = new Map(); const timeouts = new Map();
@@ -33,6 +33,8 @@ function harness() {
 (async () => {
     const h = harness(); const button = h.nodes['play-sound']; const content = h.nodes['device-content'];
     assert.deepEqual(h.commands, [['GetState', '']], 'Opening the card only requests local state.');
+    assert.equal(h.nodes['device-widget'].dataset.status, 'offline');
+    assert.equal(h.nodes['device-widget'].dataset.location, 'known');
     assert.equal(h.nodes['location-value'].textContent, '0.000000, 0.000000');
     assert.equal(h.nodes['location-warning'].hidden, true);
     const quality = structuredClone(sample);
@@ -71,9 +73,11 @@ function harness() {
     assert.equal(button.disabled, true, 'Void SDK return values keep the command pending.');
     h.timeouts.get(1)();
     assert.equal(button.disabled, false, 'A missing acknowledgement eventually reports an uncertain result without retry.');
-    next.state.location = null; next.state.canPlaySound = false;
+    next.state.location = null; next.state.canPlaySound = false; next.state.online = true;
     h.window.handleMessage(next);
     assert.equal(button.disabled, true);
+    assert.equal(h.nodes['device-widget'].dataset.status, 'online');
+    assert.equal(h.nodes['device-widget'].dataset.location, 'missing');
     assert.equal(h.nodes['location-value'].textContent, 'No known location available.');
     assert.equal(h.nodes['location-time'].hidden, true);
     h.window.events.pagehide(); assert.equal(h.intervals.size, 0);

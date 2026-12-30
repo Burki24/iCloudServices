@@ -34,7 +34,11 @@
     let token = options.token || '', stopped = false, pollTimer, slideTimer, blobURL = '', shown = '', generation = 0, navigating = false, restored = false;
     const controllers = new Set();
     const translate = value => (options.text || {})[value] || value;
-    function error(value) { message.textContent = value; message.hidden = !value; }
+    function error(value, role = 'error') {
+        message.setAttribute('data-role', role);
+        message.textContent = value;
+        message.hidden = !value;
+    }
     const storageKey = (prefix = 'ICloudServices') => prefix + '.photos.' + options.instance + '.' + (boot.mode || 'symcon') + '.' + state.source;
     function remember() {
         try { global.sessionStorage.setItem(storageKey(), JSON.stringify({id: state.id, offset: state.page.offset || 0, paused: state.paused, scroll: caption.scrollTop})); } catch (_) { /* Private webviews may disable storage. */ }
@@ -125,7 +129,7 @@
             if (!/^image\/(jpeg|png|webp)$/.test(blob.type) || blob.size > 8388608) throw new Error('Invalid preview');
             blobURL = global.URL.createObjectURL(blob); image.src = blobURL; image.alt = item.name || ''; image.hidden = false; shown = key;
             error(''); schedule();
-        } catch (_) { if (!stopped && current === generation) { shown = ''; error(translate('Preview unavailable. Try the next picture.')); } }
+        } catch (_) { if (!stopped && current === generation) { shown = ''; error(translate('Preview unavailable. Try the next picture.'), 'warning'); } }
     }
     async function loadPage(offset) {
         const source = state.source;
@@ -199,7 +203,7 @@
     doc.getElementById('next').addEventListener('click', () => navigate(1));
     doc.getElementById('pause').addEventListener('click', () => { state.paused = !state.paused; controls(); remember(); schedule(); });
     caption.addEventListener('scroll', remember, {passive: true});
-    image.addEventListener('error', () => { clearImage(); error(translate('Preview unavailable. Try the next picture.')); });
+    image.addEventListener('error', () => { clearImage(); error(translate('Preview unavailable. Try the next picture.'), 'warning'); });
     // Central native-webview wheel routing also handles forwarded zero-coordinate events.
     if (global.SymconVisualizationInteraction) global.SymconVisualizationInteraction.registerWheelRegion(doc.getElementById('photo-frame'), event => {
         const delta = global.SymconVisualizationInteraction.delta(event, root);

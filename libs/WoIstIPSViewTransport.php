@@ -159,6 +159,7 @@ trait WoIstIPSViewTransport
         $this->ApplyWoIstDefaultAccount($bootstrap['state'], 'IPSView');
         $bootstrap['options'] = array_replace($bootstrap['options'], $this->ResponsiveVisualizationLayoutOptions(false));
         $bootstrap['options']['design'] = $this->WoIstDesign(true);
+        $bootstrap['options']['design']['themeCSS'] .= $this->VisuToolkitStatusCSS(true);
         $bootstrap['options']['openFreeMap'] = $this->WoIstOpenFreeMap(true);
         $this->WriteAttributeString('IPSViewTransportState', $this->encode($bootstrap));
     }

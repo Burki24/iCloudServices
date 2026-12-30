@@ -31,7 +31,11 @@ trait WoIstDesign
         {
             $this->UpdateFormField('IPSViewUseTileDesign', 'value', false);
             $this->UpdateIPSViewDesignAvailability(false);
+            $locked = $this->WoIstLinkedMarkerFields();
             foreach ($this->IPSViewMapDesignFields() as $name) {
+                if (isset($locked['IPSView' . $name])) {
+                    continue;
+                }
                 $this->UpdateFormField('IPSView' . $name, 'value', IPS_GetProperty($this->InstanceID, 'Tile' . $name));
             }
         }, true);
@@ -42,8 +46,9 @@ trait WoIstDesign
     {
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function () use ($UseTileDesign): void
         {
+            $locked = $this->WoIstLinkedMarkerFields();
             foreach ($this->IPSViewMapDesignFields() as $name) {
-                $this->UpdateFormField('IPSView' . $name, 'enabled', !$UseTileDesign);
+                $this->UpdateFormField('IPSView' . $name, 'enabled', !$UseTileDesign && !isset($locked['IPSView' . $name]));
             }
         }, true);
     }
@@ -64,6 +69,20 @@ trait WoIstDesign
     protected function IPSViewStyleNativeFamilyNames(): array
     {
         return [];
+    }
+
+    /** Keep the designer's live field updates consistent with the saved color source. */
+    private function WoIstLinkedMarkerFields(): array
+    {
+        $fields = [];
+        if (method_exists($this, 'VisuToolkitColors')) {
+            foreach ($this->VisuToolkitColors(true) as $key => $color) {
+                if (isset(self::VISU_TOOLKIT_BINDINGS[$key][1])) {
+                    $fields[self::VISU_TOOLKIT_BINDINGS[$key][1]] = true;
+                }
+            }
+        }
+        return $fields;
     }
 
     private function IPSViewMapDesignFields(): array
@@ -171,7 +190,16 @@ trait WoIstDesign
                 $ipsView,
                 $caption,
                 $style,
-                $guide,
+                $this->WithToolkitLegend($guide, $ipsView, [
+                    'blue'    => 'Current position, device stripe and accuracy circle',
+                    'neutral' => 'Last known or missing position and offline filter',
+                    'info'    => 'Empty device list',
+                    'ok'      => 'Online filter',
+                    'all'     => 'All devices and all positions',
+                    'warning' => 'Map and address notices',
+                    'error'   => 'Account, connection and sorting errors',
+                    'violet'  => 'Selected device and marker outline'
+                ]),
                 output: $items,
                 typography: $ipsView ? [] : [$this->MapFontSizeField($prefix)],
                 layout: $layout,

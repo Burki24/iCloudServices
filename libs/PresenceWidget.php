@@ -174,7 +174,14 @@ trait PresenceWidget
                 $ipsView,
                 $this->StatusWidgetText(strtolower($prefix)),
                 $style,
-                $ipsView ? $this->StatusWidgetColorGuide() : $this->StatusWidgetTileColorGuide($style),
+                $this->WithToolkitLegend($ipsView ? $this->StatusWidgetColorGuide() : $this->StatusWidgetTileColorGuide($style), $ipsView, [
+                    'info'    => 'Absent members',
+                    'ok'      => 'Present members',
+                    'neutral' => 'Empty member list',
+                    'error'   => 'Connection failure',
+                    'warning' => 'Unknown presence',
+                    'violet'  => 'Selected member outline'
+                ]),
                 output: $items,
                 typography: $typography,
                 layout: $layout,
@@ -278,7 +285,9 @@ trait PresenceWidget
             $this->SendPlainTextResponse(403, 'Access denied.');
             return;
         }
-        $this->SendResponse(200, 'application/json', $this->EncodeVisualizationHTMLJSON($this->StatusWidgetBootstrap(true, $compact)));
+        $payload = $this->StatusWidgetBootstrap(true, $compact);
+        $payload['options']['themeCSS'] .= $this->VisuToolkitStatusCSS(true);
+        $this->SendResponse(200, 'application/json', $this->EncodeVisualizationHTMLJSON($payload));
     }
 
     protected function StatusWidgetText(string $key): string

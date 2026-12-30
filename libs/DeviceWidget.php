@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ICloudServices;
 
+require_once __DIR__ . '/DesignerColorGuide.php';
 require_once __DIR__ . '/helper/IPSViewHTMLPageHelper.php';
 require_once __DIR__ . '/helper/VisualizationThemeConfigurationHelper.php';
 require_once __DIR__ . '/helper/ResponsiveVisualizationHelper.php';
@@ -11,6 +12,7 @@ require_once __DIR__ . '/helper/ResponsiveVisualizationHelper.php';
 /** Device-specific location card; shared rendering, theme and input remain helper-owned. */
 trait DeviceWidget
 {
+    use DesignerColorGuide;
     use \Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
     use \Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
     use \Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;

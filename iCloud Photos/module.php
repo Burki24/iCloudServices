@@ -24,6 +24,14 @@ class iCloudPhotos extends IPSModuleStrict
     protected const VISU_TOOLKIT_ROLES = ['warning'];
     protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['warning'];
 
+    // The existing status-only assignments stay active until a color source is selected.
+    protected const VISU_TOOLKIT_BINDINGS = [
+        'info'    => [],
+        'warning' => ['VisualizationThemeWarningColor', 'IPSViewStyleWarningColor'],
+        'error'   => [],
+        'violet'  => ['VisualizationThemeAccentColor', 'IPSViewStyleAccentColor']
+    ];
+
     private const ACCOUNT_MODULE = '{10BF9A03-98A3-495A-B0FA-A4FA0B1002D5}';
     private const REQUEST_DATA = '{1E60F0BE-03E4-4AA4-A1CE-AA838725A4E2}';
     private const NOTIFICATION_DATA = '{FCE7780F-9520-4E52-92F3-60034FFAED6D}';

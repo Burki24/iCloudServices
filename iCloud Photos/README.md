@@ -43,7 +43,22 @@ das Ressourcenbudget des Kontos gilt für alle diese Instanzen gemeinsam.
 
 ## Bedienung und Designer
 
-**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Warnhinweise der Fotoansicht. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+Bei vorhandener Visu Zentrale erscheint **Farben aus Visu Toolkit** im
+Kachel- und im IPSView-Designer. Wähle je Ausgabe **Farben übernehmen**
+oder bei mehreren Zentralen die gewünschte Instanz und speichere.
+Unter **Farbzuordnung** siehst du die übernommenen Werte. In IPSView gilt
+die Auswahl nur für den eigenen Stil. Stilvorlagen und Medien bleiben unverändert.
+
+Information kennzeichnet das leere Album, Warnung eine fehlende
+Bildvorschau und Fehler eine gestörte Verbindung oder Synchronisierung.
+Violett markiert den Tastaturfokus und die aktive Pausentaste. Fotos und
+Bildunterschriften behalten ihre Darstellung.
+
+Für gelieferte Werte sind die entsprechenden eigenen Farbfelder gesperrt.
+Mit **Aus** gelten wieder deine gespeicherten Farben. Fehlt ein Wert, greift
+die lokale Einstellung für dieses Feld. Bestehende Verknüpfungen behalten
+unter **Bisherige Einstellung (nur Statusfarben)** die bisherige Warnfarbe
+mit Vorrang für eigene Anpassungen.
 
 Im **Kachel-Designer** findest du zuerst **Farben**. Im **IPSView-Designer**
 stehen **Ausgabe und Verbindung** sowie **Stil, Farben und Schrift** am Anfang.

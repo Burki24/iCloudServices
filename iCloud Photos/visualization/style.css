@@ -3,15 +3,17 @@ body { color: var(--symc-text); background: var(--symc-background); }
 #photo-widget { gap: 6px; --symc-responsive-padding: 8px; }
 #photo-frame { flex: 1; min-height: 0; min-width: 0; margin: 0; position: relative; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--symc-border); border-radius: 10px; background: var(--photo-page, var(--symc-surface)); }
 #photo { width: 100%; height: 100%; min-height: 0; position: absolute; inset: 0; object-fit: contain; }
-#empty { margin: 10px; text-align: center; color: var(--symc-subheading); }
+#empty { margin: 10px; text-align: center; color: var(--visu-toolkit-info, var(--symc-subheading)); }
 #photo-toolbar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 #photo-caption { min-width: 0; max-height: 3em; overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
 nav { display: flex; flex: none; gap: 5px; }
 button { min-width: 38px; min-height: 36px; font: inherit; cursor: pointer; border: 1px solid var(--symc-border); border-radius: 7px; background: var(--symc-surface); color: var(--symc-text); }
 button:hover, button[aria-pressed="true"] { background: var(--symc-surface-raised); color: var(--photo-active-text, var(--symc-heading)); }
-button:focus-visible { outline: 2px solid var(--symc-accent); }
+button:focus-visible { outline: 2px solid var(--visu-toolkit-violet, var(--symc-accent)); }
+button[aria-pressed="true"] { border-color: var(--visu-toolkit-violet, var(--symc-border)); }
 button:disabled { opacity: .5; cursor: default; }
-#photo-error { flex: none; margin: 0; max-height: 3em; overflow: auto; font-size: .85rem; color: var(--symc-warning); }
+#photo-error { flex: none; margin: 0; max-height: 3em; overflow: auto; font-size: .85rem; color: var(--visu-toolkit-error, var(--symc-warning)); }
+#photo-error[data-role="warning"] { color: var(--visu-toolkit-warning, var(--symc-warning)); }
 [hidden] { display: none !important; }
 html.ipsview-mode {
     --symc-font-family: var(--ipsview-role-font-family);

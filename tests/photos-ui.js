@@ -72,6 +72,7 @@ const poll = async h => { const entry = [...h.tasks].find(([, task]) => task.ms 
     assert.equal(h.nodes.pause.attributes['aria-pressed'], 'true');
     assert.equal(h.nodes['photo-caption'].scrollTop, 14);
     h.offline(true); await poll(h);
+    assert.equal(h.nodes['photo-error'].attributes['data-role'], 'error');
     assert.equal(h.nodes.photo.src, current, 'A temporary connection loss must keep the current picture.');
     h.offline(false); await poll(h);
     assert.equal(h.nodes.photo.src, current);

@@ -1,6 +1,14 @@
 {
     "translations": {
         "de": {
+            "Current position, device stripe and accuracy circle": "Aktuelle Position, Gerätestreifen und Genauigkeitskreis",
+            "Last known or missing position and offline filter": "Letzte bekannte oder fehlende Position und Offline-Filter",
+            "Empty device list": "Leere Geräteliste",
+            "Online filter": "Online-Filter",
+            "All devices and all positions": "Alle Geräte und alle Positionen",
+            "Map and address notices": "Karten- und Adresshinweise",
+            "Account, connection and sorting errors": "Konto-, Verbindungs- und Sortierfehler",
+            "Selected device and marker outline": "Ausgewähltes Gerät und Markerumrandung",
             "Zone color": "Zonenfarbe",
             "Map zones": "Kartenzonen",
             "Custom zones": "Eigene Zonen",

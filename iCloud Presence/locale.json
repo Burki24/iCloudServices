@@ -1,6 +1,12 @@
 {
     "translations": {
         "de": {
+            "Absent members": "Abwesende Personen",
+            "Present members": "Anwesende Personen",
+            "Empty member list": "Leere Personenliste",
+            "Connection failure": "Verbindungsfehler",
+            "Unknown presence": "Unbekannte Anwesenheit",
+            "Selected member outline": "Umrandung der ausgewählten Person",
             "Schematic tile with example colors. The picture-only view uses status rings instead of text and stripes.": "Schematische Kachel mit Beispielfarben. In der reinen Bildansicht zeigen Ringe den Status anstelle von Text und Streifen.",
             "Background around the cards and behind the summary.": "Hintergrund rund um die Karten und hinter der Zusammenfassung.",
             "Base text color. Card surfaces and borders are derived from it.": "Grundfarbe für Text. Kartenflächen und Rahmen werden daraus abgeleitet.",

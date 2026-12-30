@@ -1,6 +1,10 @@
 {
     "translations": {
         "de": {
+            "Empty album hint": "Hinweis bei leerem Album",
+            "Photo synchronization or connection failure": "Fehler bei der Fotosynchronisierung oder Verbindung",
+            "Preview unavailable": "Vorschau nicht verfügbar",
+            "Focus and active pause button border": "Fokus und Rahmen der aktiven Pausentaste",
             "Donations": "Spenden / Schenkung",
             "You can support the author with a voluntary contribution via PayPal.": "Wenn du den Autor unterstützen möchtest, kannst du freiwillig per PayPal spenden.",
             "iCloud Photos": "iCloud Fotos",

@@ -247,6 +247,7 @@
     let vectorOptions = null;
     let overlay = null;
     let accuracy = null;
+    let pins = [];
     let selected = null;
     let accountFilter = '';
     let statusFilter = 'all';
@@ -349,6 +350,25 @@
         return result;
     }
 
+    // Resolve the live layer separately from the saved design so clearing it restores the map immediately.
+    function markerColors() {
+        const style = global.getComputedStyle?.(global.document.documentElement);
+        return {
+            current: style?.getPropertyValue('--visu-toolkit-blue').trim() || design.currentColor || '#168d80',
+            stale: style?.getPropertyValue('--visu-toolkit-neutral').trim() || design.staleColor || '#b47722'
+        };
+    }
+
+    function updatePins() {
+        const colors = markerColors();
+        for (const pin of pins) pin.defaultColor = pin.stale ? colors.stale : colors.current;
+        overlay?.update(pins, state.zones, {
+            diameter: design.markerDiameter ?? 2 * (design.markerSize || 9), emphasis: 10, selected,
+            border: design.staleMarkerBorderMode ?? (['off', 'custom', 'all'][design.staleBorder] || 'off')
+        });
+        accuracy?.setStyle({color: colors.current});
+    }
+
     function selectDevice(device, focus, open = true) {
         const previous = markers.get(selected);
         if (selected !== device.id && previous && typeof previous.closePopup === 'function') previous.closePopup();
@@ -362,7 +382,7 @@
             if (open) marker.openPopup();
             const radius = device.location.horizontalAccuracy;
             if (typeof radius === 'number' && Number.isFinite(radius) && radius > 0) {
-                accuracy = global.L.circle([device.location.latitude, device.location.longitude], {radius, color: design.currentColor || '#168d80', weight: 1, fillOpacity: 0.08, interactive: false}).addTo(map);
+                accuracy = global.L.circle([device.location.latitude, device.location.longitude], {radius, color: markerColors().current, weight: 1, fillOpacity: 0.08, interactive: false}).addTo(map);
             }
         }
         global.document.querySelectorAll('.device').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.id === selected)));
@@ -507,7 +527,9 @@
             && matchesFilters(device, statusFilter, positionFilter, state, now()));
         if (el('sort')) el('sort').hidden = !canRefresh() || (!ordering.active && allDevices.length < 2);
         if (el('reset-order')) el('reset-order').disabled = !canRefresh() || allDevices.length === 0;
-        const pins = [];
+        pins = [];
+        if (el('status-filter')) el('status-filter').dataset.filter = statusFilter;
+        if (el('position-filter')) el('position-filter').dataset.filter = positionFilter;
         const missingSource = accounts.find(account => account.id === selectedAccount);
         if (!allDevices.some((device) => device.id === selected) && state.success !== false && (!missingSource || missingSource.success !== false)) selected = null;
         el('empty').hidden = devices.length !== 0;
@@ -533,15 +555,11 @@
                 pins.push({
                     id: device.id, name: device.name || text('unknown'), stale, symbol,
                     location: [device.location.latitude, device.location.longitude], popup: popup(device),
-                    initials: symbol === 'initials' ? device.marker.initials : '', color: device.marker?.color,
-                    defaultColor: stale ? (design.staleColor || '#b47722') : (design.currentColor || '#168d80')
+                    initials: symbol === 'initials' ? device.marker.initials : '', color: device.marker?.color
                 });
             }
         });
-        overlay?.update(pins, state.zones, {
-            diameter: design.markerDiameter ?? 2 * (design.markerSize || 9), emphasis: 10, selected,
-            border: design.staleMarkerBorderMode ?? (['off', 'custom', 'all'][design.staleBorder] || 'off')
-        });
+        updatePins();
         el('fit').disabled = markers.size === 0;
         if (!fitted && markers.size > 0) fit();
         if (orderFocus?.orderControl) {
@@ -719,6 +737,7 @@
         if (map) {
             for (const event of ['moveend', 'zoomend', 'popupopen', 'popupclose']) map.on(event, saveView);
         }
+        global.addEventListener('visu-toolkit-colors', updatePins);
         global.addEventListener('pagehide', saveView);
         saveView();
         global.setInterval(render, 30000);

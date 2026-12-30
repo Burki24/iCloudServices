@@ -24,6 +24,16 @@ class iCloudDevice extends IPSModuleStrict
 
     protected const VISU_TOOLKIT_ROLES = ['warning'];
 
+    // The existing status-only assignments stay active until a color source is selected.
+    protected const VISU_TOOLKIT_BINDINGS = [
+        'info'    => [],
+        'ok'      => [],
+        'warning' => ['VisualizationThemeWarningColor'],
+        'error'   => [],
+        'neutral' => [],
+        'violet'  => ['VisualizationThemeAccentColor']
+    ];
+
     private const ACCOUNT_MODULE = '{10BF9A03-98A3-495A-B0FA-A4FA0B1002D5}';
     private const REQUEST_DATA = '{1E60F0BE-03E4-4AA4-A1CE-AA838725A4E2}';
     private const NOTIFICATION_DATA = '{FCE7780F-9520-4E52-92F3-60034FFAED6D}';
@@ -115,7 +125,15 @@ class iCloudDevice extends IPSModuleStrict
                 $form['actions'] = $this->SetFormFieldVisibility($form['actions'], [$field], $this->ReadAttributeString($field) !== '');
             }
             $style = $this->VisualizationThemeFormItems('220px');
-            $form['elements'][] = $this->VisualizationDesignerPanel(false, 'Tile designer', $style, $this->DesignerGuide(false, $style));
+            $guide = $this->WithToolkitLegend($this->DesignerGuide(false, $style), false, [
+                'info'    => 'No known location',
+                'ok'      => 'Online device',
+                'neutral' => 'Offline device',
+                'error'   => 'Device error message',
+                'warning' => 'Old or unavailable location',
+                'violet'  => 'Sound button border'
+            ]);
+            $form['elements'][] = $this->VisualizationDesignerPanel(false, 'Tile designer', $style, $guide);
             $form = $this->VisuToolkitForm($form);
             return $this->EncodeConfigurationForm($form);
         });

@@ -36,6 +36,16 @@ class iCloudPresence extends IPSModuleStrict
     protected const VISU_TOOLKIT_ROLES = ['info', 'ok', 'warning'];
     protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['info', 'ok', 'warning'];
 
+    // The existing status-only assignments stay active until a color source is selected.
+    protected const VISU_TOOLKIT_BINDINGS = [
+        'info'    => ['VisualizationThemeInformationColor', 'IPSViewStyleInformationColor'],
+        'ok'      => ['VisualizationThemeSuccessColor', 'IPSViewStylePositiveColor'],
+        'warning' => ['VisualizationThemeWarningColor', 'IPSViewStyleWarningColor'],
+        'error'   => [],
+        'neutral' => [],
+        'violet'  => ['VisualizationThemeAccentColor', 'IPSViewStyleAccentColor']
+    ];
+
     private const ACCOUNT_MODULE = '{10BF9A03-98A3-495A-B0FA-A4FA0B1002D5}';
     private const MAP_MODULE = '{B67E8FEF-2144-4D93-88D0-FF6FEE4FC92F}';
     private const REQUEST_DATA = '{1E60F0BE-03E4-4AA4-A1CE-AA838725A4E2}';

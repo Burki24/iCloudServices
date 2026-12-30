@@ -6,9 +6,38 @@ const path = require('node:path');
 const helper = process.env.SYMCON_MODULE_HELPER || path.resolve(__dirname, '../../Symcon_ModuleHelper');
 const run = require(path.join(helper, 'tests/map-browser.js'));
 
+const toolkit = process.argv.includes('--toolkit');
+
+async function checkToolkit(frame, tile) {
+    const border = selector => frame.locator(selector).first().evaluate(node => getComputedStyle(node).borderInlineStartColor);
+    const protectedStyle = !tile && await frame.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+    const current = '.device:not(.stale):not(.unlocated)';
+    const pin = () => frame.locator('.location-marker[data-stale="false"] .symbol').first().evaluate(node => getComputedStyle(node).backgroundColor);
+    assert.equal(await pin(), protectedStyle ? 'rgb(22, 141, 128)' : 'rgb(18, 86, 188)');
+    assert.equal(await border(current), protectedStyle ? 'rgb(22, 141, 128)' : 'rgb(18, 86, 188)');
+    assert.equal(await border('.device.stale'), 'rgb(255, 238, 17)', 'A personal marker color has priority.');
+    if (protectedStyle) return;
+    assert.equal(await border('.device.unlocated'), 'rgb(144, 145, 146)');
+    assert.equal(await border(tile ? '#status-filter' : '#status-buttons [aria-pressed="true"]'), 'rgb(85, 68, 51)');
+    if (tile) {
+        const change = colors => frame.evaluate(value => window.handleMessage({type: 'visu-toolkit-status', colors: value}), colors);
+        await frame.locator(current).first().click();
+        const accuracy = frame.locator('path[fill-opacity="0.08"]').first();
+        assert.equal(await accuracy.getAttribute('stroke'), '#1256BC');
+        await change({'--visu-toolkit-blue': '#000102'});
+        assert.equal(await pin(), 'rgb(0, 1, 2)');
+        assert.equal(await accuracy.getAttribute('stroke'), '#000102');
+        assert.equal(await border(current), 'rgb(0, 1, 2)');
+        await change({});
+        assert.equal(await pin(), 'rgb(22, 141, 128)');
+        await frame.locator('#fit').click();
+        assert.equal(await border(current), 'rgb(22, 141, 128)');
+    }
+}
+
 const adapter = {
     root: path.resolve(__dirname, '..'),
-    php: ['tests/map-browser.php'],
+    php: ['tests/map-browser.php', ...(toolkit ? ['--toolkit'] : [])],
     tokenHeader: 'x-woist-token', stateSuffix: '', orderAction: 'ChangeDeviceOrder',
     row: '.device', sort: '#sort',
     items: envelope => envelope.state.devices,
@@ -21,6 +50,7 @@ const adapter = {
     },
     async filter(frame, mode, state) {
         const tile = mode === 'tile';
+        if (toolkit) await checkToolkit(frame, tile);
         const status = frame.locator(tile ? '#status-filter' : '#status-buttons');
         const position = frame.locator('#position-filter');
         const sort = frame.locator('#sort');

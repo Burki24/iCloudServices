@@ -98,7 +98,12 @@ gespeichert hat, übernimmt die aktuelle Adresse aus der IPSView-Ausgabe.
 
 ## Verhalten
 
-WoIst, Anwesenheit, Fotos und die Gerätekachel können passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang. Ohne Verknüpfung bleibt die Darstellung unverändert.
+**Farben aus Visu Toolkit** übernimmt mit einer Auswahl alle passenden Farben
+der Visu Zentrale. WoIst, Anwesenheit und Fotos bieten die Auswahl getrennt
+für Kachel und IPSView an. Beim iCloud-Gerät gilt sie für die Gerätekachel.
+Die Farbzuordnung zeigt die verwendeten Werte und ihre Bedeutung.
+Eigene Farben bleiben gespeichert. Bestehende Verknüpfungen behalten bis
+zum ausdrücklichen Wechsel die bisherige Übernahme der Statusfarben.
 
 Beim iCloud-Gerät gestaltet der **Kachel-Designer** die Standortkarte und
 die Schaltfläche für den Suchton. In der Anwesenheit erklärt die IPSView-

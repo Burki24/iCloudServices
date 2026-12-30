@@ -1,5 +1,22 @@
 # Entwicklungsstand
 
+## Visu Toolkit
+
+Alle vier Designer verwenden die Originalschlüssel des `VisuToolkitHelper`
+ab 1.1.0. Die bisherigen Rollenlisten und Instanzfelder sind weiterhin
+für die Statusauswahl maßgeblich. Eine positive `VisuToolkitColorSource`
+oder `IPSViewVisuToolkitColorSource` aktiviert die Bindungen je Ausgabe.
+Der Standard -1 erhält das bisherige Verhalten. 0 schaltet die Quelle ab.
+Die Gerätekachel hat keine eigene IPSView-Ausgabe.
+
+Die Karte trennt die gespeicherten Markerfarben vom wirksamen Farbschema.
+Änderungen an der Zentrale aktualisieren den IPSView-Zustand ohne neue
+Kontoabfrage. Das Kopieren der Karteneinstellungen überschreibt keine
+automatisch belegten IPSView-Markerfelder. Die Widgets erhalten die
+zusätzlichen CSS-Variablen über ihre authentifizierten Modellantworten.
+`tests/visu-toolkit.php` prüft die sieben Ausgaben mit einer simulierten
+Zentrale. `node tests/map-browser.js --toolkit` prüft die Karte im Browser.
+
 ## Gerätekachel
 
 Der Kachel-Designer verwendet die fünf sichtbaren Rollen der Gerätesuche.

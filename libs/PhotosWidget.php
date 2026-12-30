@@ -181,7 +181,7 @@ trait PhotosWidget
                     ? $this->ReadLocalPhotoImagePage($request['id'] ?? '', $request['version'] ?? '', $request['page'] ?? 0)
                     : $this->ReadPhotoWidget($request['operation'], $request['offset'] ?? 0, $request['id'] ?? '');
                 if (($result['success'] ?? false) && $request['operation'] === 'model') {
-                    $result['options'] = $this->PhotoBootstrap(($request['view'] ?? 'tile') === 'ipsview', true)['options'];
+                    $result['options'] = $this->PhotoModelOptions(($request['view'] ?? 'tile') === 'ipsview');
                 }
                 $this->CloudDebugResponse(($result['success'] ?? false) ? 200 : (($result['revoked'] ?? false) ? 403 : 503), 'application/json', json_encode($result, JSON_THROW_ON_ERROR), __FUNCTION__, __LINE__);
             } catch (\Throwable) {
@@ -228,7 +228,12 @@ trait PhotosWidget
                 $ipsView,
                 $this->Translate($ipsView ? 'IPSView designer' : 'Tile designer'),
                 $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems(),
-                $this->PhotoColorGuide($ipsView),
+                $this->WithToolkitLegend($this->PhotoColorGuide($ipsView), $ipsView, [
+                    'info'    => 'Empty album hint',
+                    'error'   => 'Photo synchronization or connection failure',
+                    'warning' => 'Preview unavailable',
+                    'violet'  => 'Focus and active pause button border'
+                ]),
                 output: $items,
                 layout: $layout
             );
@@ -274,6 +279,16 @@ trait PhotosWidget
         return is_array($parts) && in_array($parts['scheme'] ?? '', ['http', 'https'], true) && !empty($parts['host'])
             && !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['query']) && !isset($parts['fragment'])
             && ($parts['path'] ?? '') === '' && !preg_match('/[\x00-\x20\x7f]/', $url);
+    }
+
+    /** Live options for the authenticated model response without reading the album twice. */
+    private function PhotoModelOptions(bool $ipsView): array
+    {
+        $options = $this->PhotoBootstrap($ipsView, true)['options'];
+        if ($ipsView) {
+            $options['themeCSS'] .= $this->VisuToolkitStatusCSS(true);
+        }
+        return $options;
     }
 
     private function PhotoBootstrap(bool $ipsView, bool $publicShell = false): array

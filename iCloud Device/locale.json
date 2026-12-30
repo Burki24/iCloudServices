@@ -1,6 +1,12 @@
 {
     "translations": {
         "de": {
+            "No known location": "Kein bekannter Standort",
+            "Online device": "Gerät online",
+            "Offline device": "Gerät offline",
+            "Device error message": "Gerätefehlermeldung",
+            "Old or unavailable location": "Veralteter oder nicht verfügbarer Standort",
+            "Sound button border": "Rahmen der Taste für die Tonwiedergabe",
             "Donations": "Spenden / Schenkung",
             "You can support the author with a voluntary contribution via PayPal.": "Wenn du den Autor unterstützen möchtest, kannst du freiwillig per PayPal spenden.",
             "Device ID": "Geräte-ID",

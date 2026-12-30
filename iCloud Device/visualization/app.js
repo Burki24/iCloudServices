@@ -22,6 +22,8 @@
         root.style.setProperty('--symc-tile-header-inset', Math.max(0, Math.min(100, Number(payload.options.tileHeaderInset) || 0)) + 'px');
         text('device-name', state.name || tr('Find phone'));
         text('device-model', state.model || '');
+        root.dataset.status = state.available ? (state.online ? 'online' : 'offline') : '';
+        root.dataset.location = location ? 'known' : 'missing';
         const status = state.available ? tr(state.online ? 'Online' : 'Offline') : '';
         text('device-status', [status, Number.isFinite(state.battery) ? tr('BatteryLevel') + ': ' + Math.round(state.battery) + ' %' : ''].filter(Boolean).join(' · '));
         text('location-label', tr('Last known location'));

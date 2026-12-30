@@ -7,8 +7,12 @@ p { margin: .5rem 0; line-height: 1.45; }
 h2 { font-size: 1rem; margin: 0; color: var(--symc-heading); }
 section { padding: .85rem; margin-block: .8rem; border: 1px solid var(--symc-border); border-radius: var(--symc-radius-small); background: var(--symc-surface); }
 #location-value { font-size: 1.05rem; }
-#location-warning, #device-error { color: var(--symc-warning); }
-button { min-height: var(--symc-responsive-touch-target); width: 100%; padding: .6rem 1rem; border: 1px solid var(--symc-border-strong); border-radius: var(--symc-radius-small); background: var(--symc-accent-soft); color: var(--symc-text); cursor: pointer; }
+#device-widget[data-status="online"] #device-status { color: var(--visu-toolkit-ok, var(--symc-muted)); }
+#device-widget[data-status="offline"] #device-status { color: var(--visu-toolkit-neutral, var(--symc-muted)); }
+#device-widget[data-location="missing"] #location-value { color: var(--visu-toolkit-info, var(--symc-text)); }
+#location-warning { color: var(--visu-toolkit-warning, var(--symc-warning)); }
+#device-error { color: var(--visu-toolkit-error, var(--symc-warning)); }
+button { min-height: var(--symc-responsive-touch-target); width: 100%; padding: .6rem 1rem; border: 1px solid var(--visu-toolkit-violet, var(--symc-border-strong)); border-radius: var(--symc-radius-small); background: color-mix(in srgb, var(--visu-toolkit-violet, var(--symc-accent)) 18%, transparent); color: var(--symc-text); cursor: pointer; }
 button:hover:not(:disabled) { background: var(--symc-surface-hover); }
 button:disabled { opacity: .6; cursor: default; }
 [hidden] { display: none !important; }
