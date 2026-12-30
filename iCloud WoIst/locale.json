@@ -64,6 +64,8 @@
             "Unknown": "Unbekannt",
             "Tile designer": "Kachel-Designer",
             "IPSView designer": "IPSView-Designer",
+            "Device status on opening": "Gerätestatus beim Öffnen",
+            "A status filter saved on the device takes precedence.": "Ein auf dem Gerät gespeicherter Statusfilter hat Vorrang.",
             "Use Tile design": "Kachel-Design verwenden",
             "Independent settings apply when Use Tile design is disabled.": "Eigene Einstellungen gelten, wenn Kachel-Design verwenden deaktiviert ist.",
             "Copy saved Tile design and edit independently": "Gespeichertes Kachel-Design kopieren und unabhängig bearbeiten",

@@ -61,6 +61,7 @@ trait WoIstDesign
 
     private function RegisterWoIstDesignProperties(): void
     {
+        $this->RegisterPropertyString('IPSViewDefaultStatus', 'all');
         $this->RegisterPropertyBoolean('IPSViewUseTileDesign', true);
         foreach (['Tile', 'IPSView'] as $prefix) {
             $this->RegisterOpenFreeMapProperties($prefix);
@@ -82,6 +83,12 @@ trait WoIstDesign
                 $items = $this->IPSViewHTMLPageFormItems();
                 $items[] = ['type' => 'ValidationTextBox', 'name' => 'IPSViewServerURL', 'caption' => 'Symcon server URL for IPSView (optional)'];
                 $items[] = ['type' => 'Label', 'caption' => 'Use the reachable HTTP(S) server origin without a path. Required when IPSView does not provide an HTTP(S) page origin.'];
+                $items[] = ['type' => 'Select', 'name' => 'IPSViewDefaultStatus', 'caption' => 'Device status on opening', 'options' => [
+                    ['caption' => 'All', 'value' => 'all'],
+                    ['caption' => 'Online', 'value' => 'online'],
+                    ['caption' => 'Offline', 'value' => 'offline']
+                ]];
+                $items[] = ['type' => 'Label', 'caption' => 'A status filter saved on the device takes precedence.'];
                 $items[] = ['type' => 'CheckBox', 'name' => 'IPSViewUseTileDesign', 'caption' => 'Use Tile map settings',
                     'onChange'     => 'ICWI_UpdateIPSViewDesignAvailability($id, $IPSViewUseTileDesign);'];
                 $items[] = ['type' => 'Label', 'caption' => 'Map settings can follow Tile; IPSView colors and typography are configured independently.'];

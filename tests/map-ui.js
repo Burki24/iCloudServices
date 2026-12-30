@@ -29,6 +29,7 @@ class Element {
     replaceChildren() { this.children = []; }
     setAttribute(name, value) { this.attrs[name] = value; }
     addEventListener(name, action) { this.events[name] = action; }
+    click() { this.events.click(); }
 }
 
 
@@ -456,3 +457,34 @@ assert.equal(api.matchesFilters({...onlineOld, online: false, location: {...onli
 assert.equal(api.markerCaption({model: 'Apple Watch', marker: {symbol: 'auto'}}), '⌚');
 assert.equal(api.matchesFilters({online: true}, 'online', 'noLocation', {}, 110), true);
 assert.equal(api.matchesFilters({online: true}, 'offline', 'noLocation', {}, 110), false);
+
+// IPSView first serves an empty shell. The first device update must respect its initial status.
+const statusState = {success: true, devices: [
+    {id: 'on', name: 'Connected', online: true}, {id: 'off', name: 'Disconnected', online: false}
+]};
+function openStatusPage(defaultStatus, storage) {
+    const buttons = elements['status-buttons'] = new Element();
+    const options = {viewStateKey: 'status-test', defaultStatus};
+    elements['woist-bootstrap'].textContent = JSON.stringify({mode: 'ipsview', options, state: {success: false, devices: []}});
+    const page = {...window, get localStorage() { if (!storage) throw new Error('Blocked'); return storage; }};
+    vm.runInNewContext(source, {window: page, Date, Map, Set, Promise, URL, console});
+    page.handleMessage({state: statusState});
+    return {
+        active: () => buttons.children.find(button => button.attrs['aria-pressed'] === 'true').value,
+        click: value => buttons.children.find(button => button.value === value).click(),
+        update: () => page.handleMessage({state: statusState})
+    };
+}
+const restricted = openStatusPage('online');
+assert.equal(restricted.active(), 'online');
+assert.equal(elements['device-list'].children.length, 1);
+restricted.click('all');
+restricted.update();
+assert.equal(restricted.active(), 'all');
+assert.equal(elements['device-list'].children.length, 2);
+assert.equal(openStatusPage('online').active(), 'online', 'A blocked client reapplies the default on reopening.');
+assert.equal(openStatusPage('invalid').active(), 'all');
+const writable = openStatusPage('offline', localValues);
+assert.equal(writable.active(), 'offline');
+writable.click('all');
+assert.equal(openStatusPage('offline', localValues).active(), 'all', 'An explicit saved All takes precedence.');

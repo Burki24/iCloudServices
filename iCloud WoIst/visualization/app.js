@@ -200,7 +200,7 @@
                     const value = JSON.parse(environment.localStorage.getItem(name));
                     if (!value || typeof value !== 'object') return null;
                     return {
-                        status: statuses.includes(value.status) ? value.status : 'all',
+                        status: statuses.includes(value.status) ? value.status : null,
                         position: positionChoices.includes(value.position) ? value.position : 'all',
                         account: typeof value.account === 'string' && /^[0-9]{1,10}$/.test(value.account) ? value.account : ''
                     };
@@ -643,7 +643,8 @@
         filtersMemory = filterMemory(global, key, outputMode, viewID);
         const saved = filtersMemory?.read();
         accountFilter = saved?.account ?? restoredView?.filter ?? '';
-        statusFilter = saved?.status ?? 'all';
+        const defaultStatus = bootstrap.options?.defaultStatus;
+        statusFilter = saved?.status ?? (outputMode === 'ipsview' && statuses.includes(defaultStatus) ? defaultStatus : 'all');
         positionFilter = saved?.position ?? 'all';
         if (restoredView && Number.isFinite(restoredView.scroll)) el('woist-devices').scrollTop = restoredView.scroll;
         configureTileHeader(bootstrap.options || {});

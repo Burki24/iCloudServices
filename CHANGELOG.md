@@ -2,6 +2,8 @@
 
 ## Neu
 
+- **iCloud WoIst** kann in IPSView beim Öffnen alle Geräte, nur Online-Geräte
+  oder nur Offline-Geräte anzeigen. Ein lokal gespeicherter Statusfilter hat Vorrang.
 - **iCloud WoIst** merkt sich die Filter für Status, Position und Konto auf
   dem jeweiligen Gerät und stellt sie beim erneuten Öffnen wieder her.
 - **iCloud WoIst** übernimmt bei „Systemstandard“ die Schriftfamilie der
