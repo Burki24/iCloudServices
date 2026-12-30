@@ -19,7 +19,7 @@ require_once __DIR__ . '/IPSViewControlThemeHelper.php';
  * collapsed advanced section exposes all known native IPSView color fields grouped by family.
  * Disabled native overrides always inherit their current semantic base color.
  *
- * @version 1.1.3
+ * @version 1.1.4
  */
 trait IPSViewStyleConfigurationHelper
 {
@@ -97,7 +97,7 @@ trait IPSViewStyleConfigurationHelper
     ];
 
     /**
-     * Stages the base style and shows the editable native override fields.
+     * Stages the visible style fields and reveals native overrides only when offered.
      * @return void
      */
     public function IPSViewStageCustomStyle(): void
