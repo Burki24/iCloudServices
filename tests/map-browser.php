@@ -16,9 +16,9 @@ for ($index = 0; $index < 27; $index++) {
     $device['id'] = 'fixture-' . $index;
     $device['name'] = sprintf('Test %02d', $index);
     $device['model'] = 'iPhone';
-    $device['deviceStatus'] = $index === 3 ? 201 : 200;
+    $device['deviceStatus'] = in_array($index, [3, 5], true) ? 201 : 200;
     $device['location']['timestamp'] = $now;
-    $device['location']['isOld'] = $index === 1;
+    $device['location']['isOld'] = in_array($index, [1, 5], true);
     if ($index === 2) {
         $device['location'] = null;
     } elseif ($index > 4) {

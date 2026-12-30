@@ -6,6 +6,9 @@ const token = 'b'.repeat(64);
 const configuration = {url: 'https://symcon.example.invalid/hook/map/page', token, title: 'WoIst', error: 'Configure server URL.'};
 const opaque = {protocol: 'data:', origin: 'null'};
 assert.equal(pageURL(configuration, opaque), configuration.url + '#token=' + token);
+const scoped = {...configuration, forwardViewID: true};
+assert.equal(pageURL(scoped, {...opaque, search: '?viewID=12345&other=private'}), configuration.url + '#token=' + token + '&view=12345');
+assert.equal(pageURL(scoped, {...opaque, search: '?viewID=bad'}), configuration.url + '#token=' + token);
 const location = {protocol: 'https:', origin: 'https://symcon.example.invalid'};
 assert.equal(pageURL({...configuration, url: '/hook/map/page'}, location), configuration.url + '#token=' + token);
 for (const url of ['/hook/map/page', '//foreign.example.invalid/page', 'javascript:alert(1)', 'https://user:pass@example.invalid/page', 'https://example.invalid/page?token=secret', 'https://example.invalid/page#other']) {

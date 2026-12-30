@@ -223,6 +223,22 @@ assert.equal(map.center, centerBeforeResize, 'Resizing restores the exact center
 assert.equal(map.zoom, zoomBeforeResize);
 // Reconstruct the application exactly as a native host does after reconnect.
 const sessionValues = new Map();
+const localValues = new Map();
+const client = {localStorage: localValues, location: {search: '?visuID=10000'}};
+localValues.getItem = key => localValues.get(key) || null;
+localValues.setItem = (key, value) => localValues.set(key, value);
+const preferences = api.filterMemory(client, 'ICWI:one', 'ipsview');
+preferences.write('offline', 'current', '12500');
+assert.deepEqual(api.filterMemory(client, 'ICWI:one', 'ipsview').read(), {status: 'offline', position: 'current', account: '12500'});
+assert.equal(api.filterMemory(client, 'ICWI:two', 'ipsview').read(), null);
+assert.equal(api.filterMemory(client, 'ICWI:one', 'symcon').read(), null);
+assert.equal(api.filterMemory(client, 'ICWI:one', 'ipsview', '20000').read(), null);
+assert.equal(api.filterMemory({...client, localStorage: {getItem: () => null}}, 'ICWI:one', 'ipsview').read(), null);
+const blocked = api.filterMemory({get localStorage() { throw new Error('Blocked'); }}, 'ICWI:one', 'ipsview');
+assert.equal(blocked.read(), null);
+assert.doesNotThrow(() => blocked.write('online', 'all', ''));
+localValues.set([...localValues.keys()][0], '{bad');
+assert.equal(preferences.read(), null);
 window.sessionStorage = {getItem(key) { return sessionValues.get(key) || null; }, setItem(key, value) { sessionValues.set(key, value); }};
 window.location = {search: '?visuID=10000&visuUsername=synthetic'};
 window.SymconOpenFreeMap.createViewState = require('../libs/helper/maps/openfreemap.js').createViewState;

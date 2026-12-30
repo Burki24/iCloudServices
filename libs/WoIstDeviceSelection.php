@@ -66,6 +66,12 @@ trait WoIstDeviceSelection
         return $settings;
     }
 
+    private function WoIstDisplayName(array $device, array $styles): string
+    {
+        $alias = $styles[$device['selectionKey'] ?? '']['alias'] ?? '';
+        return $alias !== '' ? $alias : (is_string($device['name'] ?? null) ? $device['name'] : '');
+    }
+
     private function FilterWoIstDeviceData(array $data): array
     {
         $devices = is_array($data['devices'] ?? null) ? $data['devices'] : [];

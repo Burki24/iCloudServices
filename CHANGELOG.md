@@ -2,6 +2,8 @@
 
 ## Neu
 
+- **iCloud WoIst** merkt sich die Filter für Status, Position und Konto auf
+  dem jeweiligen Gerät und stellt sie beim erneuten Öffnen wieder her.
 - **iCloud WoIst** übernimmt bei „Systemstandard“ die Schriftfamilie der
   IPSView-View, in der die Karte eingebunden ist. Eine eigene Schrift in der
   Instanz hat Vorrang. Schriftgröße und Skalierung bleiben erhalten.
@@ -30,6 +32,8 @@
 
 ## Fixes
 
+- **iCloud WoIst** sortiert alphabetisch nach den angezeigten Gerätenamen.
+  Auch bei aktivem Filter mit nur einem Treffer bleibt die Sortierung erreichbar.
 - **iCloud WoIst** lädt die IPSView-Karte auch mit Roboto und anderen
   eingebetteten Schriftarten wieder. Die Seite enthält die gewählte Schrift nur einmal.
 - **iCloud Konto:** Nach Ablauf der Sitzung oder einer Sperrantwort mit

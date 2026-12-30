@@ -43,10 +43,21 @@ const adapter = {
         }
         await sort.click();
         await choose('offline');
+        await position.selectOption({value: 'current'});
         assert.ok(await sort.isVisible(), 'A filtered list must still allow leaving sort mode');
         await sort.click();
-        assert.ok(await sort.isHidden());
-        await choose('online');
+        assert.ok(await sort.isVisible(), 'The shared alphabetical reset must remain reachable with one visible device.');
+        await position.selectOption({value: 'all'});
+        for (const [value, first, second, count] of [['offline', 'Test 03', 'Test 05', 2], ['online', 'Test 00', 'Test 01', 25]]) {
+            await choose(value);
+            await sort.click();
+            await frame.locator('[data-order-control="down"]').first().click();
+            await frame.waitForFunction(name => document.querySelector('.device-name')?.textContent.includes(name), second);
+            await frame.locator('#reset-order').click();
+            await frame.waitForFunction(name => document.querySelector('.device-name')?.textContent.includes(name), first);
+            assert.equal(await frame.locator('.device').count(), count, 'Alphabetical reset must preserve the ' + value + ' filter.');
+            await sort.click();
+        }
         if (tile) {
             const design = changes => frame.evaluate(([snapshot, changes]) => {
                 Object.assign(snapshot.options.design, changes);
@@ -69,6 +80,26 @@ const adapter = {
             await position.selectOption({value: fix});
             assert.equal(await frame.locator('.device').count(), 1);
             assert.ok((await frame.locator('.device-name').innerText()).includes(name));
+        }
+        // Recreate the full output including the IPSView loader, as when returning to the page.
+        const page = frame.page();
+        await page.evaluate(() => {
+            const copy = document.createElement('iframe');
+            copy.id = 'returning-view';
+            copy.src = '/output';
+            document.body.appendChild(copy);
+        });
+        const outer = page.frameLocator('#returning-view');
+        const returned = tile ? outer : outer.frameLocator('#ipsview-page');
+        try {
+            await returned.locator('.device-name').first().waitFor();
+            assert.equal(await returned.locator('#position-filter').inputValue(), 'current');
+            assert.equal(tile ? await returned.locator('#status-filter').inputValue()
+                : await returned.locator('#status-buttons [aria-pressed="true"]').getAttribute('value'), 'offline');
+            assert.equal(await returned.locator('.device').count(), 1);
+            assert.ok((await returned.locator('.device-name').innerText()).includes('Test 03'));
+        } finally {
+            await page.locator('#returning-view').evaluate(node => node.remove());
         }
         await choose('all');
         await position.selectOption({value: 'all'});

@@ -18,6 +18,11 @@
             if (!absolute && url.origin !== origin) return null;
             // A fragment reaches only the widget document, never the HTTP server or tile provider.
             url.hash = 'token=' + configuration.token;
+            if (configuration.forwardViewID) {
+                const query = new URLSearchParams(location.search || '');
+                const view = query.get('viewID') || query.get('viewId') || query.get('visuID');
+                if (/^[1-9][0-9]{0,9}$/.test(view)) url.hash += '&view=' + view;
+            }
             return url.href;
         } catch (_) { return null; }
     }

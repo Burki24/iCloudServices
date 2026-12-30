@@ -32,8 +32,13 @@ trait WoIstDeviceOrder
                     if (count($devices) > 4096) {
                         throw new \LengthException();
                     }
-                    usort($devices, static fn (array $left, array $right): int => strnatcasecmp($left['name'] ?? '', $right['name'] ?? '') ?: strcmp($left['selectionKey'], $right['selectionKey']));
-                    $order = array_column($devices, 'selectionKey');
+                    $styles = $this->WoIstMarkerSettings();
+                    $names = [];
+                    foreach ($devices as $device) {
+                        $names[$device['selectionKey']] = $this->WoIstDisplayName($device, $styles);
+                    }
+                    $order = array_keys($names);
+                    usort($order, static fn (string $left, string $right): int => strnatcasecmp($names[$left], $names[$right]) ?: strcmp($left, $right));
                 } else {
                     if (!is_array($operation) || count($operation) !== 2 || !is_string($operation['device'] ?? null) || !is_string($operation['before'] ?? null)
                         || !in_array($operation['device'], $available, true) || ($operation['before'] !== '' && !in_array($operation['before'], $available, true))

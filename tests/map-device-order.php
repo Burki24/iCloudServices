@@ -46,6 +46,14 @@ foreach (['{bad', '{}', '[]', str_repeat('x', 1025), json_encode(['device' => 'a
 }
 $check($map->ChangeDeviceOrder('{"reset":true}'), 'Alphabetical reset must be explicit and supported.');
 $check($read()['devices'][0]['name'] === 'Later', 'Reset uses natural alphabetical names across accounts.');
+IPS_SetProperty($mapID, 'SelectedDevices', json_encode([
+    ['DeviceKey' => $key($firstAccount), 'Alias' => 'Phone 10'],
+    ['DeviceKey' => $key($secondAccount), 'Alias' => 'Phone 2'],
+    ['DeviceKey' => $laterKey, 'Alias' => 'Watch']
+], JSON_THROW_ON_ERROR));
+IPS_ApplyChanges($mapID);
+$check($map->ChangeDeviceOrder('{"reset":true}'), 'A reset with custom display names must succeed.');
+$check(array_column($read()['devices'], 'name') === ['Phone 2', 'Phone 10', 'Watch'], 'Alphabetical order must use the visible names and natural numbers.');
 $transport = json_decode($attribute->invoke($map, 'IPSViewTransportState'), true, 512, JSON_THROW_ON_ERROR);
 $check(array_column($transport['state']['devices'], 'orderKey') === array_column($read()['devices'], 'orderKey'), 'IPSView and native tiles receive the same order.');
 $check($attribute->invoke($map, 'IPSViewTransportToken') === $initialOrderToken && $map->GetIPSViewHTML() === $orderLoader, 'Ordering does not rotate access credentials or reload IPSView.');

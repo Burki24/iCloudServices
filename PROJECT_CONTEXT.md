@@ -3643,3 +3643,17 @@ Im hellen IPSView-Browsertest stammt Roboto aus einer synthetischen 7.0-View.
 Chromium 158 lud sie einmal. Der erneute Durchlauf über alle 24 Kombinationen
 bestätigte Zoom und Listenscrollen in beide Richtungen. Die Auslieferung der
 Medienereignisse im laufenden Symcon und der native Client bleiben ungeprüft.
+
+### Gerätefilter und alphabetische Reihenfolge
+
+Status, Position und Konto liegen im lokalen Speicher des Clientprofils.
+Der Schlüssel trennt WoIst-Instanz, Ausgabe und die vom Host gelieferte
+numerische View-ID. Ohne ID teilen mehrere Einbettungen derselben Ausgabe
+im selben Profil ihre Auswahl. Die alphabetische Reihenfolge bleibt für
+die Instanz gemeinsam und verwendet die sichtbaren Namen.
+
+Chromium 158 bestand die 24 Größen- und Designkombinationen mit Mausrad
+über Karte und Liste. Kachel und IPSView behielten Online und Offline
+beim Verschieben und alphabetischen Sortieren. Eine neue Einbettung stellte
+Offline und die aktuelle Position wieder her. Die Übergabe der View-ID und
+die Speicherdauer im nativen Windows-Client sind noch ungeprüft.

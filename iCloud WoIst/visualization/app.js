@@ -63,10 +63,11 @@
         try {
             const url = new URL(environment.location.href);
             if (!/^https?:$/.test(url.protocol)) return result;
-            const match = /^#token=([a-f0-9]{64})$/i.exec(url.hash);
+            const match = /^#token=([a-f0-9]{64})(?:&view=([1-9][0-9]{0,9}))?$/i.exec(url.hash);
             url.hash = '';
             environment.history.replaceState(null, '', url.pathname + url.search);
             if (match) result.token = match[1];
+            if (match?.[2]) result.viewID = match[2];
         } catch (_) { /* Fail closed if the credential cannot be removed. */ }
         return result;
     }
@@ -184,6 +185,35 @@
 
     const controls = global.SymconMapControls || require('../../libs/helper/maps/controls.js');
 
+    const statuses = ['all', 'online', 'offline'];
+    const positionChoices = ['all', 'current', 'stale', 'noLocation'];
+
+    // Keep filters independent of the short-lived camera state. Never persist URLs or device data.
+    function filterMemory(environment, key, mode, viewID) {
+        if (typeof key !== 'string' || !key || key.length > 256) return null;
+        const query = typeof URLSearchParams === 'function' && new URLSearchParams(environment.location?.search || '');
+        const view = viewID || (query && (query.get('viewID') || query.get('viewId') || query.get('visuID')));
+        const name = 'woist-filters:v1:' + JSON.stringify([key, mode, /^[1-9][0-9]{0,9}$/.test(view) ? view : '']);
+        return {
+            read() {
+                try {
+                    const value = JSON.parse(environment.localStorage.getItem(name));
+                    if (!value || typeof value !== 'object') return null;
+                    return {
+                        status: statuses.includes(value.status) ? value.status : 'all',
+                        position: positionChoices.includes(value.position) ? value.position : 'all',
+                        account: typeof value.account === 'string' && /^[0-9]{1,10}$/.test(value.account) ? value.account : ''
+                    };
+                } catch (_) { return null; }
+            },
+            write(status, position, account) {
+                try {
+                    environment.localStorage.setItem(name, JSON.stringify({status, position, account}));
+                } catch (_) { /* Private or restricted WebViews can still filter in memory. */ }
+            }
+        };
+    }
+
     function matchesFilters(device, status, position, state, time) {
         const activity = device.online === true ? 'online' : device.online === false ? 'offline' : '';
         const quality = !validLocation(device.location) ? 'noLocation'
@@ -204,7 +234,7 @@
         return ({phone: '📱', watch: '⌚', tablet: '▯', computer: '💻'})[kind] || '';
     }
 
-    const api = {matchesFilters, markerCaption, validLocation, ageSeconds, isStale, parseState, transportURL, consumeFragmentToken, createIPSViewTransport};
+    const api = {matchesFilters, filterMemory, markerCaption, validLocation, ageSeconds, isStale, parseState, transportURL, consumeFragmentToken, createIPSViewTransport};
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (!global.document) return;
 
@@ -220,6 +250,8 @@
     let selected = null;
     let accountFilter = '';
     let statusFilter = 'all';
+    let positionFilter = 'all';
+    let filtersMemory;
     let selectedAccount = '';
     let fitted = false;
     let ready = false;
@@ -443,7 +475,10 @@
         const accounts = Array.isArray(state.accounts) ? state.accounts : [];
         const filter = el('account-filter');
         if (filter) {
-            if (accounts.length && accountFilter && !accounts.some(account => account.id === accountFilter)) accountFilter = '';
+            if (accounts.length && accountFilter && !accounts.some(account => account.id === accountFilter)) {
+                accountFilter = '';
+                filtersMemory?.write(statusFilter, positionFilter, accountFilter);
+            }
             const choices = accounts.map(account => [account.id,
                 String(account.name || text('unknown')) + (account.success === false ? ' · ' + text('unavailableAccount') : '')]);
             controls.syncChoices(filter, [['', text('allAccounts')], ...choices], accountFilter);
@@ -466,8 +501,8 @@
         if (accuracy && map) { map.removeLayer(accuracy); accuracy = null; }
         const allDevices = state.devices.filter((device) => device && typeof device === 'object');
         const devices = allDevices.filter(device => (!accountFilter || device.accountId === accountFilter)
-            && matchesFilters(device, statusFilter, el('position-filter')?.value, state, now()));
-        if (el('sort')) el('sort').hidden = !canRefresh() || (!ordering.active && devices.length < 2);
+            && matchesFilters(device, statusFilter, positionFilter, state, now()));
+        if (el('sort')) el('sort').hidden = !canRefresh() || (!ordering.active && allDevices.length < 2);
         if (el('reset-order')) el('reset-order').disabled = !canRefresh() || allDevices.length === 0;
         const pins = [];
         const missingSource = accounts.find(account => account.id === selectedAccount);
@@ -549,20 +584,31 @@
         render();
     };
 
+    function filtersChanged() {
+        if (!ready) return;
+        filtersMemory?.write(statusFilter, positionFilter, accountFilter);
+        render();
+    }
+
     function setupControls(key) {
         const buttons = outputMode === 'ipsview';
         const status = el(buttons ? 'status-buttons' : 'status-filter');
         if (status) controls.bindFilter(status, {
             label: text('status'), buttons,
-            choices: ['all', 'online', 'offline'].map(value => [value, text(value)]),
-            change(value) { statusFilter = value; render(); }
+            choices: statuses.map(value => [value, text(value)]),
+            change(value) { statusFilter = value; filtersChanged(); }
         });
+        if (status && buttons && statusFilter !== 'all') {
+            // Let the shared button group restore its own active button and ARIA state.
+            Array.from(status.children).find(button => button.value === statusFilter)?.click();
+        } else if (status && !buttons) status.value = statusFilter;
         const position = el('position-filter');
         if (position) controls.bindFilter(position, {
-            label: text('position'), change: render,
-            choices: ['all', 'current', 'stale', 'noLocation'].map(value =>
+            label: text('position'), change(value) { positionFilter = value; filtersChanged(); },
+            choices: positionChoices.map(value =>
                 [value, value === 'all' ? text('position') + ': ' + text(value) : text(value)])
         });
+        if (position) position.value = positionFilter;
         const panel = el('woist-devices');
         ordering = controls.createOrder({
             list: el('device-list'), panel, toggle: el('sort'), reset: el('reset-order'), render,
@@ -587,16 +633,22 @@
         const transportConfiguration = bootstrap.mode === 'ipsview'
             ? consumeFragmentToken((bootstrap.options || {}).ipsViewTransport, global) : null;
         outputMode = bootstrap.mode || '';
+        const key = bootstrap.options?.viewStateKey;
+        const viewID = transportConfiguration?.viewID;
         if (global.SymconOpenFreeMap && global.SymconOpenFreeMap.createViewState) {
-            viewMemory = global.SymconOpenFreeMap.createViewState((bootstrap.options || {}).viewStateKey, global);
+            viewMemory = global.SymconOpenFreeMap.createViewState(key && viewID ? key + ':view:' + viewID : key, global);
         }
         const restoredView = viewMemory && viewMemory.read();
         pendingViewSelection = restoredView;
-        accountFilter = restoredView && typeof restoredView.filter === 'string' ? restoredView.filter : '';
+        filtersMemory = filterMemory(global, key, outputMode, viewID);
+        const saved = filtersMemory?.read();
+        accountFilter = saved?.account ?? restoredView?.filter ?? '';
+        statusFilter = saved?.status ?? 'all';
+        positionFilter = saved?.position ?? 'all';
         if (restoredView && Number.isFinite(restoredView.scroll)) el('woist-devices').scrollTop = restoredView.scroll;
         configureTileHeader(bootstrap.options || {});
         labels = Object.assign({}, fallback, bootstrap.labels || {});
-        setupControls((bootstrap.options || {}).viewStateKey);
+        setupControls(key);
         state = parseState(bootstrap.state) || state;
         configureDesign(bootstrap.options?.design || {});
         ['title', 'refresh', 'fit'].forEach((key) => { el(key).textContent = text(key); });
@@ -634,7 +686,7 @@
         ready = true;
         if (el('account-filter')) el('account-filter').addEventListener('change', () => {
             accountFilter = el('account-filter').value;
-            render();
+            filtersChanged();
         });
         el('woist-devices').addEventListener('scroll', saveView, {passive: true});
         el('fit').addEventListener('click', fit);

@@ -60,13 +60,25 @@ Im **Kachel-Designer** zeigt die **Farbzuordnung der Kachel**, wo die Farben wir
 
 Unter **Geräte** wählst du **Alle**, **Online** oder **Offline**. In der Kachel
 öffnest du dazu das Auswahlmenü, in IPSView tippst du direkt auf den Status.
-Daneben erscheint **Sortieren**, sobald mindestens zwei Geräte sichtbar sind.
+Daneben erscheint **Sortieren**, sobald die Liste vor dem Filtern mindestens
+zwei Geräte enthält. Die Taste bleibt auch bei nur einem Treffer erreichbar.
 Bei ausgeblendeter Geräteliste findest du die Filter über der Karte.
 
 Der Status stammt aus dem Kontocache. Mit **Position** kannst du zusätzlich
 nach aktuellen, letzten bekannten oder fehlenden Positionen filtern. Ein Gerät
 kann online sein und eine alte Position haben. Beide Filter lassen sich mit
 dem Kontofilter kombinieren und wirken auf Karte und Liste.
+
+WoIst merkt sich Status, Position und Konto im lokalen Speicher des jeweiligen
+Browser- oder Clientprofils. Beim erneuten Öffnen gilt wieder deine letzte
+Auswahl. Eine Änderung am PC lässt die Auswahl am Tablet unverändert.
+Mit **Alle** stellst du den jeweiligen Filter zurück.
+
+Jede WoIst-Instanz hat getrennte Einstellungen für Kachel und IPSView.
+Übermittelt der Client eine View-ID, speichert WoIst die Auswahl zusätzlich
+je View. Ohne diese Kennung teilen sich Views mit derselben WoIst-Ausgabe
+im selben Profil die Filter. Ist lokaler Speicher gesperrt, gilt die Auswahl
+nur für die geöffnete Seite.
 
 Bei mehr als 700 Pixeln Breite lässt sich der Trenner ziehen oder mit den Pfeiltasten verschieben. Ein Doppelklick stellt die Vorgabe wieder her. Der Browser speichert die Breite je Instanz und Ausgabe, sofern lokaler Speicher verfügbar ist.
 
@@ -97,9 +109,9 @@ Die Gerätekarte selbst wählt weiterhin das Gerät auf der Karte aus. Zum
 normalen Scrollen außerhalb des Ziehgriffs wischen oder das Mausrad verwenden.
 Abbrechen eines Ziehvorgangs speichert keine Änderung.
 
-**Alphabetisch sortieren** setzt die Reihenfolge der zugewiesenen Geräte zurück,
-auch wenn gerade ein Konto- oder Gerätefilter aktiv ist. Filter allein verändern
-die Reihenfolge nicht; beim Verschieben bleiben ausgeblendete Einträge erhalten.
+**Alphabetisch sortieren** ordnet die gesamte Geräteliste nach den angezeigten
+Namen einschließlich eigener Anzeigenamen. Die aktuellen Filter bleiben aktiv.
+Beim Verschieben bleiben ausgeblendete Einträge erhalten.
 Neu erkannte Geräte werden am Ende ergänzt. Datenupdates, erneutes Öffnen und
 Wiederverbindung erhalten die gespeicherte Reihenfolge sowie die weiterhin
 sichtbare Geräteauswahl und den gewählten Kartenausschnitt.

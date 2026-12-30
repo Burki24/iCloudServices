@@ -200,10 +200,11 @@ class iCloudWoIst extends IPSModuleStrict
             $this->ConfigureWoIstIPSViewTransport();
             $options = $this->WoIstIPSViewTransportOptions();
             return $this->RenderIPSViewFrame([
-                'url'   => isset($options['url']) ? $options['url'] . '/page' : '',
-                'token' => $options['token'] ?? '',
-                'title' => $this->Translate('WoIst'),
-                'error' => $this->Translate('Configure the Symcon server URL for IPSView live updates.')
+                'forwardViewID' => true,
+                'url'           => isset($options['url']) ? $options['url'] . '/page' : '',
+                'token'         => $options['token'] ?? '',
+                'title'         => $this->Translate('WoIst'),
+                'error'         => $this->Translate('Configure the Symcon server URL for IPSView live updates.')
             ]);
         });
     }
@@ -439,7 +440,7 @@ class iCloudWoIst extends IPSModuleStrict
             $style = $styles[$device['selectionKey'] ?? ''] ?? [];
             $devices[] = [
                 'marker'       => $style, 'zone' => $member['zone'] ?? '', 'stay' => $member['stay'] ?? null,
-                'id'           => $device['id'], 'orderKey' => $device['selectionKey'] ?? '', 'name' => ($style['alias'] ?? '') !== '' ? $style['alias'] : (is_string($device['name'] ?? null) ? $device['name'] : ''),
+                'id'           => $device['id'], 'orderKey' => $device['selectionKey'] ?? '', 'name' => $this->WoIstDisplayName($device, $styles),
                 'model'        => is_string($device['model'] ?? null) ? $device['model'] : '',
                 'online'       => ($device['deviceStatus'] ?? 0) === 200,
                 'accountId'    => $device['accountId'] ?? '', 'accountName' => $device['accountName'] ?? '', 'accountAvailable' => $device['accountAvailable'] ?? $success,

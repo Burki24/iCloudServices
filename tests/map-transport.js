@@ -11,6 +11,9 @@ const fragmentEnvironment = {
     history: {replaceState(_state, _unused, url) { sanitizedURL = url; }}
 };
 assert.equal(consumeFragmentToken(fragmentConfiguration, fragmentEnvironment).token, fragmentToken);
+const scoped = consumeFragmentToken(fragmentConfiguration, {...fragmentEnvironment, location: {href: fragmentEnvironment.location.href + '&view=12345'}});
+assert.equal(scoped.viewID, '12345');
+assert.equal(scoped.token, fragmentToken);
 assert.equal(sanitizedURL, '/hook/map/page', 'The navigation fragment is erased before the credential is used.');
 assert.equal(fragmentConfiguration.token, '', 'The public bootstrap remains free of credentials.');
 for (const hash of ['', '#token=bad', '#token=' + fragmentToken + '&other=1']) {
