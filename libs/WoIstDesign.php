@@ -73,11 +73,11 @@ trait WoIstDesign
 
     private function RegisterWoIstDesignProperties(): void
     {
-        $this->RegisterPropertyString('IPSViewDefaultStatus', 'all');
-        $this->RegisterPropertyString('IPSViewDefaultPosition', 'all');
-        $this->RegisterPropertyInteger('IPSViewDefaultAccount', 0);
         $this->RegisterPropertyBoolean('IPSViewUseTileDesign', true);
         foreach (['Tile', 'IPSView'] as $prefix) {
+            $this->RegisterPropertyString($prefix . 'DefaultStatus', 'all');
+            $this->RegisterPropertyString($prefix . 'DefaultPosition', 'all');
+            $this->RegisterPropertyInteger($prefix . 'DefaultAccount', 0);
             $this->RegisterOpenFreeMapProperties($prefix);
             foreach (self::MAP_DESIGN as $name => [$default]) {
                 if (is_bool($default)) {
@@ -89,10 +89,10 @@ trait WoIstDesign
         }
     }
 
-    private function WoIstDefaultAccountOptions(): array
+    private function WoIstDefaultAccountOptions(string $prefix): array
     {
         $options = [['caption' => 'All accounts', 'value' => 0]];
-        $selected = $this->ReadPropertyInteger('IPSViewDefaultAccount');
+        $selected = $this->ReadPropertyInteger($prefix . 'DefaultAccount');
         if ($this->HasWoIstAccounts()) {
             foreach ($this->WoIstAccountIDs() as $id) {
                 if ($this->IsWoIstAccount($id)) {
@@ -109,30 +109,32 @@ trait WoIstDesign
     private function WoIstDesignForm(array $form): array
     {
         foreach (['Tile' => 'Tile designer', 'IPSView' => 'IPSView designer'] as $prefix => $caption) {
+            $ipsView = $prefix === 'IPSView';
             $items = [];
-            if ($prefix === 'IPSView') {
+            if ($ipsView) {
                 $items = $this->IPSViewHTMLPageFormItems();
                 $items[] = ['type' => 'ValidationTextBox', 'name' => 'IPSViewServerURL', 'caption' => 'Symcon server URL for IPSView (optional)'];
                 $items[] = ['type' => 'Label', 'caption' => 'Use the reachable HTTP(S) server origin without a path. Required when IPSView does not provide an HTTP(S) page origin.'];
-                $items[] = ['type' => 'Select', 'name' => 'IPSViewDefaultStatus', 'caption' => 'Device status on opening', 'options' => [
-                    ['caption' => 'All', 'value' => 'all'],
-                    ['caption' => 'Online', 'value' => 'online'],
-                    ['caption' => 'Offline', 'value' => 'offline']
-                ]];
-                $items[] = ['type' => 'Select', 'name' => 'IPSViewDefaultPosition', 'caption' => 'Position on opening', 'options' => [
-                    ['caption' => 'All', 'value' => 'all'],
-                    ['caption' => 'Recent position', 'value' => 'current'],
-                    ['caption' => 'Last known position', 'value' => 'stale'],
-                    ['caption' => 'No position available', 'value' => 'noLocation']
-                ]];
-                $items[] = ['type' => 'Select', 'name' => 'IPSViewDefaultAccount', 'caption' => 'Account on opening', 'options' => $this->WoIstDefaultAccountOptions()];
-                $items[] = ['type' => 'Label', 'caption' => 'Filters saved on the device take precedence.'];
+            }
+            $items[] = ['type' => 'Select', 'name' => $prefix . 'DefaultStatus', 'caption' => 'Device status on opening', 'options' => [
+                ['caption' => 'All', 'value' => 'all'],
+                ['caption' => 'Online', 'value' => 'online'],
+                ['caption' => 'Offline', 'value' => 'offline']
+            ]];
+            $items[] = ['type' => 'Select', 'name' => $prefix . 'DefaultPosition', 'caption' => 'Position on opening', 'options' => [
+                ['caption' => 'All', 'value' => 'all'],
+                ['caption' => 'Recent position', 'value' => 'current'],
+                ['caption' => 'Last known position', 'value' => 'stale'],
+                ['caption' => 'No position available', 'value' => 'noLocation']
+            ]];
+            $items[] = ['type' => 'Select', 'name' => $prefix . 'DefaultAccount', 'caption' => 'Account on opening', 'options' => $this->WoIstDefaultAccountOptions($prefix)];
+            $items[] = ['type' => 'Label', 'caption' => 'Filters saved on the device take precedence.'];
+            if ($ipsView) {
                 $items[] = ['type' => 'CheckBox', 'name' => 'IPSViewUseTileDesign', 'caption' => 'Use Tile map settings',
                     'onChange'     => 'ICWI_UpdateIPSViewDesignAvailability($id, $IPSViewUseTileDesign);'];
                 $items[] = ['type' => 'Label', 'caption' => 'Layout, markers and OpenFreeMap follow the tile while linked. IPSView style, typography and initial filters remain independent.'];
                 $items[] = ['type' => 'Button', 'caption' => 'Copy saved Tile design and edit independently', 'onClick' => 'ICWI_CopyTileDesignToIPSView($id);'];
             }
-            $ipsView = $prefix === 'IPSView';
             $style = $ipsView ? $this->IPSViewStyleFormItems() : $this->VisualizationThemeFormItems();
             $markers = [];
             $layout = [];

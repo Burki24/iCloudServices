@@ -39,20 +39,30 @@ unset($originalConfiguration['AdditionalAccounts'], $currentConfiguration['Addit
 $check($currentConfiguration === $originalConfiguration, 'Adding accounts must preserve every previously saved map and designer setting.');
 $check(count($state['accounts']) === 2 && count($state['devices']) === 2, 'Duplicate account entries must be read once and identical raw device IDs must coexist.');
 $expandedToken = $attribute->invoke($map, 'IPSViewTransportToken');
-$accountOptions = static function () use ($map): array
+$accountOptions = static function (string $prefix = 'IPSView') use ($map): array
 {
     $form = json_decode($map->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR);
-    $designer = array_column($form['elements'], null, 'caption')['IPSView designer'];
-    $output = array_column($designer['items'], null, 'name')['IPSViewDesignerOutput'];
-    return array_column($output['items'], null, 'name')['IPSViewDefaultAccount']['options'];
+    $designer = array_column($form['elements'], null, 'caption')[$prefix . ' designer'];
+    $output = array_column($designer['items'], null, 'name')[$prefix . 'DesignerOutput'];
+    return array_column($output['items'], null, 'name')[$prefix . 'DefaultAccount']['options'];
 };
 $privateState = static fn (): array => json_decode($attribute->invoke($map, 'IPSViewTransportState'), true, 512, JSON_THROW_ON_ERROR)['state'];
 $check(array_column($accountOptions(), 'value') === [0, $firstAccount, $secondAccount], 'Offer all accounts, the parent and each assigned source just once.');
+$check($accountOptions('Tile') === $accountOptions(), 'Both designers must offer the same assigned accounts.');
 $check(IPS_GetProperty($mapID, 'IPSViewDefaultAccount') === 0 && !isset($privateState()['defaultAccount']), 'Existing IPSView maps must start without an account restriction.');
 IPS_SetProperty($mapID, 'IPSViewDefaultAccount', $secondAccount);
 IPS_ApplyChanges($mapID);
 $check($privateState()['defaultAccount'] === (string) $secondAccount && count($privateState()['devices']) === 2, 'The authenticated state carries the default and keeps all devices available for switching.');
-$check(!isset($read()['defaultAccount']) && !str_contains(GetValueString($htmlVariable), 'defaultAccount'), 'Account defaults do not belong in native state or public loader HTML.');
+$check(!isset($read()['defaultAccount']) && !str_contains(GetValueString($htmlVariable), 'defaultAccount'), 'The IPSView account default must not leak into tile state or public loader HTML.');
+IPS_SetProperty($mapID, 'TileDefaultAccount', $firstAccount);
+IPS_ApplyChanges($mapID);
+$check($read()['defaultAccount'] === (string) $firstAccount && $privateState()['defaultAccount'] === (string) $secondAccount, 'Tile and IPSView must use different assigned accounts.');
+$check(str_contains($map->GetVisualizationTile(), '"defaultAccount":"' . $firstAccount . '"'), 'The native page must include its account before the first update.');
+IPS_SetProperty($mapID, 'IPSViewDefaultAccount', 0);
+IPS_ApplyChanges($mapID);
+$check(!isset($privateState()['defaultAccount']) && $read()['defaultAccount'] === (string) $firstAccount, 'All accounts in IPSView must never inherit the tile default.');
+IPS_SetProperty($mapID, 'IPSViewDefaultAccount', $secondAccount);
+IPS_ApplyChanges($mapID);
 $shell = (new ReflectionMethod($map, 'renderIPSViewHTTPShell'))->invoke($map);
 $check(!str_contains($shell, '"defaultAccount":'), 'Never embed the configured account in the public map bootstrap.');
 $check($expandedToken !== $initialToken && IPS_GetObjectIDByIdent('IPSViewWoIst', $mapID) === $htmlVariable, 'Account scope changes rotate access credentials without replacing the IPSView variable.');

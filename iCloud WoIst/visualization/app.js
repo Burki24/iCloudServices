@@ -375,7 +375,7 @@
         const location = typeof center.wrap === 'function' ? center.wrap() : center;
         const marker = markers.get(selected);
         viewMemory.write({center: [location.lat, location.lng], zoom: map.getZoom(), selected,
-            popup: Boolean(marker && marker.isPopupOpen && marker.isPopupOpen()), filter: accountFilter,
+            popup: Boolean(marker && marker.isPopupOpen && marker.isPopupOpen()), filter: accountFilter ?? undefined,
             scroll: Math.max(0, Number(el('woist-devices').scrollTop) || 0)});
     }
 
@@ -475,10 +475,10 @@
         const accounts = Array.isArray(state.accounts) ? state.accounts : [];
         const filter = el('account-filter');
         if (filter) {
-            // The public IPSView shell has no accounts. Wait for the first authenticated list.
+            // A tile can start with data. IPSView receives the account list later.
             const removed = accountFilter && !accounts.some(account => account.id === accountFilter);
             if (accounts.length && (accountFilter === null || removed)) {
-                const preferred = outputMode === 'ipsview' ? state.defaultAccount : '';
+                const preferred = state.defaultAccount;
                 accountFilter = accounts.some(account => account.id === preferred) ? preferred : '';
                 if (removed) filtersMemory?.write(statusFilter, positionFilter, accountFilter);
             }
@@ -646,8 +646,8 @@
         filtersMemory = filterMemory(global, key, outputMode, viewID);
         const saved = filtersMemory?.read();
         // An explicitly saved empty string means "All accounts". Null means no choice yet.
-        accountFilter = saved?.account ?? restoredView?.filter ?? (outputMode === 'ipsview' ? null : '');
-        const defaults = outputMode === 'ipsview' ? bootstrap.options : null;
+        accountFilter = saved?.account ?? restoredView?.filter ?? null;
+        const defaults = bootstrap.options;
         statusFilter = saved?.status ?? (statuses.includes(defaults?.defaultStatus) ? defaults.defaultStatus : 'all');
         positionFilter = saved?.position ?? (positionChoices.includes(defaults?.defaultPosition) ? defaults.defaultPosition : 'all');
         if (restoredView && Number.isFinite(restoredView.scroll)) el('woist-devices').scrollTop = restoredView.scroll;

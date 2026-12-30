@@ -545,3 +545,36 @@ assert.deepEqual(visibleIds(), ['primary'], 'A saved account takes precedence.')
 chooseAccount('');
 openStatusPage('online', localValues, 'current', accountState);
 assert.deepEqual(visibleIds(), ['primary', 'current'], 'A saved All accounts is an explicit choice.');
+
+// Use the same key and browser storage as IPSView to verify output isolation.
+function openTile(filters, state, storage) {
+    const status = elements['status-filter'] = new Element();
+    const position = elements['position-filter'] = new Element();
+    const options = {viewStateKey: 'account-test', ...filters};
+    elements['woist-bootstrap'].textContent = JSON.stringify({mode: 'symcon', options, state});
+    const page = {...window, localStorage: storage};
+    vm.runInNewContext(source, {window: page, Date, Map, Set, Promise, URL, console});
+    return {
+        filters: () => [status.value, position.value, elements['account-filter'].value],
+        change(control, value) { control.value = value; control.events.change(); },
+        update: next => page.handleMessage({state: next})
+    };
+}
+sessionValues.clear();
+const tileFilters = {defaultStatus: 'offline', defaultPosition: 'current'};
+const tilePage = openTile(tileFilters, accountState, localValues);
+assert.deepEqual(tilePage.filters(), ['offline', 'current', '25000']);
+assert.deepEqual(visibleIds(), ['offline'], 'The native tile must filter the initial snapshot before any update.');
+tilePage.change(elements['status-filter'], 'online');
+tilePage.change(elements['position-filter'], 'stale');
+tilePage.update(accountState);
+assert.deepEqual(visibleIds(), ['old'], 'Tile updates must preserve manual filter changes.');
+chooseAccount('15000');
+assert.deepEqual(openTile(tileFilters, accountState, localValues).filters(), ['online', 'stale', '15000']);
+const separate = openStatusPage('offline', localValues, 'stale', accountState);
+assert.deepEqual([separate.active(), separate.position(), elements['account-filter'].value], ['online', 'current', '']);
+sessionValues.clear();
+const delayedTile = openTile(tileFilters, {success: false, devices: []});
+delayedTile.update(accountState);
+assert.deepEqual(delayedTile.filters(), ['offline', 'current', '25000']);
+assert.deepEqual(visibleIds(), ['offline'], 'A tile without storage must apply the account on the first available snapshot.');

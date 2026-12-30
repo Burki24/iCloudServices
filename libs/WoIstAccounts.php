@@ -74,6 +74,16 @@ trait WoIstAccounts
         return \IPS_InstanceExists($id) && \IPS_GetInstance($id)['ModuleInfo']['ModuleID'] === self::ACCOUNT_MODULE;
     }
 
+    private function ApplyWoIstDefaultAccount(array &$state, string $prefix): void
+    {
+        // IPSView reuses a copy of the tile state, even when it has no account default of its own.
+        unset($state['defaultAccount']);
+        $account = $this->ReadPropertyInteger($prefix . 'DefaultAccount');
+        if ($account > 0 && in_array((string) $account, array_column($state['accounts'], 'id'), true) && $this->IsWoIstAccount($account)) {
+            $state['defaultAccount'] = (string) $account;
+        }
+    }
+
     /** One failure must not hide other assigned accounts or conflate duplicate device IDs. */
     private function CollectWoIstAccounts(string $command, ?array $notification = null): array
     {

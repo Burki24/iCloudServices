@@ -8,10 +8,9 @@
   die für die jeweilige Ausgabe verwendeten Farben. Die Anwesenheitskachel
   erhält eine Farbkarte. Die Fotolegende erklärt auch den leeren Bildrahmen,
   den Tastaturfokus und die Schatten in IPSView.
-- **iCloud WoIst** kann beim Öffnen in IPSView nach Konto, Gerätestatus und
-  Position filtern, zum Beispiel nur Online-Geräte eines bestimmten Kontos
-  mit aktueller Position anzeigen.
-  Lokal gespeicherte Filter haben Vorrang.
+- **iCloud WoIst** bietet getrennte Startfilter für Kachel und IPSView.
+  Konto, Gerätestatus und Position lassen sich auch bei gemeinsamem Design
+  unabhängig wählen. Lokal gespeicherte Filter haben je Ausgabe Vorrang.
 - **iCloud WoIst** merkt sich die Filter für Status, Position und Konto auf
   dem jeweiligen Gerät und stellt sie beim erneuten Öffnen wieder her.
 - **iCloud WoIst** übernimmt bei „Systemstandard“ die Schriftfamilie der

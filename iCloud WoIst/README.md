@@ -69,7 +69,9 @@ nach aktuellen, letzten bekannten oder fehlenden Positionen filtern. Ein Gerät
 kann online sein und eine alte Position haben. Beide Filter lassen sich mit
 dem Kontofilter kombinieren und wirken auf Karte und Liste.
 
-Unter **IPSView-Designer → Ausgabe und Verbindung** legst du drei Startfilter fest.
+Unter **Kachel-Designer → Ausgabe und Verbindung** legst du die Startfilter
+für die Kachel fest. Unter **IPSView-Designer → Ausgabe und Verbindung**
+wählst du die Vorgaben für IPSView separat.
 
 | Einstellung | Auswahl |
 | --- | --- |
@@ -84,9 +86,9 @@ mit ihrer Instanz-ID. Übernimm neu zugeordnete Konten und öffne das Formular
 erneut. Entfernst du das vorausgewählte Konto aus der Zuordnung, gilt wieder
 **Alle Konten**. Bei einem vorübergehenden Verbindungsfehler bleibt es ausgewählt.
 
-Anfangs sind alle drei Filter uneingeschränkt. Die Vorgaben gelten unabhängig
-vom Kachel-Design für alle IPSViews dieser Instanz. Eine lokal gespeicherte
-Auswahl hat für den jeweiligen Filter Vorrang.
+Anfangs sind alle drei Filter uneingeschränkt. Auch wenn IPSView das
+Kachel-Design übernimmt, bleiben die Startfilter getrennt. Eine lokal
+gespeicherte Auswahl hat für den jeweiligen Filter und die jeweilige Ausgabe Vorrang.
 Kann der Client die Auswahl nicht speichern, gelten bei jedem Öffnen wieder
 die Startfilter. Du kannst alle drei Filter jederzeit umschalten.
 

@@ -290,12 +290,13 @@ class iCloudWoIst extends IPSModuleStrict
         $bootstrap['options']['viewStateKey'] = 'ICWI:' . $this->InstanceID . ':' . ($ipsView ? 'ipsview' : IPS_GetInstance($this->InstanceID)['ConnectionID']);
         $bootstrap['options']['openFreeMap'] = $publicShell ? null : $this->WoIstOpenFreeMap($ipsView);
         $bootstrap['options']['design'] = $this->WoIstDesign($ipsView);
+        $prefix = $ipsView ? 'IPSView' : 'Tile';
+        $status = $this->ReadPropertyString($prefix . 'DefaultStatus');
+        $position = $this->ReadPropertyString($prefix . 'DefaultPosition');
+        $bootstrap['options']['defaultStatus'] = in_array($status, ['online', 'offline'], true) ? $status : 'all';
+        $bootstrap['options']['defaultPosition'] = in_array($position, ['current', 'stale', 'noLocation'], true) ? $position : 'all';
         $themeCSS = $bootstrap['options']['design']['themeCSS'];
         if ($ipsView) {
-            $status = $this->ReadPropertyString('IPSViewDefaultStatus');
-            $position = $this->ReadPropertyString('IPSViewDefaultPosition');
-            $bootstrap['options']['defaultStatus'] = in_array($status, ['online', 'offline'], true) ? $status : 'all';
-            $bootstrap['options']['defaultPosition'] = in_array($position, ['current', 'stale', 'noLocation'], true) ? $position : 'all';
             // Both initial JSON blocks share these options. Only the style element needs the embedded font.
             unset($bootstrap['options']['design']['themeCSS']);
         }
@@ -471,7 +472,7 @@ class iCloudWoIst extends IPSModuleStrict
         ] as $key => $text) {
             $labels[$key] = $this->Translate($text);
         }
-        return [
+        $bootstrap = [
             'state' => ['success' => $success, 'accountState' => is_string($data['state'] ?? null) ? $data['state'] : 'error',
                 'error'           => is_string($data['error'] ?? null) ? $data['error'] : '', 'updatedAt' => $updated,
                 'staleAfter'      => max(60, min(86400, $this->ReadPropertyInteger('StaleAfter'))), 'devices' => $devices, 'zones' => $zones,
@@ -479,6 +480,8 @@ class iCloudWoIst extends IPSModuleStrict
             'labels'  => $labels,
             'options' => [...$this->ResponsiveVisualizationLayoutOptions(), 'design' => $this->WoIstDesign(false), 'openFreeMap' => $this->WoIstOpenFreeMap(false), 'maxZoom' => 19]
         ];
+        $this->ApplyWoIstDefaultAccount($bootstrap['state'], 'Tile');
+        return $bootstrap;
     }
 
     private function finiteNumber(mixed $value): bool

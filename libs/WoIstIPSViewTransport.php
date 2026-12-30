@@ -156,10 +156,7 @@ trait WoIstIPSViewTransport
         }
         $bootstrap['mode'] = 'ipsview';
         // Keep account identities in the authenticated response, never in the public page.
-        $account = $this->ReadPropertyInteger('IPSViewDefaultAccount');
-        if ($account > 0 && in_array((string) $account, array_column($bootstrap['state']['accounts'], 'id'), true) && $this->IsWoIstAccount($account)) {
-            $bootstrap['state']['defaultAccount'] = (string) $account;
-        }
+        $this->ApplyWoIstDefaultAccount($bootstrap['state'], 'IPSView');
         $bootstrap['options'] = array_replace($bootstrap['options'], $this->ResponsiveVisualizationLayoutOptions(false));
         $bootstrap['options']['design'] = $this->WoIstDesign(true);
         $bootstrap['options']['openFreeMap'] = $this->WoIstOpenFreeMap(true);
