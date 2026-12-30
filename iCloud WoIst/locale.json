@@ -66,6 +66,7 @@
             "IPSView designer": "IPSView-Designer",
             "Device status on opening": "Gerätestatus beim Öffnen",
             "Position on opening": "Position beim Öffnen",
+            "Account on opening": "Konto beim Öffnen",
             "Filters saved on the device take precedence.": "Auf dem Gerät gespeicherte Filter haben Vorrang.",
             "Use Tile design": "Kachel-Design verwenden",
             "Independent settings apply when Use Tile design is disabled.": "Eigene Einstellungen gelten, wenn Kachel-Design verwenden deaktiviert ist.",

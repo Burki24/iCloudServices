@@ -39,6 +39,22 @@ unset($originalConfiguration['AdditionalAccounts'], $currentConfiguration['Addit
 $check($currentConfiguration === $originalConfiguration, 'Adding accounts must preserve every previously saved map and designer setting.');
 $check(count($state['accounts']) === 2 && count($state['devices']) === 2, 'Duplicate account entries must be read once and identical raw device IDs must coexist.');
 $expandedToken = $attribute->invoke($map, 'IPSViewTransportToken');
+$accountOptions = static function () use ($map): array
+{
+    $form = json_decode($map->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR);
+    $designer = array_column($form['elements'], null, 'caption')['IPSView designer'];
+    $output = array_column($designer['items'], null, 'name')['IPSViewDesignerOutput'];
+    return array_column($output['items'], null, 'name')['IPSViewDefaultAccount']['options'];
+};
+$privateState = static fn (): array => json_decode($attribute->invoke($map, 'IPSViewTransportState'), true, 512, JSON_THROW_ON_ERROR)['state'];
+$check(array_column($accountOptions(), 'value') === [0, $firstAccount, $secondAccount], 'Offer all accounts, the parent and each assigned source just once.');
+$check(IPS_GetProperty($mapID, 'IPSViewDefaultAccount') === 0 && !isset($privateState()['defaultAccount']), 'Existing IPSView maps must start without an account restriction.');
+IPS_SetProperty($mapID, 'IPSViewDefaultAccount', $secondAccount);
+IPS_ApplyChanges($mapID);
+$check($privateState()['defaultAccount'] === (string) $secondAccount && count($privateState()['devices']) === 2, 'The authenticated state carries the default and keeps all devices available for switching.');
+$check(!isset($read()['defaultAccount']) && !str_contains(GetValueString($htmlVariable), 'defaultAccount'), 'Account defaults do not belong in native state or public loader HTML.');
+$shell = (new ReflectionMethod($map, 'renderIPSViewHTTPShell'))->invoke($map);
+$check(!str_contains($shell, '"defaultAccount":'), 'Never embed the configured account in the public map bootstrap.');
 $check($expandedToken !== $initialToken && IPS_GetObjectIDByIdent('IPSViewWoIst', $mapID) === $htmlVariable, 'Account scope changes rotate access credentials without replacing the IPSView variable.');
 $map->Update();
 $check($attribute->invoke($map, 'IPSViewTransportToken') === $expandedToken, 'Cache-only updates must not rotate the IPSView token or reload its page.');
@@ -48,6 +64,8 @@ $check(!in_array('RefreshDevices', $firstBoundary->commands, true) && !in_array(
 $secondID = $state['devices'][1]['id'];
 $secondBoundary->result['success'] = false;
 $secondBoundary->result['state'] = 'expired';
+$map->Update();
+$check($privateState()['defaultAccount'] === (string) $secondAccount, 'A temporary account failure must preserve its selection.');
 $state = $read();
 $check($state['success'] && $state['devices'][0]['accountAvailable'] && !$state['devices'][1]['accountAvailable'], 'A failed extra account must not invalidate the healthy primary account.');
 $check($state['devices'][1]['id'] === $secondID, 'Failure and recovery must keep the selected device identity stable.');
@@ -65,6 +83,7 @@ $check($firstBoundary->commands === [], 'A parent push uses its snapshot without
 IPS_SetProperty($mapID, 'AdditionalAccounts', json_encode([['AccountID' => $secondAccount], ['AccountID' => $firstDevice]]));
 IPS_ApplyChanges($mapID);
 $check($read()['success'] && count($read()['accounts']) === 3 && count($read()['devices']) === 2, 'A wrong-module source must be isolated, never called as an account.');
+$check(!in_array($firstDevice, array_column($accountOptions(), 'value'), true), 'Unrelated modules must not become account choices.');
 IPS_SetProperty($mapID, 'AdditionalAccounts', '{bad');
 IPS_ApplyChanges($mapID);
 $check(!$read()['success'] && IPS_GetInstance($mapID)['InstanceStatus'] === 203, 'Malformed account configuration must fail closed without an exception.');
@@ -76,6 +95,7 @@ IPS_ApplyChanges($mapID);
 $check($read()['success'] && IPS_GetProperty($mapID, 'StaleAfter') === 777, 'Repairing the source list must recover without resetting existing properties.');
 IPS_SetProperty($mapID, 'AdditionalAccounts', '[]');
 IPS_ApplyChanges($mapID);
+$check(!isset($privateState()['defaultAccount']), 'Removing an assigned account must drop its IPSView default.');
 $check(count($read()['devices']) === 1 && $read()['devices'][0]['id'] === 'synthetic-device', 'Removing extra sources must leave the original account and device identities intact.');
 IPS_SetProperty($mapID, 'AdditionalAccounts', json_encode([['AccountID' => $secondAccount]]));
 IPS_ApplyChanges($mapID);

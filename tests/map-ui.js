@@ -465,7 +465,7 @@ const statusState = {success: true, devices: [
 function openStatusPage(defaultStatus, storage, defaultPosition, state = statusState) {
     const buttons = elements['status-buttons'] = new Element();
     const position = elements['position-filter'] = new Element();
-    const options = {viewStateKey: 'status-test', defaultStatus, defaultPosition};
+    const options = {viewStateKey: state.accounts ? 'account-test' : 'status-test', defaultStatus, defaultPosition};
     elements['woist-bootstrap'].textContent = JSON.stringify({mode: 'ipsview', options, state: {success: false, devices: []}});
     const page = {...window, get localStorage() { if (!storage) throw new Error('Blocked'); return storage; }};
     vm.runInNewContext(source, {window: page, Date, Map, Set, Promise, URL, console});
@@ -475,7 +475,7 @@ function openStatusPage(defaultStatus, storage, defaultPosition, state = statusS
         click: value => buttons.children.find(button => button.value === value).click(),
         position: () => position.value,
         selectPosition(value) { position.value = value; position.events.change(); },
-        update: () => page.handleMessage({state})
+        update: (next = state) => page.handleMessage({state: next})
     };
 }
 const restricted = openStatusPage('online');
@@ -514,3 +514,34 @@ assert.equal(openStatusPage('online', null, 'invalid').position(), 'all');
 assert.equal(openStatusPage('online', localValues, 'current').position(), 'all', 'Saved All overrides the position default.');
 openStatusPage('online', localValues, 'current').selectPosition('stale');
 assert.equal(openStatusPage('online', localValues, 'current').position(), 'stale');
+
+const accountState = {success: true, defaultAccount: '25000',
+    accounts: [{id: '15000', name: 'Same'}, {id: '25000', name: 'Same'}],
+    devices: [
+        {id: 'primary', accountId: '15000', online: true, location: recent},
+        ...mixedPositions.devices.map(device => ({...device, accountId: '25000'}))
+    ]};
+function chooseAccount(id) {
+    elements['account-filter'].value = id;
+    elements['account-filter'].events.change();
+}
+const accountsPage = openStatusPage('online', null, 'current', accountState);
+assert.equal(elements['account-filter'].value, '25000');
+assert.deepEqual(visibleIds(), ['current'], 'The first private update applies all three filters together.');
+accountsPage.update({...accountState, accounts: accountState.accounts.map(a => ({...a, success: false})), devices: []});
+assert.equal(elements['account-filter'].value, '25000');
+accountsPage.update();
+assert.deepEqual(visibleIds(), ['current']);
+chooseAccount('');
+accountsPage.update();
+assert.deepEqual(visibleIds(), ['primary', 'current'], 'Live updates must preserve manual All accounts.');
+sessionValues.clear();
+openStatusPage('online', null, 'current', accountState);
+assert.deepEqual(visibleIds(), ['current'], 'A client without storage must reapply the account default on opening.');
+openStatusPage('online', localValues, 'current', accountState);
+chooseAccount('15000');
+openStatusPage('online', localValues, 'current', accountState);
+assert.deepEqual(visibleIds(), ['primary'], 'A saved account takes precedence.');
+chooseAccount('');
+openStatusPage('online', localValues, 'current', accountState);
+assert.deepEqual(visibleIds(), ['primary', 'current'], 'A saved All accounts is an explicit choice.');

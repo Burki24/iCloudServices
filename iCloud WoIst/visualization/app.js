@@ -202,7 +202,7 @@
                     return {
                         status: statuses.includes(value.status) ? value.status : null,
                         position: positionChoices.includes(value.position) ? value.position : null,
-                        account: typeof value.account === 'string' && /^[0-9]{1,10}$/.test(value.account) ? value.account : ''
+                        account: typeof value.account === 'string' && /^(?:[1-9][0-9]{0,9})?$/.test(value.account) ? value.account : null
                     };
                 } catch (_) { return null; }
             },
@@ -475,13 +475,16 @@
         const accounts = Array.isArray(state.accounts) ? state.accounts : [];
         const filter = el('account-filter');
         if (filter) {
-            if (accounts.length && accountFilter && !accounts.some(account => account.id === accountFilter)) {
-                accountFilter = '';
-                filtersMemory?.write(statusFilter, positionFilter, accountFilter);
+            // The public IPSView shell has no accounts. Wait for the first authenticated list.
+            const removed = accountFilter && !accounts.some(account => account.id === accountFilter);
+            if (accounts.length && (accountFilter === null || removed)) {
+                const preferred = outputMode === 'ipsview' ? state.defaultAccount : '';
+                accountFilter = accounts.some(account => account.id === preferred) ? preferred : '';
+                if (removed) filtersMemory?.write(statusFilter, positionFilter, accountFilter);
             }
             const choices = accounts.map(account => [account.id,
                 String(account.name || text('unknown')) + (account.success === false ? ' · ' + text('unavailableAccount') : '')]);
-            controls.syncChoices(filter, [['', text('allAccounts')], ...choices], accountFilter);
+            controls.syncChoices(filter, [['', text('allAccounts')], ...choices], accountFilter ?? '');
             el('account-filter-label').textContent = text('accounts');
             el('woist-account-filter').hidden = accounts.length < 2;
         }
@@ -642,7 +645,8 @@
         pendingViewSelection = restoredView;
         filtersMemory = filterMemory(global, key, outputMode, viewID);
         const saved = filtersMemory?.read();
-        accountFilter = saved?.account ?? restoredView?.filter ?? '';
+        // An explicitly saved empty string means "All accounts". Null means no choice yet.
+        accountFilter = saved?.account ?? restoredView?.filter ?? (outputMode === 'ipsview' ? null : '');
         const defaults = outputMode === 'ipsview' ? bootstrap.options : null;
         statusFilter = saved?.status ?? (statuses.includes(defaults?.defaultStatus) ? defaults.defaultStatus : 'all');
         positionFilter = saved?.position ?? (positionChoices.includes(defaults?.defaultPosition) ? defaults.defaultPosition : 'all');

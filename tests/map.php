@@ -129,7 +129,7 @@ foreach ($mapMenus as $panel) {
         $check(array_column($defaults['options'] ?? [], 'value') === ['all', 'online', 'offline'] && ($defaults['enabled'] ?? true), 'IPSView must offer the status defaults even when using the tile design.');
         $check(array_column($positions['options'] ?? [], 'value') === ['all', 'current', 'stale', 'noLocation'] && ($positions['enabled'] ?? true), 'IPSView must offer all position defaults even when using the tile design.');
     } else {
-        $check($defaults === null && $positions === null, 'The tile designer must not offer IPSView filter defaults.');
+        $check($defaults === null && $positions === null && !isset($output['IPSViewDefaultAccount']), 'The tile designer must not offer IPSView filter defaults.');
     }
     $sections = array_filter($panel['items'], static fn ($item): bool => ($item['caption'] ?? '') === 'OpenFreeMap');
     $check(count($sections) === 1, 'Every designer needs its own OpenFreeMap menu.');

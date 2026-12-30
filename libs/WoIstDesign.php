@@ -75,6 +75,7 @@ trait WoIstDesign
     {
         $this->RegisterPropertyString('IPSViewDefaultStatus', 'all');
         $this->RegisterPropertyString('IPSViewDefaultPosition', 'all');
+        $this->RegisterPropertyInteger('IPSViewDefaultAccount', 0);
         $this->RegisterPropertyBoolean('IPSViewUseTileDesign', true);
         foreach (['Tile', 'IPSView'] as $prefix) {
             $this->RegisterOpenFreeMapProperties($prefix);
@@ -86,6 +87,23 @@ trait WoIstDesign
                 }
             }
         }
+    }
+
+    private function WoIstDefaultAccountOptions(): array
+    {
+        $options = [['caption' => 'All accounts', 'value' => 0]];
+        $selected = $this->ReadPropertyInteger('IPSViewDefaultAccount');
+        if ($this->HasWoIstAccounts()) {
+            foreach ($this->WoIstAccountIDs() as $id) {
+                if ($this->IsWoIstAccount($id)) {
+                    $options[] = ['caption' => \IPS_GetName($id) . ' (#' . $id . ')', 'value' => $id];
+                }
+            }
+        }
+        if ($selected > 0 && !in_array($selected, array_column($options, 'value'), true)) {
+            $options[] = ['caption' => $this->Translate('Unavailable account') . ' (#' . $selected . ')', 'value' => $selected];
+        }
+        return $options;
     }
 
     private function WoIstDesignForm(array $form): array
@@ -107,6 +125,7 @@ trait WoIstDesign
                     ['caption' => 'Last known position', 'value' => 'stale'],
                     ['caption' => 'No position available', 'value' => 'noLocation']
                 ]];
+                $items[] = ['type' => 'Select', 'name' => 'IPSViewDefaultAccount', 'caption' => 'Account on opening', 'options' => $this->WoIstDefaultAccountOptions()];
                 $items[] = ['type' => 'Label', 'caption' => 'Filters saved on the device take precedence.'];
                 $items[] = ['type' => 'CheckBox', 'name' => 'IPSViewUseTileDesign', 'caption' => 'Use Tile map settings',
                     'onChange'     => 'ICWI_UpdateIPSViewDesignAvailability($id, $IPSViewUseTileDesign);'];

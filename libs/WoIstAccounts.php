@@ -69,6 +69,11 @@ trait WoIstAccounts
         }
     }
 
+    private function IsWoIstAccount(int $id): bool
+    {
+        return \IPS_InstanceExists($id) && \IPS_GetInstance($id)['ModuleInfo']['ModuleID'] === self::ACCOUNT_MODULE;
+    }
+
     /** One failure must not hide other assigned accounts or conflate duplicate device IDs. */
     private function CollectWoIstAccounts(string $command, ?array $notification = null): array
     {
@@ -80,7 +85,7 @@ trait WoIstAccounts
             $name = $this->Translate('Unavailable account');
             $data = $this->unavailable();
             try {
-                if (!\IPS_InstanceExists($id) || \IPS_GetInstance($id)['ModuleInfo']['ModuleID'] !== self::ACCOUNT_MODULE) {
+                if (!$this->IsWoIstAccount($id)) {
                     throw new \UnexpectedValueException();
                 }
                 $name = \IPS_GetName($id);

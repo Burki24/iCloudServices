@@ -69,19 +69,26 @@ nach aktuellen, letzten bekannten oder fehlenden Positionen filtern. Ein Gerät
 kann online sein und eine alte Position haben. Beide Filter lassen sich mit
 dem Kontofilter kombinieren und wirken auf Karte und Liste.
 
-Unter **IPSView-Designer → Ausgabe und Verbindung** legst du zwei Startfilter fest.
+Unter **IPSView-Designer → Ausgabe und Verbindung** legst du drei Startfilter fest.
 
 | Einstellung | Auswahl |
 | --- | --- |
 | Gerätestatus beim Öffnen | Alle, Online, Offline |
 | Position beim Öffnen | Alle, Aktuelle Position, Letzte bekannte Position, Keine Position verfügbar |
+| Konto beim Öffnen | Alle Konten oder ein zugeordnetes iCloud-Konto |
 
-Wähle **Online** und **Aktuelle Position**, damit Karte und Liste beim Öffnen
-nur Online-Geräte mit aktueller Position zeigen. Beide Filter stehen anfangs
-auf **Alle** und gelten unabhängig vom Kachel-Design für alle IPSViews dieser
-Instanz. Eine lokal gespeicherte Auswahl hat für den jeweiligen Filter Vorrang.
+Wähle **Online**, **Aktuelle Position** und das gewünschte Konto, damit Karte
+und Liste nur Online-Geräte dieses Kontos mit aktueller Position zeigen.
+Die Liste enthält das verbundene Konto und die zusätzlich zugeordneten Konten
+mit ihrer Instanz-ID. Übernimm neu zugeordnete Konten und öffne das Formular
+erneut. Entfernst du das vorausgewählte Konto aus der Zuordnung, gilt wieder
+**Alle Konten**. Bei einem vorübergehenden Verbindungsfehler bleibt es ausgewählt.
+
+Anfangs sind alle drei Filter uneingeschränkt. Die Vorgaben gelten unabhängig
+vom Kachel-Design für alle IPSViews dieser Instanz. Eine lokal gespeicherte
+Auswahl hat für den jeweiligen Filter Vorrang.
 Kann der Client die Auswahl nicht speichern, gelten bei jedem Öffnen wieder
-die Startfilter. Du kannst beide Filter jederzeit umschalten.
+die Startfilter. Du kannst alle drei Filter jederzeit umschalten.
 
 WoIst merkt sich Status, Position und Konto im lokalen Speicher des jeweiligen
 Browser- oder Clientprofils. Beim erneuten Öffnen gilt wieder deine letzte
