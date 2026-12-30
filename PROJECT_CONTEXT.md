@@ -3621,3 +3621,16 @@ Die Tests prüfen die erzeugten HTML-Dokumente mit lokalem Kartenstil, echte
 Mausradereignisse über Karte und Liste in beide Richtungen, Kollisionsflächen,
 Touch, Filter, Gruppenauswahl, Reihenfolge und dynamische Daten.
 Die Prüfung in den nativen Clients steht für diesen Stand noch aus.
+
+### Eingebettete Schrift in der WoIst-Karte
+
+Die IPSView-Startseite liefert das Design im Style-Element `woist-theme`.
+Beide JSON-Blöcke verwenden dieselben Optionen und lassen deshalb beim Start
+`themeCSS` aus. Die Live-Daten enthalten das vollständige Design, damit ein
+Schriftwechsel auch bei geöffneter Karte wirkt.
+
+Mit Roboto und 20 px sank die Größe der synthetischen Testseite von 1.079.987
+auf 597.037 Byte. `tests/map.php` prüft die Grenze von 1 MiB und die einmalige
+Einbettung. Chromium 158 lud Roboto einmal und verwendete es in der Geräteliste.
+Alle 24 Kombinationen bestanden die Mausradprüfungen für Zoom und Listenlauf
+in beide Richtungen. Die Prüfung im nativen IPSView-Client steht noch aus.

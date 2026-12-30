@@ -35,6 +35,8 @@ IPS_SetProperty($id, 'TileMarkerSize', 17);
 IPS_SetProperty($id, 'IPSViewMarkerSize', 13);
 if (in_array('--dark-fixture', $argv, true)) {
     IPS_SetProperty($id, 'IPSViewStyleSource', iCloudWoIst::IPSVIEW_STYLE_SOURCE_PRESET_DARK);
+} else {
+    IPS_SetProperty($id, 'IPSViewStyleFontFamily', 'Roboto');
 }
 IPS_SetProperty($id, 'SelectedDevices', json_encode([[
     'DeviceKey' => 'account:' . $firstAccount . ':' . hash('sha256', 'fixture-1'),

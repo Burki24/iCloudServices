@@ -264,6 +264,11 @@ class iCloudWoIst extends IPSModuleStrict
         $bootstrap['options']['viewStateKey'] = 'ICWI:' . $this->InstanceID . ':' . ($ipsView ? 'ipsview' : IPS_GetInstance($this->InstanceID)['ConnectionID']);
         $bootstrap['options']['openFreeMap'] = $publicShell ? null : $this->WoIstOpenFreeMap($ipsView);
         $bootstrap['options']['design'] = $this->WoIstDesign($ipsView);
+        $themeCSS = $bootstrap['options']['design']['themeCSS'];
+        if ($ipsView) {
+            // Both initial JSON blocks share these options. Only the style element needs the embedded font.
+            unset($bootstrap['options']['design']['themeCSS']);
+        }
         $bootstrap['options'] = array_replace($bootstrap['options'], $this->ResponsiveVisualizationLayoutOptions(!$ipsView));
         if ($ipsView && $this->IsIPSViewHTMLPageEnabled()) {
             $bootstrap['options']['ipsViewTransport'] = [
@@ -272,8 +277,8 @@ class iCloudWoIst extends IPSModuleStrict
         }
         return $this->RenderVisualizationHTMLPage($ipsView, [
             'title'              => $this->Translate('WoIst'),
-            'visualizationTheme' => $this->VisualizationThemeCSS(),
-            'ipsViewStyle'       => $this->WoIstThemeCSS(true),
+            'visualizationTheme' => $ipsView ? '' : $themeCSS,
+            'ipsViewStyle'       => $ipsView ? $themeCSS : '',
             'state'              => $bootstrap['state'],
             'translations'       => $bootstrap['labels'],
             'options'            => $bootstrap['options'],

@@ -27,6 +27,8 @@
 
 ## Fixes
 
+- **iCloud WoIst** lädt die IPSView-Karte auch mit Roboto und anderen
+  eingebetteten Schriftarten wieder. Die Seite enthält die gewählte Schrift nur einmal.
 - **iCloud Konto:** Nach Ablauf der Sitzung oder einer Sperrantwort mit
   `-20209` startet **Anmelden** nach der Freigabe mit einer neuen Sitzung.
   Gespeicherte Geräte, Kontakte und Fotovorschauen bleiben erhalten.

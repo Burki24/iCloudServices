@@ -213,6 +213,7 @@ $firstBoundary->result = $envelope;
 $firstBoundary->commands = [];
 $check(@IPS_GetObjectIDByIdent('IPSViewWoIst', $mapID) === false, 'IPSView output must remain opt-in.');
 IPS_SetProperty($mapID, 'EnableIPSView', true);
+IPS_SetProperty($mapID, 'IPSViewStyleFontFamily', 'Roboto');
 IPS_ApplyChanges($mapID);
 $outputID = IPS_GetObjectIDByIdent('IPSViewWoIst', $mapID);
 $html = GetValueString($outputID);
@@ -220,6 +221,8 @@ $check(str_contains($html, '/page') && !str_contains($html, 'leaflet'), 'IPSView
 [$pageStatus, $pageHTML] = $callHook('GET', null, '/hook/ICloudServicesWoIst' . $mapID . '/page');
 $check(str_contains($pageHTML, '"tileHeaderVisible":false'), 'Standalone IPSView pages must not reserve a native Symcon title.');
 $check($pageStatus === 200 && str_contains($pageHTML, '"mode":"ipsview"') && str_contains($pageHTML, '--symc-background'), 'The HTTP page must embed the complete standalone map and theme.');
+$check(strlen($pageHTML) < 1048576, 'The IPSView page with Roboto must fit the Symcon output buffer.');
+$check(substr_count($pageHTML, '@font-face') === 1 && str_contains($pageHTML, '@font-face { font-family: "Roboto"'), 'The initial IPSView theme must embed Roboto exactly once.');
 $check(IPS_GetVariable($outputID)['VariableType'] === VARIABLETYPE_STRING, 'IPSView output must be a String WebContent variable.');
 $check(!str_contains($html, '{{') && !str_contains($html, 'synthetic-secret-session'), 'IPSView must resolve templates and exclude account secrets.');
 $check(array_unique($firstBoundary->commands) === ['GetDevices'], 'Enabling and rendering IPSView must only read the account cache.');
@@ -294,6 +297,7 @@ $map->ReceiveData(json_encode(['DataID' => '{FCE7780F-9520-4E52-92F3-60034FFAED6
 $payload = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
 $check($status === 200 && $payload['state']['devices'][0]['name'] === 'Synthetic IPSView update', 'Authenticated polling must deliver current notifications from the sanitized cache.');
 $check(!str_contains($body, $token) && $payload['options']['design']['markerSize'] === 7, 'State responses must preserve IPSView design and omit transport credentials.');
+$check(str_contains($payload['options']['design']['themeCSS'], '@font-face { font-family: "Roboto"'), 'Live style updates must still carry the selected font.');
 $check(GetValueString($outputID) === $stableHtml && $firstBoundary->commands === [], 'Polling and notifications must neither rewrite HTML nor contact the account.');
 $refreshPath = '/hook/ICloudServicesWoIst' . $mapID . '/refresh';
 $check($callHook('POST', null, $refreshPath)[0] === 403, 'An explicit refresh requires the existing transport token.');
