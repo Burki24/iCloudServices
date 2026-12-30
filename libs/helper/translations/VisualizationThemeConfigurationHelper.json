@@ -1,5 +1,10 @@
 {
     "schema": 1,
+    "sourceLanguage": "en",
+    "requiredLanguages": [
+        "en",
+        "de"
+    ],
     "translations": {
         "description.native": {
             "en": "The tile follows the native Symcon content, card and accent colors. When custom colors are enabled, only values changed from their defaults are fixed; all unchanged roles continue to follow Symcon.",
@@ -44,6 +49,34 @@
         "color.danger": {
             "en": "Error and danger",
             "de": "Fehler und Gefahr"
+        },
+        "section.output": {
+            "en": "Output and connection",
+            "de": "Ausgabe und Verbindung"
+        },
+        "section.colors": {
+            "en": "Colors",
+            "de": "Farben"
+        },
+        "section.style": {
+            "en": "Style, colors and typography",
+            "de": "Stil, Farben und Schrift"
+        },
+        "section.typography": {
+            "en": "Typography",
+            "de": "Schrift"
+        },
+        "section.layout": {
+            "en": "Layout and content",
+            "de": "Darstellung und Inhalt"
+        },
+        "section.markers": {
+            "en": "Map markers",
+            "de": "Kartenmarker"
+        },
+        "section.guide": {
+            "en": "Color guide",
+            "de": "Farbzuordnung"
         }
     }
 }

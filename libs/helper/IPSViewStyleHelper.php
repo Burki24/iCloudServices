@@ -19,7 +19,7 @@ require_once __DIR__ . '/IPSViewStyleProfileHelper.php';
  * their components, but do not define module-specific colors, gradients,
  * typography, borders or shadows.
  *
- * @version 1.6.11
+ * @version 1.6.12
  */
 trait IPSViewStyleHelper
 {
@@ -344,6 +344,15 @@ trait IPSViewStyleHelper
             $this->UpdateFormField('IPSViewStyleFontScale', 'visible', true);
         } else {
             unset($values['IPSViewStyleFontScale']);
+        }
+        // An HTML designer may expose only the roles its stylesheet uses.
+        // Leave the other stored custom values untouched when copying a preset.
+        [$colors, $opacities] = $this->IPSViewStyleFormProperties();
+        foreach (array_diff(self::IPSVIEW_STYLE_COLOR_PROPERTIES, $colors) as $property) {
+            unset($values[$property]);
+        }
+        foreach (array_diff(self::IPSVIEW_STYLE_OPACITY_PROPERTIES, $opacities) as $property) {
+            unset($values[$property]);
         }
         foreach ($values as $name => $value) {
             $this->UpdateFormField($name, 'value', $value);
@@ -904,7 +913,9 @@ trait IPSViewStyleHelper
             'caption' => $this->IPSViewStyleText('section.universal_colors')
         ]];
 
-        foreach (array_chunk(array_keys(self::IPSVIEW_STYLE_COLOR_PROPERTIES), 3) as $keys) {
+        [$colors, $opacities] = $this->IPSViewStyleFormProperties();
+        $columns = method_exists($this, 'IPSViewStyleFormColorRoles') ? 2 : 3;
+        foreach (array_chunk(array_keys($colors), $columns) as $keys) {
             $row = [];
             foreach ($keys as $key) {
                 $row[] = $this->IPSViewStyleFormControl(
@@ -926,11 +937,13 @@ trait IPSViewStyleHelper
             ];
         }
 
-        $items[] = [
-            'type'    => 'Label',
-            'caption' => $this->IPSViewStyleText('section.surface_transparency')
-        ];
-        foreach (array_chunk(array_keys(self::IPSVIEW_STYLE_OPACITY_PROPERTIES), 3) as $keys) {
+        if ($opacities !== []) {
+            $items[] = [
+                'type'    => 'Label',
+                'caption' => $this->IPSViewStyleText('section.surface_transparency')
+            ];
+        }
+        foreach (array_chunk(array_keys($opacities), $columns) as $keys) {
             $row = [];
             foreach ($keys as $key) {
                 $row[] = $this->IPSViewStyleFormControl(
@@ -1147,6 +1160,28 @@ trait IPSViewStyleHelper
         ];
 
         return $items;
+    }
+
+    /**
+     * Optional IPSViewStyleFormColorRoles() limits the form and copy action only.
+     * Always retain the complete source, profile, registration and CSS contracts.
+     *
+     * @return array{array<string,string>,array<string,string>} Color and opacity properties.
+     */
+    private function IPSViewStyleFormProperties(): array
+    {
+        if (!method_exists($this, 'IPSViewStyleFormColorRoles')) {
+            return [self::IPSVIEW_STYLE_COLOR_PROPERTIES, self::IPSVIEW_STYLE_OPACITY_PROPERTIES];
+        }
+        $colors = array_intersect_key(self::IPSVIEW_STYLE_COLOR_PROPERTIES, array_flip($this->IPSViewStyleFormColorRoles()));
+        $opacityRoles = $colors;
+        if (isset($colors['Shadow'])) {
+            $opacityRoles['ShadowColor'] = true;
+            if (isset($colors['PopupBackground'])) {
+                $opacityRoles['PopupShadow'] = true;
+            }
+        }
+        return [$colors, array_intersect_key(self::IPSVIEW_STYLE_OPACITY_PROPERTIES, $opacityRoles)];
     }
 
     /** Returns the media ID used by the currently active media-backed source. */
