@@ -644,10 +644,11 @@
         const restoredView = viewMemory && viewMemory.read();
         pendingViewSelection = restoredView;
         filtersMemory = filterMemory(global, key, outputMode, viewID);
-        const saved = filtersMemory?.read();
-        // An explicitly saved empty string means "All accounts". Null means no choice yet.
-        accountFilter = saved?.account ?? restoredView?.filter ?? null;
         const defaults = bootstrap.options;
+        const restoreFilters = defaults?.filterOnOpen !== 'defaults';
+        const saved = restoreFilters ? filtersMemory?.read() : null;
+        // The camera snapshot can also contain an account. Null waits for the configured default.
+        accountFilter = restoreFilters ? (saved?.account ?? restoredView?.filter ?? null) : null;
         statusFilter = saved?.status ?? (statuses.includes(defaults?.defaultStatus) ? defaults.defaultStatus : 'all');
         positionFilter = saved?.position ?? (positionChoices.includes(defaults?.defaultPosition) ? defaults.defaultPosition : 'all');
         if (restoredView && Number.isFinite(restoredView.scroll)) el('woist-devices').scrollTop = restoredView.scroll;

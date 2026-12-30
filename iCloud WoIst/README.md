@@ -73,6 +73,14 @@ Unter **Kachel-Designer → Ausgabe und Verbindung** legst du die Startfilter
 für die Kachel fest. Unter **IPSView-Designer → Ausgabe und Verbindung**
 wählst du die Vorgaben für IPSView separat.
 
+Mit **Filter beim Öffnen** bestimmst du für jede Ausgabe, wie WoIst startet.
+
+- **Zuletzt verwendete Filter wiederherstellen** (Voreinstellung) übernimmt
+  die letzte Auswahl auf diesem Gerät. Ist für einen Filter keine Auswahl
+  gespeichert, gilt der entsprechende Startfilter.
+- **Immer Startfilter verwenden** setzt bei jedem Öffnen alle drei Filter
+  auf die folgenden Vorgaben, auch wenn eine andere Auswahl gespeichert ist.
+
 | Einstellung | Auswahl |
 | --- | --- |
 | Gerätestatus beim Öffnen | Alle, Online, Offline |
@@ -86,22 +94,17 @@ mit ihrer Instanz-ID. Übernimm neu zugeordnete Konten und öffne das Formular
 erneut. Entfernst du das vorausgewählte Konto aus der Zuordnung, gilt wieder
 **Alle Konten**. Bei einem vorübergehenden Verbindungsfehler bleibt es ausgewählt.
 
-Anfangs sind alle drei Filter uneingeschränkt. Auch wenn IPSView das
-Kachel-Design übernimmt, bleiben die Startfilter getrennt. Eine lokal
-gespeicherte Auswahl hat für den jeweiligen Filter und die jeweilige Ausgabe Vorrang.
-Kann der Client die Auswahl nicht speichern, gelten bei jedem Öffnen wieder
-die Startfilter. Du kannst alle drei Filter jederzeit umschalten.
+Anfangs sind alle drei Startfilter uneingeschränkt. Auch wenn IPSView das
+Kachel-Design übernimmt, bleiben die Filtereinstellungen getrennt.
+Du kannst die Filter in beiden Modi jederzeit ändern. Datenaktualisierungen
+behalten deine Auswahl bei, solange die Seite geöffnet ist.
 
-WoIst merkt sich Status, Position und Konto im lokalen Speicher des jeweiligen
-Browser- oder Clientprofils. Beim erneuten Öffnen gilt wieder deine letzte
-Auswahl. Eine Änderung am PC lässt die Auswahl am Tablet unverändert.
-Mit **Alle** stellst du den jeweiligen Filter zurück.
-
-Jede WoIst-Instanz hat getrennte Einstellungen für Kachel und IPSView.
+WoIst speichert die Auswahl je Browser- oder Clientprofil getrennt für
+Kachel und IPSView. Eine Änderung am PC lässt die Auswahl am Tablet unverändert.
 Übermittelt der Client eine View-ID, speichert WoIst die Auswahl zusätzlich
 je View. Ohne diese Kennung teilen sich Views mit derselben WoIst-Ausgabe
-im selben Profil die Filter. Ist lokaler Speicher gesperrt, gilt die Auswahl
-nur für die geöffnete Seite.
+im selben Profil die Filter. Kann der Client die Auswahl nicht speichern,
+gelten beim nächsten Öffnen wieder die Startfilter.
 
 Bei mehr als 700 Pixeln Breite lässt sich der Trenner ziehen oder mit den Pfeiltasten verschieben. Ein Doppelklick stellt die Vorgabe wieder her. Der Browser speichert die Breite je Instanz und Ausgabe, sofern lokaler Speicher verfügbar ist.
 
@@ -165,10 +168,9 @@ Gerätekennungen verschiedener Konten bleiben getrennt.
   aktuell sichtbaren Geräte an.
 - Ein durch den Filter ausgeblendetes ausgewähltes Gerät bleibt ausgewählt
   und wird beim Zurückwechseln wieder hervorgehoben.
-- Beim Wiederaufbau der Seite werden Ansicht, Auswahl, Filter und
-  Scrollposition über den zentralen Helper im Sitzungsspeicher desselben
-  Browser-Tabs wiederhergestellt. Dieser Speicher ist zeitlich begrenzt;
-  private Browser-/WebView-Einstellungen können ihn einschränken.
+- Unabhängig von **Filter beim Öffnen** kann WoIst den Kartenausschnitt,
+  die Geräteauswahl und die Scrollposition im selben Browser-Tab wiederherstellen.
+  Dafür muss der zeitlich begrenzte Sitzungsspeicher verfügbar sein.
 - Zusätzliche Kontocaches werden alle fünf Sekunden lokal gelesen. Das startet
   keine Apple-Abfrage und keine Anmeldung. Abfrageintervalle, Pausen, Limits
   und Sitzungen bleiben pro Konto getrennt.

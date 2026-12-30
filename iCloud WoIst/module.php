@@ -304,6 +304,7 @@ class iCloudWoIst extends IPSModuleStrict
         $bootstrap['options']['openFreeMap'] = $publicShell ? null : $this->WoIstOpenFreeMap($ipsView);
         $bootstrap['options']['design'] = $this->WoIstDesign($ipsView);
         $prefix = $ipsView ? 'IPSView' : 'Tile';
+        $bootstrap['options']['filterOnOpen'] = $this->ReadPropertyString($prefix . 'FilterOnOpen') === 'defaults' ? 'defaults' : 'last';
         $status = $this->ReadPropertyString($prefix . 'DefaultStatus');
         $position = $this->ReadPropertyString($prefix . 'DefaultPosition');
         $bootstrap['options']['defaultStatus'] = in_array($status, ['online', 'offline'], true) ? $status : 'all';

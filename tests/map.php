@@ -128,7 +128,8 @@ foreach ($mapMenus as $panel) {
     $check($radius['minimum'] === 4 && $radius['maximum'] === 48 && $initial['options']['design']['markerSize'] === 9, 'Saved radii keep their unit, range and default.');
     $check(array_column($defaults['options'] ?? [], 'value') === ['all', 'online', 'offline'], 'Both designers must offer all status defaults.');
     $check(array_column($positions['options'] ?? [], 'value') === ['all', 'current', 'stale', 'noLocation'], 'Both designers must offer all position defaults.');
-    foreach (['DefaultStatus', 'DefaultPosition', 'DefaultAccount'] as $field) {
+    $check(array_column($output[$scope . 'FilterOnOpen']['options'] ?? [], 'value') === ['last', 'defaults'], 'Both designers must offer the two filter startup modes.');
+    foreach (['FilterOnOpen', 'DefaultStatus', 'DefaultPosition', 'DefaultAccount'] as $field) {
         $check(isset($output[$scope . $field]) && ($output[$scope . $field]['enabled'] ?? true) && !isset($output[($ipsView ? 'Tile' : 'IPSView') . $field]), 'Each designer must expose only its own independent start filters.');
     }
     $sections = array_filter($panel['items'], static fn ($item): bool => ($item['caption'] ?? '') === 'OpenFreeMap');
@@ -238,6 +239,7 @@ $check(str_contains($html, '/page') && !str_contains($html, 'leaflet'), 'IPSView
 [$pageStatus, $pageHTML] = $callHook('GET', null, '/hook/ICloudServicesWoIst' . $mapID . '/page');
 $check(str_contains($pageHTML, '"defaultStatus":"all"'), 'Existing IPSView installations must start with all devices.');
 $check(str_contains($pageHTML, '"defaultPosition":"all"'), 'Existing IPSView installations must not restrict positions.');
+$check(str_contains($pageHTML, '"filterOnOpen":"last"'), 'Existing IPSView maps must keep restoring local preferences.');
 $check(str_contains($pageHTML, '"tileHeaderVisible":false'), 'Standalone IPSView pages must not reserve a native Symcon title.');
 $check($pageStatus === 200 && str_contains($pageHTML, '"mode":"ipsview"') && str_contains($pageHTML, '--symc-background'), 'The HTTP page must embed the complete standalone map and theme.');
 $check(strlen($pageHTML) < 1048576, 'The IPSView page with Roboto must fit the Symcon output buffer.');
@@ -286,6 +288,8 @@ $check(str_contains($map->GetVisualizationTile(), '"markerSize":7'), 'Native til
 $check(json_decode($callHook('POST', (new ReflectionMethod($map, 'ReadAttributeString'))->invoke($map, 'IPSViewTransportToken'))[1], true)['options']['openFreeMap']['theme'] === 'dark', 'IPSView map design must be independent.');
 $tile = $map->GetVisualizationTile();
 $check(str_contains($tile, '"defaultStatus":"all"') && str_contains($tile, '"defaultPosition":"all"'), 'Existing tiles must start unrestricted regardless of IPSView settings.');
+$check(str_contains($tile, '"filterOnOpen":"last"'), 'Existing tiles must keep restoring local preferences.');
+IPS_SetProperty($mapID, 'TileFilterOnOpen', 'defaults');
 IPS_SetProperty($mapID, 'TileDefaultStatus', 'offline');
 IPS_SetProperty($mapID, 'TileDefaultPosition', 'stale');
 IPS_SetProperty($mapID, 'IPSViewUseTileDesign', true);
@@ -294,6 +298,13 @@ $tile = $map->GetVisualizationTile();
 $shell = $callHook('GET', null, '/hook/ICloudServicesWoIst' . $mapID . '/page')[1];
 $check(str_contains($tile, '"defaultStatus":"offline"') && str_contains($tile, '"defaultPosition":"stale"'), 'The native tile must receive its own filters.');
 $check(str_contains($shell, '"defaultStatus":"online"') && str_contains($shell, '"defaultPosition":"current"'), 'Linked designs must preserve separate IPSView filters.');
+$check(str_contains($tile, '"filterOnOpen":"defaults"') && str_contains($shell, '"filterOnOpen":"last"'), 'A tile can force defaults while linked IPSView restores the last filters.');
+IPS_SetProperty($mapID, 'TileFilterOnOpen', 'last');
+IPS_SetProperty($mapID, 'IPSViewFilterOnOpen', 'defaults');
+IPS_ApplyChanges($mapID);
+$shell = $callHook('GET', null, '/hook/ICloudServicesWoIst' . $mapID . '/page')[1];
+$check(str_contains($map->GetVisualizationTile(), '"filterOnOpen":"last"') && str_contains($shell, '"filterOnOpen":"defaults"'), 'IPSView can force defaults independently of the tile.');
+IPS_SetProperty($mapID, 'IPSViewFilterOnOpen', 'last');
 IPS_SetProperty($mapID, 'TileDefaultStatus', 'all');
 IPS_SetProperty($mapID, 'TileDefaultPosition', 'all');
 IPS_SetProperty($mapID, 'IPSViewDefaultPosition', 'all');
@@ -312,7 +323,7 @@ foreach ($map->fieldUpdates as $name => $parameters) {
     }
 }
 $check(IPS_GetConfiguration($mapID) === $savedDesign && GetValueString($outputID) === $savedHtml && $firstBoundary->commands === [], 'Copying must update the form only and leave stored settings and output intact.');
-$check(array_intersect(['IPSViewDefaultStatus', 'IPSViewDefaultPosition', 'IPSViewDefaultAccount'], array_keys($map->fieldUpdates)) === [], 'Copying a design must never overwrite or disable IPSView filters.');
+$check(array_intersect(['IPSViewFilterOnOpen', 'IPSViewDefaultStatus', 'IPSViewDefaultPosition', 'IPSViewDefaultAccount'], array_keys($map->fieldUpdates)) === [], 'Copying a design must never overwrite or disable IPSView filters.');
 $check(($draft['IPSViewMapTheme'] ?? null) === 'light' && ($draft['IPSViewMapLightWaterColor'] ?? null) === 0x123456 && ($draft['IPSViewMapShowLabels'] ?? null) === false, 'The form draft must include Select, color and CheckBox values from the saved map profile.');
 $check(($draft['IPSViewMarkerSize'] ?? null) === 7 && ($draft['IPSViewUseTileDesign'] ?? null) === false && !isset($draft['IPSViewFontSize']), 'The draft must enable independent map editing and leave separate IPSView typography alone.');
 $check(($map->fieldUpdates['IPSViewMarkerSize']['enabled'] ?? null) === true && ($map->fieldUpdates['IPSViewMapTheme']['enabled'] ?? null) === true, 'Both map and OpenFreeMap fields must become editable.');

@@ -462,10 +462,10 @@ assert.equal(api.matchesFilters({online: true}, 'offline', 'noLocation', {}, 110
 const statusState = {success: true, devices: [
     {id: 'on', name: 'Connected', online: true}, {id: 'off', name: 'Disconnected', online: false}
 ]};
-function openStatusPage(defaultStatus, storage, defaultPosition, state = statusState) {
+function openStatusPage(defaultStatus, storage, defaultPosition, state = statusState, filterOnOpen) {
     const buttons = elements['status-buttons'] = new Element();
     const position = elements['position-filter'] = new Element();
-    const options = {viewStateKey: state.accounts ? 'account-test' : 'status-test', defaultStatus, defaultPosition};
+    const options = {viewStateKey: state.accounts ? 'account-test' : 'status-test', defaultStatus, defaultPosition, filterOnOpen};
     elements['woist-bootstrap'].textContent = JSON.stringify({mode: 'ipsview', options, state: {success: false, devices: []}});
     const page = {...window, get localStorage() { if (!storage) throw new Error('Blocked'); return storage; }};
     vm.runInNewContext(source, {window: page, Date, Map, Set, Promise, URL, console});
@@ -578,3 +578,29 @@ const delayedTile = openTile(tileFilters, {success: false, devices: []});
 delayedTile.update(accountState);
 assert.deepEqual(delayedTile.filters(), ['offline', 'current', '25000']);
 assert.deepEqual(visibleIds(), ['offline'], 'A tile without storage must apply the account on the first available snapshot.');
+
+// The startup policy must cover local preferences and the account in the camera snapshot.
+const forcedTile = {...tileFilters, filterOnOpen: 'defaults'};
+const freshTile = openTile(forcedTile, accountState, localValues);
+assert.deepEqual(freshTile.filters(), ['offline', 'current', '25000']);
+assert.deepEqual(visibleIds(), ['offline']);
+freshTile.change(elements['status-filter'], 'online');
+freshTile.change(elements['position-filter'], 'all');
+chooseAccount('15000');
+freshTile.update(accountState);
+assert.deepEqual(freshTile.filters(), ['online', 'all', '15000'], 'Updates must not reapply the tile defaults.');
+assert.deepEqual(openTile(forcedTile, accountState, null).filters(), ['offline', 'current', '25000'], 'Ignore the session account even when local storage is unavailable.');
+assert.deepEqual(openTile({...tileFilters, filterOnOpen: 'last'}, accountState, localValues).filters(), ['online', 'all', '15000']);
+
+const freshIPSView = openStatusPage('offline', localValues, 'noLocation', accountState, 'defaults');
+assert.deepEqual([freshIPSView.active(), freshIPSView.position(), elements['account-filter'].value], ['offline', 'noLocation', '25000']);
+assert.deepEqual(visibleIds(), [], 'An empty result must not broaden the configured filters.');
+freshIPSView.click('online');
+freshIPSView.selectPosition('current');
+chooseAccount('15000');
+freshIPSView.update();
+assert.deepEqual(visibleIds(), ['primary']);
+openStatusPage('online', localValues, 'current', accountState, 'defaults');
+assert.deepEqual(visibleIds(), ['current'], 'IPSView ignores both saved accounts until the first private snapshot supplies its default.');
+openStatusPage('offline', localValues, 'stale', accountState, 'last');
+assert.deepEqual(visibleIds(), ['primary'], 'Switching back to last must restore the manual choice.');

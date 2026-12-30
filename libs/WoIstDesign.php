@@ -75,6 +75,7 @@ trait WoIstDesign
     {
         $this->RegisterPropertyBoolean('IPSViewUseTileDesign', true);
         foreach (['Tile', 'IPSView'] as $prefix) {
+            $this->RegisterPropertyString($prefix . 'FilterOnOpen', 'last');
             $this->RegisterPropertyString($prefix . 'DefaultStatus', 'all');
             $this->RegisterPropertyString($prefix . 'DefaultPosition', 'all');
             $this->RegisterPropertyInteger($prefix . 'DefaultAccount', 0);
@@ -116,6 +117,11 @@ trait WoIstDesign
                 $items[] = ['type' => 'ValidationTextBox', 'name' => 'IPSViewServerURL', 'caption' => 'Symcon server URL for IPSView (optional)'];
                 $items[] = ['type' => 'Label', 'caption' => 'Use the reachable HTTP(S) server origin without a path. Required when IPSView does not provide an HTTP(S) page origin.'];
             }
+            $items[] = ['type' => 'Select', 'name' => $prefix . 'FilterOnOpen', 'caption' => 'Filters on opening', 'options' => [
+                ['caption' => 'Use last filters', 'value' => 'last'],
+                ['caption' => 'Always use default filters', 'value' => 'defaults']
+            ]];
+            $items[] = ['type' => 'Label', 'caption' => 'If no saved selection is available, the default filters below apply.'];
             $items[] = ['type' => 'Select', 'name' => $prefix . 'DefaultStatus', 'caption' => 'Device status on opening', 'options' => [
                 ['caption' => 'All', 'value' => 'all'],
                 ['caption' => 'Online', 'value' => 'online'],
@@ -128,7 +134,6 @@ trait WoIstDesign
                 ['caption' => 'No position available', 'value' => 'noLocation']
             ]];
             $items[] = ['type' => 'Select', 'name' => $prefix . 'DefaultAccount', 'caption' => 'Account on opening', 'options' => $this->WoIstDefaultAccountOptions($prefix)];
-            $items[] = ['type' => 'Label', 'caption' => 'Filters saved on the device take precedence.'];
             if ($ipsView) {
                 $items[] = ['type' => 'CheckBox', 'name' => 'IPSViewUseTileDesign', 'caption' => 'Use Tile map settings',
                     'onChange'     => 'ICWI_UpdateIPSViewDesignAvailability($id, $IPSViewUseTileDesign);'];
