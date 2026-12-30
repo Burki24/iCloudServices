@@ -462,17 +462,20 @@ assert.equal(api.matchesFilters({online: true}, 'offline', 'noLocation', {}, 110
 const statusState = {success: true, devices: [
     {id: 'on', name: 'Connected', online: true}, {id: 'off', name: 'Disconnected', online: false}
 ]};
-function openStatusPage(defaultStatus, storage) {
+function openStatusPage(defaultStatus, storage, defaultPosition, state = statusState) {
     const buttons = elements['status-buttons'] = new Element();
-    const options = {viewStateKey: 'status-test', defaultStatus};
+    const position = elements['position-filter'] = new Element();
+    const options = {viewStateKey: 'status-test', defaultStatus, defaultPosition};
     elements['woist-bootstrap'].textContent = JSON.stringify({mode: 'ipsview', options, state: {success: false, devices: []}});
     const page = {...window, get localStorage() { if (!storage) throw new Error('Blocked'); return storage; }};
     vm.runInNewContext(source, {window: page, Date, Map, Set, Promise, URL, console});
-    page.handleMessage({state: statusState});
+    page.handleMessage({state});
     return {
         active: () => buttons.children.find(button => button.attrs['aria-pressed'] === 'true').value,
         click: value => buttons.children.find(button => button.value === value).click(),
-        update: () => page.handleMessage({state: statusState})
+        position: () => position.value,
+        selectPosition(value) { position.value = value; position.events.change(); },
+        update: () => page.handleMessage({state})
     };
 }
 const restricted = openStatusPage('online');
@@ -488,3 +491,26 @@ const writable = openStatusPage('offline', localValues);
 assert.equal(writable.active(), 'offline');
 writable.click('all');
 assert.equal(openStatusPage('offline', localValues).active(), 'all', 'An explicit saved All takes precedence.');
+
+const recent = {latitude: 1, longitude: 2, timestamp};
+const mixedPositions = {success: true, devices: [
+    {id: 'current', online: true, location: recent},
+    {id: 'old', online: true, location: {...recent, isOld: true}},
+    {id: 'missing', online: true},
+    {id: 'offline', online: false, location: recent}
+]};
+const visibleIds = () => elements['device-list'].children.map(row => row.children[0].dataset.id);
+const combined = openStatusPage('online', null, 'current', mixedPositions);
+assert.equal(combined.position(), 'current');
+assert.deepEqual(visibleIds(), ['current']);
+combined.selectPosition('stale');
+combined.update();
+assert.deepEqual(visibleIds(), ['old'], 'Live updates must preserve manual position changes.');
+combined.selectPosition('noLocation');
+assert.deepEqual(visibleIds(), ['missing']);
+assert.equal(openStatusPage('online', null, 'current', mixedPositions).position(), 'current');
+assert.deepEqual(visibleIds(), ['current'], 'Reopening without storage must reapply both defaults.');
+assert.equal(openStatusPage('online', null, 'invalid').position(), 'all');
+assert.equal(openStatusPage('online', localValues, 'current').position(), 'all', 'Saved All overrides the position default.');
+openStatusPage('online', localValues, 'current').selectPosition('stale');
+assert.equal(openStatusPage('online', localValues, 'current').position(), 'stale');

@@ -293,7 +293,9 @@ class iCloudWoIst extends IPSModuleStrict
         $themeCSS = $bootstrap['options']['design']['themeCSS'];
         if ($ipsView) {
             $status = $this->ReadPropertyString('IPSViewDefaultStatus');
+            $position = $this->ReadPropertyString('IPSViewDefaultPosition');
             $bootstrap['options']['defaultStatus'] = in_array($status, ['online', 'offline'], true) ? $status : 'all';
+            $bootstrap['options']['defaultPosition'] = in_array($position, ['current', 'stale', 'noLocation'], true) ? $position : 'all';
             // Both initial JSON blocks share these options. Only the style element needs the embedded font.
             unset($bootstrap['options']['design']['themeCSS']);
         }

@@ -116,7 +116,9 @@ $check(count($mapMenus) === 2, 'Both designers must exist.');
 foreach ($mapMenus as $panel) {
     $prefix = $panel['caption'] === 'IPSView designer' ? 'IPSViewDesigner' : 'TileDesigner';
     $groups = array_column($panel['items'], null, 'name');
-    $defaults = array_column($groups[$prefix . 'Output']['items'] ?? [], null, 'name')['IPSViewDefaultStatus'] ?? null;
+    $output = array_column($groups[$prefix . 'Output']['items'] ?? [], null, 'name');
+    $defaults = $output['IPSViewDefaultStatus'] ?? null;
+    $positions = $output['IPSViewDefaultPosition'] ?? null;
     $check(isset($groups[$prefix . 'Layout'], $groups[$prefix . 'Markers']) && end($panel['items'])['name'] === $prefix . 'Guide', 'Both maps group layout and markers before their final color guide.');
     $ipsView = $panel['caption'] === 'IPSView designer';
     $colors = $groups[$prefix . ($ipsView ? 'Style' : 'Colors')];
@@ -125,8 +127,9 @@ foreach ($mapMenus as $panel) {
     $check($radius['minimum'] === 4 && $radius['maximum'] === 48 && $initial['options']['design']['markerSize'] === 9, 'Saved radii keep their unit, range and default.');
     if ($ipsView) {
         $check(array_column($defaults['options'] ?? [], 'value') === ['all', 'online', 'offline'] && ($defaults['enabled'] ?? true), 'IPSView must offer the status defaults even when using the tile design.');
+        $check(array_column($positions['options'] ?? [], 'value') === ['all', 'current', 'stale', 'noLocation'] && ($positions['enabled'] ?? true), 'IPSView must offer all position defaults even when using the tile design.');
     } else {
-        $check($defaults === null, 'The tile designer must not offer an IPSView status default.');
+        $check($defaults === null && $positions === null, 'The tile designer must not offer IPSView filter defaults.');
     }
     $sections = array_filter($panel['items'], static fn ($item): bool => ($item['caption'] ?? '') === 'OpenFreeMap');
     $check(count($sections) === 1, 'Every designer needs its own OpenFreeMap menu.');
@@ -234,6 +237,7 @@ $html = GetValueString($outputID);
 $check(str_contains($html, '/page') && !str_contains($html, 'leaflet'), 'IPSView must create a small loader for the real HTTP map page.');
 [$pageStatus, $pageHTML] = $callHook('GET', null, '/hook/ICloudServicesWoIst' . $mapID . '/page');
 $check(str_contains($pageHTML, '"defaultStatus":"all"'), 'Existing IPSView installations must start with all devices.');
+$check(str_contains($pageHTML, '"defaultPosition":"all"'), 'Existing IPSView installations must not restrict positions.');
 $check(str_contains($pageHTML, '"tileHeaderVisible":false'), 'Standalone IPSView pages must not reserve a native Symcon title.');
 $check($pageStatus === 200 && str_contains($pageHTML, '"mode":"ipsview"') && str_contains($pageHTML, '--symc-background'), 'The HTTP page must embed the complete standalone map and theme.');
 $check(strlen($pageHTML) < 1048576, 'The IPSView page with Roboto must fit the Symcon output buffer.');
@@ -263,6 +267,13 @@ foreach (['online' => 'online', 'offline' => 'offline', 'invalid' => 'all'] as $
     $check(str_contains($shell, '"defaultStatus":"' . $expected . '"'), 'The IPSView page must receive a validated status default.');
 }
 IPS_SetProperty($mapID, 'IPSViewDefaultStatus', 'online');
+foreach (['current' => 'current', 'stale' => 'stale', 'noLocation' => 'noLocation', 'invalid' => 'all'] as $setting => $expected) {
+    IPS_SetProperty($mapID, 'IPSViewDefaultPosition', $setting);
+    IPS_ApplyChanges($mapID);
+    $shell = $callHook('GET', null, '/hook/ICloudServicesWoIst' . $mapID . '/page')[1];
+    $check(str_contains($shell, '"defaultStatus":"online"') && str_contains($shell, '"defaultPosition":"' . $expected . '"'), 'Position defaults must be validated independently of the IPSView status.');
+}
+IPS_SetProperty($mapID, 'IPSViewDefaultPosition', 'current');
 IPS_SetProperty($mapID, 'IPSViewUseTileDesign', false);
 IPS_SetProperty($mapID, 'IPSViewMarkerSize', 13);
 IPS_SetProperty($mapID, 'IPSViewMapTheme', 'dark');
@@ -273,6 +284,8 @@ IPS_ApplyChanges($mapID);
 $check(str_contains($callHook('GET', null, '/hook/ICloudServicesWoIst' . $mapID . '/page')[1], '"markerSize":13'), 'The HTTP page must render its independent IPSView design.');
 $check(str_contains($map->GetVisualizationTile(), '"markerSize":7'), 'Native tile must retain its own design.');
 $check(!str_contains($map->GetVisualizationTile(), '"defaultStatus":'), 'Native tiles must not inherit the IPSView status default.');
+$check(!str_contains($map->GetVisualizationTile(), '"defaultPosition":'), 'Native tiles must not inherit the IPSView position default.');
+IPS_SetProperty($mapID, 'IPSViewDefaultPosition', 'all');
 IPS_SetProperty($mapID, 'IPSViewDefaultStatus', 'all');
 $check(json_decode($callHook('POST', (new ReflectionMethod($map, 'ReadAttributeString'))->invoke($map, 'IPSViewTransportToken'))[1], true)['options']['openFreeMap']['theme'] === 'dark', 'IPSView map design must be independent.');
 IPS_SetProperty($mapID, 'IPSViewUseTileDesign', true);

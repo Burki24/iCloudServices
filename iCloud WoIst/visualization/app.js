@@ -201,7 +201,7 @@
                     if (!value || typeof value !== 'object') return null;
                     return {
                         status: statuses.includes(value.status) ? value.status : null,
-                        position: positionChoices.includes(value.position) ? value.position : 'all',
+                        position: positionChoices.includes(value.position) ? value.position : null,
                         account: typeof value.account === 'string' && /^[0-9]{1,10}$/.test(value.account) ? value.account : ''
                     };
                 } catch (_) { return null; }
@@ -643,9 +643,9 @@
         filtersMemory = filterMemory(global, key, outputMode, viewID);
         const saved = filtersMemory?.read();
         accountFilter = saved?.account ?? restoredView?.filter ?? '';
-        const defaultStatus = bootstrap.options?.defaultStatus;
-        statusFilter = saved?.status ?? (outputMode === 'ipsview' && statuses.includes(defaultStatus) ? defaultStatus : 'all');
-        positionFilter = saved?.position ?? 'all';
+        const defaults = outputMode === 'ipsview' ? bootstrap.options : null;
+        statusFilter = saved?.status ?? (statuses.includes(defaults?.defaultStatus) ? defaults.defaultStatus : 'all');
+        positionFilter = saved?.position ?? (positionChoices.includes(defaults?.defaultPosition) ? defaults.defaultPosition : 'all');
         if (restoredView && Number.isFinite(restoredView.scroll)) el('woist-devices').scrollTop = restoredView.scroll;
         configureTileHeader(bootstrap.options || {});
         labels = Object.assign({}, fallback, bootstrap.labels || {});

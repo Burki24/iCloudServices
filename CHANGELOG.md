@@ -8,8 +8,9 @@
   die für die jeweilige Ausgabe verwendeten Farben. Die Anwesenheitskachel
   erhält eine Farbkarte. Die Fotolegende erklärt auch den leeren Bildrahmen,
   den Tastaturfokus und die Schatten in IPSView.
-- **iCloud WoIst** kann in IPSView beim Öffnen alle Geräte, nur Online-Geräte
-  oder nur Offline-Geräte anzeigen. Ein lokal gespeicherter Statusfilter hat Vorrang.
+- **iCloud WoIst** kann beim Öffnen in IPSView nach Gerätestatus und Position
+  filtern, zum Beispiel nur Online-Geräte mit aktueller Position anzeigen.
+  Lokal gespeicherte Filter haben Vorrang.
 - **iCloud WoIst** merkt sich die Filter für Status, Position und Konto auf
   dem jeweiligen Gerät und stellt sie beim erneuten Öffnen wieder her.
 - **iCloud WoIst** übernimmt bei „Systemstandard“ die Schriftfamilie der

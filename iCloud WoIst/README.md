@@ -69,12 +69,19 @@ nach aktuellen, letzten bekannten oder fehlenden Positionen filtern. Ein Gerät
 kann online sein und eine alte Position haben. Beide Filter lassen sich mit
 dem Kontofilter kombinieren und wirken auf Karte und Liste.
 
-Unter **IPSView-Designer → Ausgabe und Verbindung → Gerätestatus beim Öffnen** legst du fest,
-ob die Karte und die Liste mit **Alle** (Vorgabe), **Online** oder **Offline**
-starten. Die Einstellung gilt für alle IPSViews dieser Instanz. Sie ist
-unabhängig vom Kachel-Design. Ein lokal gespeicherter Statusfilter hat Vorrang.
-Kann der Client die Auswahl nicht speichern, startet die Seite bei jedem
-Öffnen mit der Vorgabe. Du kannst den Filter jederzeit umschalten.
+Unter **IPSView-Designer → Ausgabe und Verbindung** legst du zwei Startfilter fest.
+
+| Einstellung | Auswahl |
+| --- | --- |
+| Gerätestatus beim Öffnen | Alle, Online, Offline |
+| Position beim Öffnen | Alle, Aktuelle Position, Letzte bekannte Position, Keine Position verfügbar |
+
+Wähle **Online** und **Aktuelle Position**, damit Karte und Liste beim Öffnen
+nur Online-Geräte mit aktueller Position zeigen. Beide Filter stehen anfangs
+auf **Alle** und gelten unabhängig vom Kachel-Design für alle IPSViews dieser
+Instanz. Eine lokal gespeicherte Auswahl hat für den jeweiligen Filter Vorrang.
+Kann der Client die Auswahl nicht speichern, gelten bei jedem Öffnen wieder
+die Startfilter. Du kannst beide Filter jederzeit umschalten.
 
 WoIst merkt sich Status, Position und Konto im lokalen Speicher des jeweiligen
 Browser- oder Clientprofils. Beim erneuten Öffnen gilt wieder deine letzte

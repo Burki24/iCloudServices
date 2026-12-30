@@ -74,6 +74,7 @@ trait WoIstDesign
     private function RegisterWoIstDesignProperties(): void
     {
         $this->RegisterPropertyString('IPSViewDefaultStatus', 'all');
+        $this->RegisterPropertyString('IPSViewDefaultPosition', 'all');
         $this->RegisterPropertyBoolean('IPSViewUseTileDesign', true);
         foreach (['Tile', 'IPSView'] as $prefix) {
             $this->RegisterOpenFreeMapProperties($prefix);
@@ -100,10 +101,16 @@ trait WoIstDesign
                     ['caption' => 'Online', 'value' => 'online'],
                     ['caption' => 'Offline', 'value' => 'offline']
                 ]];
-                $items[] = ['type' => 'Label', 'caption' => 'A status filter saved on the device takes precedence.'];
+                $items[] = ['type' => 'Select', 'name' => 'IPSViewDefaultPosition', 'caption' => 'Position on opening', 'options' => [
+                    ['caption' => 'All', 'value' => 'all'],
+                    ['caption' => 'Recent position', 'value' => 'current'],
+                    ['caption' => 'Last known position', 'value' => 'stale'],
+                    ['caption' => 'No position available', 'value' => 'noLocation']
+                ]];
+                $items[] = ['type' => 'Label', 'caption' => 'Filters saved on the device take precedence.'];
                 $items[] = ['type' => 'CheckBox', 'name' => 'IPSViewUseTileDesign', 'caption' => 'Use Tile map settings',
                     'onChange'     => 'ICWI_UpdateIPSViewDesignAvailability($id, $IPSViewUseTileDesign);'];
-                $items[] = ['type' => 'Label', 'caption' => 'Layout, markers and OpenFreeMap follow the tile while linked. IPSView style, typography and the initial status filter remain independent.'];
+                $items[] = ['type' => 'Label', 'caption' => 'Layout, markers and OpenFreeMap follow the tile while linked. IPSView style, typography and initial filters remain independent.'];
                 $items[] = ['type' => 'Button', 'caption' => 'Copy saved Tile design and edit independently', 'onClick' => 'ICWI_CopyTileDesignToIPSView($id);'];
             }
             $ipsView = $prefix === 'IPSView';
