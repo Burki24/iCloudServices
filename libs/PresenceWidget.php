@@ -175,9 +175,9 @@ trait PresenceWidget
                 $this->StatusWidgetText(strtolower($prefix)),
                 $style,
                 $this->WithToolkitLegend($ipsView ? $this->StatusWidgetColorGuide() : $this->StatusWidgetTileColorGuide($style), $ipsView, [
-                    'info'    => 'Absent members',
+                    'info'    => 'Empty member list',
                     'ok'      => 'Present members',
-                    'neutral' => 'Empty member list',
+                    'neutral' => 'Absent members',
                     'error'   => 'Connection failure',
                     'warning' => 'Unknown presence',
                     'violet'  => 'Selected member outline'

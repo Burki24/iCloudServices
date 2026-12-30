@@ -98,6 +98,28 @@ foreach ($ids as $name => $id) {
         }
     }
     $savedColors = $testColors;
+    if ($name === 'Presence') {
+        $check(str_contains($tile, '[data-tone="neutral"] { --status-color: var(--visu-toolkit-neutral, var(--symc-info))'), 'Absence uses neutral with the existing local information color as fallback.');
+        $check(str_contains($tile, '#empty { color: var(--visu-toolkit-info,'), 'Information is reserved for the empty list.');
+        $testColors['roles']['info'] = $testColors['roles']['ok'];
+        $instance->MessageSink(time(), $coreID, IM_CHANGESETTINGS, []);
+        $fields = $form();
+        $check(!$fields['VisualizationThemeInformationColor']['enabled'] && !$fields['IPSViewStyleInformationColor']['enabled'], 'Neutral locks both local absence colors.');
+        foreach (['TileDesignerGuide', 'IPSViewDesignerGuide'] as $guide) {
+            $legend = implode(' ', array_column($fields[$guide]['items'], 'caption'));
+            $check(str_contains($legend, '#909192 — Absent members'), $guide . ' must identify absent members even when info and ok match.');
+            $check(str_contains($legend, '#228877 — Empty member list'), $guide . ' must identify the empty list.');
+        }
+        foreach ([false, true] as $compact) {
+            $css = $ipsCSS($instance, $name, $compact);
+            $check(str_contains($css, '--visu-toolkit-neutral:#909192') && str_contains($css, '--visu-toolkit-ok:#228877'), 'Both IPSView variants distinguish absence from presence.');
+        }
+        unset($testColors['roles']['neutral']);
+        $instance->MessageSink(time(), $coreID, IM_CHANGESETTINGS, []);
+        $fields = $form();
+        $check(($fields['VisualizationThemeInformationColor']['enabled'] ?? true) && ($fields['IPSViewStyleInformationColor']['enabled'] ?? true), 'Missing neutral unlocks both local absence colors even when info is available.');
+        $check(!str_contains($instance->GetVisualizationTile(), '--visu-toolkit-neutral:') && !str_contains($ipsCSS($instance, $name), '--visu-toolkit-neutral:'), 'No stale neutral override remains.');
+    }
     $testColors = ['version' => 1, 'roles' => []];
     $instance->MessageSink(time(), $coreID, IM_CHANGESETTINGS, []);
     $check(!str_contains($instance->GetVisualizationTile(), '--visu-toolkit-warning:') && $form()['VisualizationThemeWarningColor']['enabled'], $name . ' unlocks local colors when the palette is unavailable.');

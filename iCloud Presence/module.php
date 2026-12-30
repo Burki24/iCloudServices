@@ -38,11 +38,11 @@ class iCloudPresence extends IPSModuleStrict
 
     // The existing status-only assignments stay active until a color source is selected.
     protected const VISU_TOOLKIT_BINDINGS = [
-        'info'    => ['VisualizationThemeInformationColor', 'IPSViewStyleInformationColor'],
+        'info'    => [],
         'ok'      => ['VisualizationThemeSuccessColor', 'IPSViewStylePositiveColor'],
         'warning' => ['VisualizationThemeWarningColor', 'IPSViewStyleWarningColor'],
         'error'   => [],
-        'neutral' => [],
+        'neutral' => ['VisualizationThemeInformationColor', 'IPSViewStyleInformationColor'],
         'violet'  => ['VisualizationThemeAccentColor', 'IPSViewStyleAccentColor']
     ];
 

@@ -282,11 +282,21 @@ oder bei mehreren Zentralen die gewünschte Instanz und speichere.
 Unter **Farbzuordnung** siehst du die übernommenen Werte. In IPSView gilt
 die Auswahl nur für den eigenen Stil. Stilvorlagen und Medien bleiben unverändert.
 
-Erfolg kennzeichnet Anwesenheit, Information Abwesenheit und Warnung
-einen unbekannten Zustand. Diese Zuordnung gilt auch für die Statusringe
-in der Ansicht „Nur Bilder“. Neutral zeigt die leere Liste an, Fehler eine
-unterbrochene Verbindung und Violett die Auswahl. Die Zustandsbeschriftungen
-bleiben erhalten, auch wenn zwei Rollen dieselbe Farbe verwenden.
+Bei vollständiger Farbübernahme gilt für die Kachel und beide IPSView-Varianten
+dieselbe Zuordnung, auch für die Statusringe in „Nur Bilder“.
+
+| Anzeige | Rolle in Visu Toolkit |
+|---|---|
+| Anwesend | Erfolg (`ok`) |
+| Abwesend | Neutral (`neutral`) |
+| Unbekannt | Warnung (`warning`) |
+| Verbindung unterbrochen | Fehler (`error`) |
+| Ausgewählte Person | Violett (`violet`) |
+| Leere Geräteliste | Information (`info`) |
+
+Wähle in der Visu Zentrale für Erfolg und Neutral unterschiedliche Farben,
+damit du beide Zustände am Ring erkennst. Fehlt Neutral, verwendet die
+Anzeige für Abwesenheit weiterhin die lokale Informationsfarbe.
 
 Für gelieferte Werte sind die entsprechenden eigenen Farbfelder gesperrt.
 Mit **Aus** gelten wieder deine gespeicherten Farben. Fehlt ein Wert, greift

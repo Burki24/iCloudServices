@@ -45,6 +45,10 @@
 
 ## Fixes
 
+- **iCloud-Anwesenheit** zeigt Abwesenheit bei vollständiger Farbübernahme
+  mit der neutralen Farbe des Visu Toolkits. So bleiben die Statusringe in
+  der Kachel und in beiden IPSView-Varianten auch dann unterscheidbar, wenn
+  Erfolg und Information dieselbe Farbe haben und Neutral davon abweicht.
 - **iCloud WoIst** sortiert alphabetisch nach den angezeigten Gerätenamen.
   Auch bei aktivem Filter mit nur einem Treffer bleibt die Sortierung erreichbar.
 - **iCloud WoIst** lädt die IPSView-Karte auch mit Roboto und anderen
