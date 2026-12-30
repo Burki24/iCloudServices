@@ -461,6 +461,16 @@ Eine gewählte Medien-Stilquelle wird bei Medienänderungen neu eingelesen.
 Einstellungen nach dem Bearbeiten übernehmen; bei einer geänderten Stilquelle
 das Formular neu öffnen, um deren passende Bearbeitungsfelder zu sehen.
 
+Bei **eigenen Einstellungen** übernimmt **Schriftfamilie → Systemstandard**
+die Standardschrift der IPSView-View, die „WoIst für IPSView“ als HTML-Box
+anzeigt. Die Schriftgröße und Skalierung aus der Instanz bleiben erhalten.
+Du kannst jederzeit eine andere Schriftfamilie direkt in WoIst auswählen.
+
+Verwenden mehrere Views dieselbe WoIst-Ausgabe, müssen ihre Standardschriften
+übereinstimmen. Fehlt eine eindeutige Vorgabe, verwendet WoIst die
+Systemschrift des Geräts. Für unterschiedliche Schriften je View kannst du
+getrennte WoIst-Instanzen verwenden.
+
 Farbänderungen werden in die bestehende Karte übertragen. Zoom, Kartenausschnitt und Geräteauswahl werden dabei nicht zurückgesetzt. OpenFreeMap besitzt weiterhin einen eigenen Menüpunkt in beiden Designern und folgt im Automatikmodus der wirksamen Hintergrundhelligkeit.
 
 ### Farbzuordnung im IPSView-Designer

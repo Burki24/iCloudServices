@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ICloudServices;
 
+use Burki24\SymconModuleHelper\IPSViewFontCatalogHelper;
+
 require_once __DIR__ . '/WoIstColorGuide.php';
 
 /** Map-specific design properties; HTML output lifecycle belongs to the central helper. */
@@ -147,6 +149,111 @@ trait WoIstDesign
             $design['fontSize'] = (float) rtrim($this->IPSViewStyleRootFontSize(), 'px');
         }
         return $design;
+    }
+
+    /** Track only font names and media IDs. Never retain entire views or inspect them on each poll. */
+    private function ConfigureWoIstViewFonts(): void
+    {
+        $previous = json_decode($this->GetBuffer('WoIstViewFonts'), true) ?? [];
+        foreach (array_keys($previous) as $id) {
+            $this->UnregisterMessage($id, MM_UPDATE);
+            $this->UnregisterMessage($id, MM_DELETE);
+        }
+        if ($this->GetBuffer('WoIstViewFonts') !== '') {
+            $this->UnregisterMessage(0, MM_CREATE);
+        }
+        $this->RegisterIPSViewStyleMediaMessages();
+        if (!$this->IsIPSViewHTMLPageEnabled() || $this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_CUSTOM
+            || trim($this->ReadPropertyString('IPSViewStyleFontFamily')) !== '') {
+            $this->SetBuffer('WoIstViewFonts', '');
+            $this->SetBuffer('WoIstViewFont', '');
+            return;
+        }
+        $this->RegisterMessage(0, MM_CREATE);
+        $this->StoreWoIstViewFonts($this->WatchWoIstViews([]));
+    }
+
+    private function WatchWoIstViews(array $fonts): array
+    {
+        foreach (array_diff(IPS_GetMediaListByType(MEDIATYPE_IPSVIEW), array_keys($fonts)) as $id) {
+            $this->RegisterMessage($id, MM_UPDATE);
+            $this->RegisterMessage($id, MM_DELETE);
+            $fonts[$id] = $this->WoIstMediaFont($id);
+        }
+        return $fonts;
+    }
+
+    private function WoIstViewFontChanged(int $sender, int $message): bool
+    {
+        if (!in_array($message, [MM_CREATE, MM_UPDATE, MM_DELETE], true)) {
+            return false;
+        }
+        $fonts = json_decode($this->GetBuffer('WoIstViewFonts'), true);
+        if (!is_array($fonts)) {
+            return false;
+        }
+        if ($message === MM_CREATE) {
+            $fonts = $this->WatchWoIstViews($fonts);
+        } elseif (!array_key_exists($sender, $fonts)) {
+            return false;
+        } elseif ($message === MM_DELETE) {
+            unset($fonts[$sender]);
+        } else {
+            $fonts[$sender] = $this->WoIstMediaFont($sender);
+        }
+        return $this->StoreWoIstViewFonts($fonts);
+    }
+
+    /** A shared HTML variable has no client-specific view ID. Inherit only a unanimous default. */
+    private function StoreWoIstViewFonts(array $fonts): bool
+    {
+        $families = array_unique(array_filter($fonts, static fn ($value) => $value !== null));
+        $family = count($families) === 1 ? reset($families) : '';
+        $changed = $family !== $this->GetBuffer('WoIstViewFont');
+        $this->SetBuffer('WoIstViewFonts', json_encode($fonts, JSON_THROW_ON_ERROR));
+        $this->SetBuffer('WoIstViewFont', $family);
+        return $changed;
+    }
+
+    private function WoIstMediaFont(int $mediaID): ?string
+    {
+        $output = @$this->GetIDForIdent('IPSViewWoIst');
+        try {
+            if (!$output || !IPS_MediaExists($mediaID) || !IPS_GetMedia($mediaID)['MediaIsAvailable']) {
+                return null;
+            }
+            $document = $this->ReadIPSViewStyleMediaObjectContent($mediaID);
+            return str_contains($document, (string) $output) ? $this->WoIstDocumentFont($document, $output) : null;
+        } catch (\Throwable) {
+            // A view may have been removed or replaced while the media list was read.
+            return null;
+        }
+    }
+
+    /** Null denotes an unrelated view. An empty family explicitly requests the device font. */
+    private function WoIstDocumentFont(string $document, ?int $output = null): ?string
+    {
+        $view = json_decode($document, true);
+        if ($output !== null) {
+            $matched = false;
+            foreach ((array) ($view['pages'] ?? $view['Pages'] ?? []) as $page) {
+                foreach ((array) ($page['controls'] ?? $page['Controls'] ?? []) as $control) {
+                    if (($control['type'] ?? $control['Type'] ?? '') === 'IPSHTMLBox'
+                        && ($control['objectId'] ?? $control['ObjectID'] ?? 0) === $output) {
+                        $matched = true;
+                        break 2;
+                    }
+                }
+            }
+            if (!$matched) {
+                return null;
+            }
+        }
+        $font = $view['styles']['defaultFontFamily'] ?? $view['DefaultFontFamily'] ?? '';
+        if (!is_string($font) || !preg_match('/\A[\p{L}\p{N}][\p{L}\p{N} ._-]{0,99}\z/u', trim($font))) {
+            return '';
+        }
+        return IPSViewFontCatalogHelper::normalizeFamily($font) ?? '"' . trim($font) . '", sans-serif';
     }
 
     private function WoIstThemeCSS(bool $ipsView): string

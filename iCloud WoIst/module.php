@@ -34,7 +34,9 @@ class iCloudWoIst extends IPSModuleStrict
     use \Burki24\SymconModuleHelper\ParentConnectionHelper;
     use \Burki24\SymconModuleHelper\VisualizationAssetHelper;
     use \Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
-    use \Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper;
+    use \Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper {
+        IPSViewResolvedStyle as private WoIstConfiguredStyle;
+    }
     use \Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
     use \Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
     use \Burki24\SymconModuleHelper\MapVisualizationHelper;
@@ -85,8 +87,8 @@ class iCloudWoIst extends IPSModuleStrict
             parent::ApplyChanges();
             $this->SetVisualizationType(1);
             $this->EnsureVisualizationHook($this->WoIstIPSViewHookName(), 'WoIst');
-            $this->RegisterIPSViewStyleMediaMessages();
             $this->MaintainIPSViewHTMLVariable('IPSViewWoIst', $this->Translate('WoIst for IPSView'), 100, '', false);
+            $this->ConfigureWoIstViewFonts();
             $this->ConfigureWoIstIPSViewTransport();
             $this->CloudDebugTimer('UpdateAccounts', $this->configurationValid() && (count($this->WoIstAccountIDs()) > ($this->HasParent() ? 1 : 0) || !empty(json_decode($this->ReadPropertyString('PresenceSources'), true))) ? 5000 : 0, __FUNCTION__, __LINE__);
             if (!$this->ReadPropertyBoolean('EnableAddressResolution')) {
@@ -105,7 +107,7 @@ class iCloudWoIst extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function () use ($TimeStamp, $SenderID, $Message, $Data): void
         {
             parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
-            if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
+            if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message) || $this->WoIstViewFontChanged($SenderID, $Message)) {
                 $this->Update();
             }
         }, true);
@@ -249,6 +251,29 @@ class iCloudWoIst extends IPSModuleStrict
     {
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         { parent::Destroy(); }, true);
+    }
+
+    /** Resolves the map's font without writing inherited values into the designer. */
+    protected function IPSViewResolvedStyle(?string $document = null): array
+    {
+        $source = $this->IPSViewStyleSource();
+        if ($source === self::IPSVIEW_STYLE_SOURCE_MEDIA) {
+            $document ??= $this->ReadIPSViewStyleMediaContent();
+        }
+        $style = $this->WoIstConfiguredStyle($document);
+        if ($style['FontFamily'] !== self::IPSVIEW_STYLE_SYSTEM_FONT_FAMILY) {
+            return $style;
+        }
+        $family = match ($source) {
+            self::IPSVIEW_STYLE_SOURCE_CUSTOM => $this->GetBuffer('WoIstViewFont'),
+            self::IPSVIEW_STYLE_SOURCE_MEDIA  => $this->WoIstDocumentFont($document),
+            default                           => ''
+        };
+        if ($family !== '') {
+            $style['FontFamily'] = $family;
+            $style['FontStyle'] = $this->IPSViewNormalizeFontStyle($family, $style['FontStyle']);
+        }
+        return $style;
     }
 
     /** Symcon WebHooks evaluate classes with a synthetic reflection filename. */

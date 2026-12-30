@@ -2,6 +2,9 @@
 
 ## Neu
 
+- **iCloud WoIst** übernimmt bei „Systemstandard“ die Schriftfamilie der
+  IPSView-View, in der die Karte eingebunden ist. Eine eigene Schrift in der
+  Instanz hat Vorrang. Schriftgröße und Skalierung bleiben erhalten.
 - **iCloud Anwesenheit:** Die Kachel und WidgetCompact in IPSView können ausschließlich Bilder mit einem farbigen Anwesenheitsring anzeigen. Namen und Ortsangaben entfallen in dieser Ansicht.
 - **iCloud Anwesenheit** passt in „Nur Bilder“ die Größe automatisch an die
   verfügbare Fläche an. Für Kachel und IPSView lassen sich eine feste Größe

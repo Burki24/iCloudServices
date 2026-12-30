@@ -3634,3 +3634,12 @@ auf 597.037 Byte. `tests/map.php` prüft die Grenze von 1 MiB und die einmalige
 Einbettung. Chromium 158 lud Roboto einmal und verwendete es in der Geräteliste.
 Alle 24 Kombinationen bestanden die Mausradprüfungen für Zoom und Listenlauf
 in beide Richtungen. Die Prüfung im nativen IPSView-Client steht noch aus.
+
+Bei „Systemstandard“ ordnet WoIst die HTML-Variable den verwendenden
+IPSView-Views über die HTML-Box zu. Die Instanz merkt sich nur Medien-IDs
+und Schriftzuordnungen. Die Tests simulieren Änderungen an einer View,
+mehrere Views mit abweichenden Vorgaben und den Wechsel zur eigenen Schrift.
+Im hellen IPSView-Browsertest stammt Roboto aus einer synthetischen 7.0-View.
+Chromium 158 lud sie einmal. Der erneute Durchlauf über alle 24 Kombinationen
+bestätigte Zoom und Listenscrollen in beide Richtungen. Die Auslieferung der
+Medienereignisse im laufenden Symcon und der native Client bleiben ungeprüft.

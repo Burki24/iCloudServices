@@ -435,5 +435,60 @@ $check($mediaAfter !== $mediaBefore, 'A selected media update must republish the
 $check($styleMap->GetIPSViewHTML() === $unchangedLoader, 'Style changes must retain the persistent IPSView loader.');
 $check(str_contains($styleMap->GetVisualizationTile(), 'id="woist-theme"'), 'Theme updates need one dedicated stylesheet in the existing map document.');
 
+// System default follows only views that embed this instance's HTML variable.
+$fontView = IPS_CreateMedia(MEDIATYPE_IPSVIEW);
+$otherView = IPS_CreateMedia(MEDIATYPE_IPSVIEW);
+$fontOutput = IPS_GetObjectIDByIdent('IPSViewWoIst', $styleMapID);
+$saveView = static function (int $media, int $output, string $family): void
+{
+    IPS_SetMediaContent($media, base64_encode(json_encode([
+        'styles' => ['defaultFontFamily' => $family, 'defaultFontSize' => 11],
+        'pages'  => [['controls' => [['type' => 'IPSHTMLBox', 'objectId' => $output]]]]
+    ], JSON_THROW_ON_ERROR)));
+};
+$fontDesign = static fn (): array => json_decode($readAttribute->invoke($styleMap, 'IPSViewTransportState'), true, 512, JSON_THROW_ON_ERROR)['options']['design'];
+$saveView($fontView, $fontOutput, 'Roboto');
+$saveView($otherView, $outputID, 'PT Sans');
+IPS_SetProperty($styleMapID, 'IPSViewStyleSource', iCloudWoIst::IPSVIEW_STYLE_SOURCE_CUSTOM);
+IPS_SetProperty($styleMapID, 'IPSViewStyleFontFamily', '');
+IPS_ApplyChanges($styleMapID);
+$check(str_contains($fontDesign()['themeCSS'], '@font-face { font-family: "Roboto"') && (float) $fontDesign()['fontSize'] === 30.0, 'Inherit only the matching view family, keeping the instance font size and scale.');
+$check(IPS_GetProperty($styleMapID, 'IPSViewStyleFontFamily') === '', 'Inherited fonts must not overwrite System default.');
+$saveView($fontView, $fontOutput, 'PT Sans');
+$styleMap->MessageSink(time(), $fontView, MM_UPDATE, []);
+$check(str_contains($fontDesign()['themeCSS'], '@font-face { font-family: "PTSans"'), 'Saving a view must update the inherited font without a loader change.');
+$saveView($otherView, $fontOutput, 'Roboto');
+$styleMap->MessageSink(time(), $otherView, MM_UPDATE, []);
+$check(!str_contains($fontDesign()['themeCSS'], '@font-face'), 'Conflicting view defaults must fall back to the device font.');
+IPS_SetMediaContent($otherView, base64_encode('{}'));
+$styleMap->MessageSink(time(), $otherView, MM_UPDATE, []);
+IPS_SetMediaContent($fontView, base64_encode(json_encode(['DefaultFontFamily' => 'Roboto', 'Pages' => [['Controls' => [['Type' => 'IPSHTMLBox', 'ObjectID' => $fontOutput]]]]])));
+$styleMap->MessageSink(time(), $fontView, MM_UPDATE, []);
+$check(str_contains($fontDesign()['themeCSS'], '@font-face { font-family: "Roboto"'), 'Legacy views must supply their default font too.');
+$saveView($fontView, $fontOutput, '');
+$styleMap->MessageSink(time(), $fontView, MM_UPDATE, []);
+$check(!str_contains($fontDesign()['themeCSS'], '@font-face'), 'Clearing the default must restore the device font.');
+$saveView($fontView, $fontOutput, 'PT Sans');
+IPS_SetProperty($styleMapID, 'IPSViewStyleFontFamily', 'Roboto');
+IPS_ApplyChanges($styleMapID);
+$check(str_contains($fontDesign()['themeCSS'], '@font-face { font-family: "Roboto"'), 'An explicitly chosen instance font takes priority over the view.');
+$registered = (new ReflectionMethod($styleMap, 'GetMessageList'))->invoke($styleMap);
+$check(!isset($registered[$fontView]), 'An explicit font must release automatic view subscriptions.');
+IPS_SetProperty($styleMapID, 'IPSViewStyleMediaID', $fontView);
+IPS_SetProperty($styleMapID, 'IPSViewStyleSource', iCloudWoIst::IPSVIEW_STYLE_SOURCE_MEDIA);
+IPS_ApplyChanges($styleMapID);
+$check(str_contains($fontDesign()['themeCSS'], '@font-face { font-family: "PTSans"'), 'The selected native media style must read its own IPSView 7 default.');
+IPS_SetProperty($styleMapID, 'IPSViewStyleSource', iCloudWoIst::IPSVIEW_STYLE_SOURCE_CUSTOM);
+IPS_SetProperty($styleMapID, 'IPSViewStyleFontFamily', '');
+IPS_ApplyChanges($styleMapID);
+$saveView($fontView, $fontOutput, '</style><script>bad()</script>');
+$styleMap->MessageSink(time(), $fontView, MM_UPDATE, []);
+$check(!str_contains($fontDesign()['themeCSS'], '<script>') && !str_contains($fontDesign()['themeCSS'], '@font-face'), 'Untrusted view values must never become markup.');
+$saveView($fontView, $fontOutput, 'Roboto');
+$styleMap->MessageSink(time(), $fontView, MM_UPDATE, []);
+$check(str_contains($fontDesign()['themeCSS'], 'Roboto'), 'The media subscription must survive switching back to System default.');
+$styleMap->MessageSink(time(), $fontView, MM_DELETE, []);
+$check(!str_contains($fontDesign()['themeCSS'], '@font-face'), 'Removing the last matching view must clear the inherited family.');
+
 echo "Map integration checks passed.\n";
 ob_end_flush();

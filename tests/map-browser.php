@@ -35,8 +35,6 @@ IPS_SetProperty($id, 'TileMarkerSize', 17);
 IPS_SetProperty($id, 'IPSViewMarkerSize', 13);
 if (in_array('--dark-fixture', $argv, true)) {
     IPS_SetProperty($id, 'IPSViewStyleSource', iCloudWoIst::IPSVIEW_STYLE_SOURCE_PRESET_DARK);
-} else {
-    IPS_SetProperty($id, 'IPSViewStyleFontFamily', 'Roboto');
 }
 IPS_SetProperty($id, 'SelectedDevices', json_encode([[
     'DeviceKey' => 'account:' . $firstAccount . ':' . hash('sha256', 'fixture-1'),
@@ -50,6 +48,16 @@ IPS_SetProperty($id, 'MapZones', json_encode([
 ], JSON_THROW_ON_ERROR));
 IPS_ApplyChanges($id);
 $map = IPS\InstanceManager::getInstanceInterface($id);
+if (!in_array('--dark-fixture', $argv, true)) {
+    $view = IPS_CreateMedia(MEDIATYPE_IPSVIEW);
+    $map->MessageSink(time(), 0, MM_CREATE, [$view]);
+    $output = IPS_GetObjectIDByIdent('IPSViewWoIst', $id);
+    IPS_SetMediaContent($view, base64_encode(json_encode([
+        'styles' => ['defaultFontFamily' => 'Roboto'],
+        'pages'  => [['controls' => [['type' => 'IPSHTMLBox', 'objectId' => $output]]]]
+    ], JSON_THROW_ON_ERROR)));
+    $map->MessageSink(time(), $view, MM_UPDATE, []);
+}
 $map->Update();
 $attribute = new ReflectionMethod($map, 'ReadAttributeString');
 $path = '/hook/ICloudServicesWoIst' . $id;
@@ -58,6 +66,9 @@ ob_start();
 (new ReflectionMethod($map, 'ProcessHookData'))->invoke($map);
 $page = ob_get_clean();
 $check(http_response_code() === 200, 'The map shell must be available.');
+if (isset($view)) {
+    $check(strlen($page) < 1048576 && substr_count($page, '@font-face') === 1 && str_contains($page, 'font-family: "Roboto"'), 'The map shell must embed the inherited Roboto font once within the output limit.');
+}
 echo json_encode([
     'tile'    => $map->GetVisualizationTile(),
     'frame'   => $map->GetIPSViewHTML(),
