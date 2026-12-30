@@ -383,6 +383,8 @@ das Ergebnis leer. Diesen Aufruf nutzt die optionale Adressanzeige der Anwesenhe
 
 ## Kachel- und IPSView-Designer
 
+**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Warnhinweise. Die Farben von Markern, Zonen und Basiskarte bleiben erhalten. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+
 Im **Kachel-Designer** lassen sich Schriftgröße, Radius und Farben der Standortmarkierungen sowie Überschrift, Geräteliste und Bedienelemente einstellen. Einstellungen anschließend übernehmen. Karte und Geräteliste nutzen die verfügbare Breite und Höhe der Kachel. Auf schmalen Kacheln steht die Liste unter der Karte und scrollt innerhalb ihres Bereichs. Bei ausgeblendeter Liste nutzt die Karte die gesamte freie Fläche. Die bisherige Kartenhöhe dient nur noch als Fallback; die tatsächliche Kachelgröße hat Vorrang. Neue Instanzen verwenden dafür automatisch `0`.
 
 In der nativen Symcon-Kachel wird Platz für deren sichtbare Kachelüberschrift reserviert. Bei ausgeblendeter Kachelüberschrift entfällt dieser Abstand, soweit die Symcon-Version den Zustand bereitstellt. Die HTTP-Seite für IPSView reserviert keinen zusätzlichen nativen Titelbereich.

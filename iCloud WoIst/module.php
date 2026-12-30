@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/VisuToolkitHelper.php';
+
 require_once __DIR__ . '/../libs/CloudDebug.php';
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/helper/DataFlowHelper.php';
@@ -28,6 +30,8 @@ require_once __DIR__ . '/../libs/WoIstDeviceOrder.php';
 /** Assigned account device positions, rendered through the authenticated HTML SDK. */
 class iCloudWoIst extends IPSModuleStrict
 {
+    use \Burki24\SymconModuleHelper\VisuToolkitHelper;
+
     use \ICloudServices\CloudDebug;
     use \Burki24\SymconModuleHelper\ConfigurationFormHelper;
     use \Burki24\SymconModuleHelper\DataFlowHelper;
@@ -35,6 +39,7 @@ class iCloudWoIst extends IPSModuleStrict
     use \Burki24\SymconModuleHelper\VisualizationAssetHelper;
     use \Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
     use \Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper {
+        IPSViewCustomStyle as private LocalIPSViewCustomStyle;
         IPSViewResolvedStyle as private WoIstConfiguredStyle;
     }
     use \Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
@@ -51,6 +56,9 @@ class iCloudWoIst extends IPSModuleStrict
     use \ICloudServices\WoIstDeviceSelection;
     use \ICloudServices\WoIstDeviceOrder;
 
+    protected const VISU_TOOLKIT_ROLES = ['warning'];
+    protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['warning'];
+
     private const ACCOUNT_MODULE = '{10BF9A03-98A3-495A-B0FA-A4FA0B1002D5}';
     private const REQUEST_DATA = '{1E60F0BE-03E4-4AA4-A1CE-AA838725A4E2}';
     private const NOTIFICATION_DATA = '{FCE7780F-9520-4E52-92F3-60034FFAED6D}';
@@ -61,6 +69,7 @@ class iCloudWoIst extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::Create();
+            $this->RegisterVisuToolkitProperties();
             $this->RegisterIPSViewHTMLPageProperties();
             $this->RegisterWoIstIPSViewTransport();
             $this->RegisterWoIstDesignProperties();
@@ -85,6 +94,7 @@ class iCloudWoIst extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::ApplyChanges();
+            $this->ApplyVisuToolkit();
             $this->SetVisualizationType(1);
             $this->EnsureVisualizationHook($this->WoIstIPSViewHookName(), 'WoIst');
             $this->MaintainIPSViewHTMLVariable('IPSViewWoIst', $this->Translate('WoIst for IPSView'), 100, '', false);
@@ -107,6 +117,9 @@ class iCloudWoIst extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function () use ($TimeStamp, $SenderID, $Message, $Data): void
         {
             parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
+            if ($this->HandleVisuToolkitMessage($SenderID, $Message)) {
+                return;
+            }
             if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message) || $this->WoIstViewFontChanged($SenderID, $Message)) {
                 $this->Update();
             }
@@ -146,7 +159,7 @@ class iCloudWoIst extends IPSModuleStrict
             }
             unset($element);
             array_push($form['actions'], ...$this->VisualizationHookFormItems());
-            return $this->EncodeConfigurationForm($this->WoIstDesignForm($this->WoIstDeviceSelectionForm($form)));
+            return $this->EncodeConfigurationForm($this->VisuToolkitForm($this->WoIstDesignForm($this->WoIstDeviceSelectionForm($form))));
         });
     }
 
@@ -185,7 +198,7 @@ class iCloudWoIst extends IPSModuleStrict
             if (!$this->IsVisualizationHookAvailable()) {
                 return $this->VisualizationHookUnavailableHTML();
             }
-            return $this->renderPage(false, $this->bootstrap($this->request('GetDevices')));
+            return $this->VisuToolkitTileHTML($this->renderPage(false, $this->bootstrap($this->request('GetDevices'))));
         });
     }
 
@@ -511,5 +524,19 @@ class iCloudWoIst extends IPSModuleStrict
     private function encode(array $data): string
     {
         return json_encode($data, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+    }
+
+    /** Apply inherited roles before native colors and contrast are derived. */
+    private function IPSViewCustomStyle(): array
+    {
+        return $this->VisuToolkitIPSViewStyle($this->LocalIPSViewCustomStyle());
+    }
+
+    /** Refresh stored output independently of the open tile and its interaction state. */
+    private function RefreshVisuToolkitPages(bool $tile, bool $ipsView): void
+    {
+        if ($ipsView && $this->IsIPSViewHTMLPageEnabled()) {
+            $this->RegenerateIPSViewHTMLPages();
+        }
     }
 }

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/VisuToolkitHelper.php';
+
 require_once __DIR__ . '/../libs/CloudDebug.php';
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/helper/ParentConnectionHelper.php';
@@ -11,11 +13,16 @@ require_once __DIR__ . '/../libs/PhotosWidget.php';
 /** Read-only album widget; all Apple access and image storage belong to the account. */
 class iCloudPhotos extends IPSModuleStrict
 {
+    use \Burki24\SymconModuleHelper\VisuToolkitHelper;
+
     use \ICloudServices\CloudDebug;
     use \Burki24\SymconModuleHelper\ConfigurationFormHelper;
     use \Burki24\SymconModuleHelper\ParentConnectionHelper;
     use \Burki24\SymconModuleHelper\DataFlowHelper;
     use \ICloudServices\PhotosWidget;
+
+    protected const VISU_TOOLKIT_ROLES = ['warning'];
+    protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['warning'];
 
     private const ACCOUNT_MODULE = '{10BF9A03-98A3-495A-B0FA-A4FA0B1002D5}';
     private const REQUEST_DATA = '{1E60F0BE-03E4-4AA4-A1CE-AA838725A4E2}';
@@ -26,6 +33,7 @@ class iCloudPhotos extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::Create();
+            $this->RegisterVisuToolkitProperties();
             $this->RegisterPropertyBoolean('Enabled', false);
             $this->RegisterPropertyString('AlbumID', '');
             $this->RegisterPropertyInteger('RefreshInterval', 900); // Legacy property retained for existing instances.
@@ -46,6 +54,7 @@ class iCloudPhotos extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::ApplyChanges();
+            $this->ApplyVisuToolkit();
             $source = hash('sha256', json_encode([$this->GetParentID(), $this->ReadPropertyString('AlbumID'), $this->ReadPropertyBoolean('Enabled')], JSON_THROW_ON_ERROR));
             if ($source !== $this->ReadAttributeString('PhotoSource')) {
                 $this->WriteAttributeString('PhotoSource', $source);
@@ -92,7 +101,7 @@ class iCloudPhotos extends IPSModuleStrict
                 }
             }
             $form['actions'][] = ['type' => 'Label', 'caption' => $this->ReadAttributeString('LastError')];
-            return $this->EncodeConfigurationForm($this->PhotoWidgetForm($form));
+            return $this->EncodeConfigurationForm($this->VisuToolkitForm($this->PhotoWidgetForm($form)));
         });
     }
 
@@ -160,6 +169,9 @@ class iCloudPhotos extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function () use ($TimeStamp, $SenderID, $Message, $Data): void
         {
             parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
+            if ($this->HandleVisuToolkitMessage($SenderID, $Message)) {
+                return;
+            }
             if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
                 $this->PublishPhotos();
             }
@@ -206,6 +218,20 @@ class iCloudPhotos extends IPSModuleStrict
             return json_decode($this->CloudDebugParent(json_encode(['DataID' => self::REQUEST_DATA, 'Command' => $command] + $arguments, JSON_THROW_ON_ERROR), __FUNCTION__, __LINE__), true, 512, JSON_THROW_ON_ERROR);
         } catch (Throwable) {
             return ['success' => false, 'albums' => [], 'error' => $this->Translate('Photos unavailable.')];
+        }
+    }
+
+    /** Apply inherited roles before native colors and contrast are derived. */
+    private function IPSViewCustomStyle(): array
+    {
+        return $this->VisuToolkitIPSViewStyle($this->LocalIPSViewCustomStyle());
+    }
+
+    /** Refresh stored output independently of the open tile and its interaction state. */
+    private function RefreshVisuToolkitPages(bool $tile, bool $ipsView): void
+    {
+        if ($ipsView && $this->IsIPSViewHTMLPageEnabled()) {
+            $this->RegenerateIPSViewHTMLPages();
         }
     }
 }

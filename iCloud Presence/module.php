@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/VisuToolkitHelper.php';
+
 require_once __DIR__ . '/../libs/CloudDebug.php';
 require_once __DIR__ . '/../libs/DeviceSelectionCaption.php';
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
@@ -13,6 +15,8 @@ require_once __DIR__ . '/../libs/PresenceWidget.php';
 
 class iCloudPresence extends IPSModuleStrict
 {
+    use \Burki24\SymconModuleHelper\VisuToolkitHelper;
+
     use \ICloudServices\CloudDebug;
     use \Burki24\SymconModuleHelper\ConfigurationFormHelper;
     use \Burki24\SymconModuleHelper\DataFlowHelper;
@@ -23,9 +27,14 @@ class iCloudPresence extends IPSModuleStrict
     use \Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
     use \Burki24\SymconModuleHelper\VisualizationAssetHelper;
     use \Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
-    use \Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper;
+    use \Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper {
+        IPSViewCustomStyle as private LocalIPSViewCustomStyle;
+    }
     use \Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
     use \Burki24\SymconModuleHelper\HttpResponseHelper;
+
+    protected const VISU_TOOLKIT_ROLES = ['info', 'ok', 'warning'];
+    protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['info', 'ok', 'warning'];
 
     private const ACCOUNT_MODULE = '{10BF9A03-98A3-495A-B0FA-A4FA0B1002D5}';
     private const MAP_MODULE = '{B67E8FEF-2144-4D93-88D0-FF6FEE4FC92F}';
@@ -46,6 +55,7 @@ class iCloudPresence extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::Create();
+            $this->RegisterVisuToolkitProperties();
             $this->RegisterStatusWidget();
             $this->RegisterPropertyBoolean('Enabled', true);
             $this->RegisterPropertyInteger('AddressSource', 0);
@@ -89,6 +99,7 @@ class iCloudPresence extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::ApplyChanges();
+            $this->ApplyVisuToolkit();
             $this->CloudDebugTimer('Evaluate', 0, __FUNCTION__, __LINE__);
             $this->migrateLegacyVariables();
             $this->registerSummary();
@@ -181,7 +192,7 @@ class iCloudPresence extends IPSModuleStrict
     {
         return $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): string
         {
-            return $this->RenderStatusWidget(false, $this->ReadPropertyString('TileWidgetVariant') === 'WidgetCompact');
+            return $this->VisuToolkitTileHTML($this->RenderStatusWidget(false, $this->ReadPropertyString('TileWidgetVariant') === 'WidgetCompact'));
         });
     }
 
@@ -208,6 +219,9 @@ class iCloudPresence extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function () use ($TimeStamp, $SenderID, $Message, $Data): void
         {
             parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
+            if ($this->HandleVisuToolkitMessage($SenderID, $Message)) {
+                return;
+            }
             if ($this->IsIPSViewStyleMediaUpdate($SenderID, $Message)) {
                 $this->publishWidget();
             }
@@ -281,7 +295,7 @@ class iCloudPresence extends IPSModuleStrict
             $form['elements'][7]['caption'] = $limits['message'];
             $form['elements'][7]['visible'] = $limits['message'] !== '';
             $form['actions'][0]['caption'] = $this->ReadAttributeString('LastError');
-            return $this->EncodeConfigurationForm($this->StatusWidgetForm($form));
+            return $this->EncodeConfigurationForm($this->VisuToolkitForm($this->StatusWidgetForm($form)));
         });
     }
 
@@ -778,6 +792,20 @@ class iCloudPresence extends IPSModuleStrict
             if ($created && $field === 'Presence') {
                 $this->CloudDebugWrite($ident, -1, __FUNCTION__, __LINE__);
             }
+        }
+    }
+
+    /** Apply inherited roles before native colors and contrast are derived. */
+    private function IPSViewCustomStyle(): array
+    {
+        return $this->VisuToolkitIPSViewStyle($this->LocalIPSViewCustomStyle());
+    }
+
+    /** Refresh stored output independently of the open tile and its interaction state. */
+    private function RefreshVisuToolkitPages(bool $tile, bool $ipsView): void
+    {
+        if ($ipsView && $this->IsIPSViewHTMLPageEnabled()) {
+            $this->RegenerateIPSViewHTMLPages();
         }
     }
 }

@@ -43,6 +43,8 @@ das Ressourcenbudget des Kontos gilt für alle diese Instanzen gemeinsam.
 
 ## Bedienung und Designer
 
+**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Warnhinweise der Fotoansicht. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+
 Im **Kachel-Designer** findest du zuerst **Farben**. Im **IPSView-Designer**
 stehen **Ausgabe und Verbindung** sowie **Stil, Farben und Schrift** am Anfang.
 Die **Farbzuordnung** am Ende zeigt auch den Hinweis im leeren Rahmen,

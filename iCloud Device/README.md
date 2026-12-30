@@ -44,6 +44,8 @@ IPSView-Ausgabe gibt es für dieses Modul nicht.
 
 ## Gerätekachel mit Standort
 
+**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** im Kachel-Designer. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Warnhinweise der Gerätekachel. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+
 Für die komfortable Ansicht die **Geräteinstanz** zur Kachelvisualisierung
 hinzufügen und **Instanzspezifische Darstellung** wählen. Die Gerätekachel zeigt
 Name, Modell, Online-Status, verfügbaren Akkustand sowie **Letzter bekannter

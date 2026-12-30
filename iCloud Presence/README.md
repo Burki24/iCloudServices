@@ -276,6 +276,8 @@ Werte aus **Darstellung und Inhalt**.
 
 ## Kompakte Widgets für Kachel und IPSView
 
+**Optionale Statusfarben aus dem Visu Toolkit.** Mit einer kompatiblen Visu Zentrale erscheint die Auswahl **Statusfarben aus Visu Zentrale** für die Kachel und getrennt für IPSView. In IPSView gilt sie nur für den eigenen Stil. Wähle eine Zentrale und speichere die Einstellungen. Die Farbkarte zeigt die Herkunft der Farben für Information, Erfolg und Warnung. Auch bei gleichen Farben bleibt die Zustandsbeschriftung wichtig. Eigene Farbabweichungen haben Vorrang. Bei Ausfall oder nach dem Leeren der Auswahl gelten wieder die bisherigen Farben.
+
 Die Instanz selbst ist eine HTML-Kachel mit Gesamtanwesenheit und den ausgewählten
 Einzelgeräten. Sie enthält keine Navigation und keine vollständige Dashboardseite.
 Die Geräteliste passt ihre Spalten an die verfügbare Breite an und nutzt die

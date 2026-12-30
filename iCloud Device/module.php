@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../libs/helper/VisuToolkitHelper.php';
+
 require_once __DIR__ . '/../libs/CloudDebug.php';
 require_once __DIR__ . '/../libs/helper/ConfigurationFormHelper.php';
 require_once __DIR__ . '/../libs/helper/DataFlowHelper.php';
@@ -11,12 +13,16 @@ require_once __DIR__ . '/../libs/DeviceWidget.php';
 
 class iCloudDevice extends IPSModuleStrict
 {
+    use \Burki24\SymconModuleHelper\VisuToolkitHelper;
+
     use \ICloudServices\CloudDebug;
     use \Burki24\SymconModuleHelper\ConfigurationFormHelper;
     use \Burki24\SymconModuleHelper\DataFlowHelper;
     use \Burki24\SymconModuleHelper\ParentConnectionHelper;
     use \Burki24\SymconModuleHelper\VariablePresentationHelper;
     use \ICloudServices\DeviceWidget;
+
+    protected const VISU_TOOLKIT_ROLES = ['warning'];
 
     private const ACCOUNT_MODULE = '{10BF9A03-98A3-495A-B0FA-A4FA0B1002D5}';
     private const REQUEST_DATA = '{1E60F0BE-03E4-4AA4-A1CE-AA838725A4E2}';
@@ -37,6 +43,7 @@ class iCloudDevice extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::Create();
+            $this->RegisterVisuToolkitProperties();
             $this->RegisterVisualizationThemeProperties();
             $this->RegisterPropertyString('DeviceID', '');
             $this->RegisterPropertyInteger('AddressSource', 0);
@@ -56,6 +63,7 @@ class iCloudDevice extends IPSModuleStrict
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         {
             parent::ApplyChanges();
+            $this->ApplyVisuToolkit();
             $this->SetVisualizationType(1);
             $this->registerVariables();
             $identity = $this->GetParentID() . ':' . $this->ReadPropertyString('DeviceID');
@@ -108,6 +116,7 @@ class iCloudDevice extends IPSModuleStrict
             }
             $style = $this->VisualizationThemeFormItems('220px');
             $form['elements'][] = $this->VisualizationDesignerPanel(false, 'Tile designer', $style, $this->DesignerGuide(false, $style));
+            $form = $this->VisuToolkitForm($form);
             return $this->EncodeConfigurationForm($form);
         });
     }
@@ -249,6 +258,16 @@ class iCloudDevice extends IPSModuleStrict
     {
         $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): void
         { parent::Destroy(); }, true);
+    }
+
+    /** Update status colors independently of the device data flow. */
+    public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
+    {
+        $this->CloudDebugCall(__FUNCTION__, __LINE__, function () use ($TimeStamp, $SenderID, $Message, $Data): void
+        {
+            parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
+            $this->HandleVisuToolkitMessage($SenderID, $Message);
+        }, true);
     }
 
     /** Uses the same account boundary for two separately confirmed, fixed Lost Mode commands. */

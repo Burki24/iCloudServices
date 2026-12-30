@@ -2,6 +2,8 @@
 
 ## Neu
 
+- WoIst, Anwesenheit, Fotos und die Gerätekachel können passende Statusfarben optional aus einer Visu Zentrale des Visu Toolkits übernehmen. Eigene Farben haben Vorrang.
+
 - Die Gerätesuche erhält einen Kachel-Designer mit Farbkarte. Die IPSView-Legende der Anwesenheit benennt die Rückfallfarbe für Text.
 
 - WoIst, Anwesenheit und Fotos ordnen die Designer einheitlich und zeigen

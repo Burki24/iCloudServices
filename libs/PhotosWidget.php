@@ -20,7 +20,9 @@ trait PhotosWidget
     use \Burki24\SymconModuleHelper\IPSViewHTMLPageHelper;
     use \Burki24\SymconModuleHelper\VisualizationAssetHelper;
     use \Burki24\SymconModuleHelper\VisualizationThemeConfigurationHelper;
-    use \Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper;
+    use \Burki24\SymconModuleHelper\IPSViewStyleConfigurationHelper {
+        IPSViewCustomStyle as private LocalIPSViewCustomStyle;
+    }
     use \Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
     use \Burki24\SymconModuleHelper\HttpResponseHelper;
     use IPSViewFrame;
@@ -56,7 +58,7 @@ trait PhotosWidget
     {
         return $this->CloudDebugCall(__FUNCTION__, __LINE__, function (): string
         {
-            return $this->IsVisualizationHookAvailable() ? $this->PhotoPage(false) : $this->VisualizationHookUnavailableHTML();
+            return $this->IsVisualizationHookAvailable() ? $this->VisuToolkitTileHTML($this->PhotoPage(false)) : $this->VisualizationHookUnavailableHTML();
         });
     }
 
