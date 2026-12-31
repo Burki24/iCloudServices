@@ -16,7 +16,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
      * Each role or palette key maps to [tile property, IPSView property]
      * or [] for CSS only. Without bindings the status-only contract applies.
      *
-     * @version 1.2.0
+     * @version 1.2.1
      */
     trait VisuToolkitHelper
     {
@@ -164,21 +164,30 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             $this->VisuToolkitRefresh();
         }
 
-        /** Handle only the selected instances. Let the module also process its own kernel-start message. */
+        /**
+         * Check the sender before resolving instance message constants.
+         * Leave unrelated updates and the kernel-start message available to the host.
+         */
         protected function HandleVisuToolkitMessage(int $sender, int $message): bool
         {
             if ($sender === 0 && $message === (defined('IPS_KERNELSTARTED') ? IPS_KERNELSTARTED : 10001)) {
                 $this->VisuToolkitRefresh(kernelStart: true);
                 return false;
             }
-            if ($sender <= 0 || !in_array($message, self::VisuToolkitMessages(), true)) {
+            if ($sender <= 0) {
                 return false;
             }
             $state = $this->VisuToolkitState();
+            if (!isset($state['sources'][$sender]) && !in_array($sender, $state['visualizations'] ?? [], true)) {
+                return false;
+            }
+            if (!in_array($message, self::VisuToolkitMessages(), true)) {
+                return false;
+            }
             $selection = $this->VisuToolkitSelection();
             $linked = array_intersect_key($state['visualizations'] ?? [], array_flip($selection));
             $visualization = in_array($sender, $linked, true);
-            if (!$visualization && (!isset($state['sources'][$sender]) || !in_array($sender, $selection, true))) {
+            if (!$visualization && !in_array($sender, $selection, true)) {
                 return false;
             }
             $this->VisuToolkitRefresh($message === OM_UNREGISTER ? $sender : 0, $sender);
