@@ -19,7 +19,7 @@ require_once __DIR__ . '/IPSViewStyleProfileHelper.php';
  * their components, but do not define module-specific colors, gradients,
  * typography, borders or shadows.
  *
- * @version 1.6.13
+ * @version 1.7.0
  */
 trait IPSViewStyleHelper
 {
@@ -41,6 +41,20 @@ trait IPSViewStyleHelper
     public const IPSVIEW_STYLE_SOURCE_PRESET_SUNNY = 12;
 
     private const IPSVIEW_STYLE_SYSTEM_FONT_FAMILY = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+    /** Additional design fields with no equivalent in the editable IPSView style. */
+    private const IPSVIEW_DESIGN_ROLES = [
+        'primaryBackgroundColor' => ['AppBarBackground', 'appbar-background'],
+        'primaryTextColor'       => ['AppBarText', 'appbar-text'],
+        'secondaryTextColor'     => ['ViewText', 'view-text'],
+        'onDarkCardColor'        => ['OnDarkCard', 'on-dark-card'],
+        'onLightCardColor'       => ['OnLightCard', 'on-light-card'],
+        'errorColor'             => ['ErrorBackground', 'error-background'],
+        'onErrorColor'           => ['OnError', 'on-error'],
+        'defaultChartColor'      => ['Chart', 'chart'],
+        'titleSizeStrategy'      => ['TitleSizeStrategy', 'title-size-strategy'],
+        'fixedTitleSizeIndex'    => ['FixedTitleSizeIndex', 'fixed-title-size-index']
+    ];
 
     /** @var array<string,string> */
     private const IPSVIEW_STYLE_COLOR_PROPERTIES = [
@@ -680,13 +694,17 @@ trait IPSViewStyleHelper
      *
      * The optional document accepts raw JSON or base64-encoded JSON and is
      * primarily useful for tests. When omitted, the selected media object is
-     * read through IPS_GetMediaContent().
+     * read through IPS_GetMediaContent(). Optional Visu Core values apply to
+     * the rendered custom style only, before soft colors and gradients are derived.
      *
      * @return array<string,string|float> Resolved universal style values.
      */
     protected function IPSViewResolvedStyle(?string $document = null): array
     {
-        return $this->IPSViewFinalizeStyle($this->IPSViewStyleBase($document));
+        $base = $this->IPSViewStyleBase($document);
+        $design = method_exists($this, 'VisuToolkitDesign') && $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM
+            ? $this->VisuToolkitDesign(true) : [];
+        return $design ? $this->IPSViewDesignStyle($base, $design) : $this->IPSViewFinalizeStyle($base);
     }
 
     /**
@@ -841,6 +859,13 @@ trait IPSViewStyleHelper
             '--ipsview-danger-soft'                         => 'var(--ipsview-critical-soft)'
         ];
 
+        foreach (self::IPSVIEW_DESIGN_ROLES as [$field, $name]) {
+            if (isset($style[$field])) {
+                $variables['--ipsview-' . $name] = $style[$field];
+                $variables['--ipsview-role-' . $name] = 'var(--ipsview-' . $name . ')';
+            }
+        }
+
         $lines = [$selector . ' {'];
         foreach ($variables as $name => $value) {
             $lines[] = '    ' . $name . ': ' . $value . ';';
@@ -900,6 +925,78 @@ trait IPSViewStyleHelper
         $values['IPSViewStyleGradientStrength'] = (int) $style['GradientStrength'];
 
         return $values;
+    }
+
+    /**
+     * List custom properties supplied by the design for the form legend, without changing their saved values.
+     *
+     * @param array<string,string|int> $design Validated Visu Core values.
+     * @return array<string,string|float> Property names mapped to colors or the radius in pixels.
+     */
+    protected function IPSViewDesignPropertyValues(array $design): array
+    {
+        $values = [];
+        foreach ($this->IPSViewDesignOverrides($design) as $field => $value) {
+            $property = $field === 'BorderRadius' ? 'IPSViewStyleBorderRadius' : self::IPSVIEW_STYLE_COLOR_PROPERTIES[$field];
+            $values[$property] = $value;
+        }
+        return $values;
+    }
+
+    /** Use the same effective field mapping for the designer and the rendered output. */
+    private function IPSViewDesignOverrides(array $design): array
+    {
+        $values = [];
+        $surfaces = [
+            'secondaryBackgroundColor' => ['ViewBackground'],
+            'defaultCardColor'         => ['PageBackground', 'LabelBackground', 'ControlBackground', 'ControlInactiveBackground', 'PopupBackground'],
+            'onDefaultCardColor'       => ['Text', 'LabelText', 'Icon', 'TextInactive'],
+            'accentColor'              => ['ControlActiveBackground', 'Accent']
+        ];
+        foreach ($surfaces as $key => $fields) {
+            if (!isset($design[$key])) {
+                continue;
+            }
+            foreach ($fields as $field) {
+                $values[$field] = $design[$key];
+            }
+        }
+        if (isset($design['accentColor'])) {
+            $values['TextActive'] = $design['onAccentColor'] ?? $this->IPSViewContrastText($this->IPSViewCSSColorToRGB($design['accentColor']));
+        }
+        if (isset($design['borderRadius'])) {
+            // Match the medium tile radius while retaining the local border width.
+            $values['BorderRadius'] = 3.0 * $design['borderRadius'];
+        }
+        return $values;
+    }
+
+    /**
+     * Overlay the selected design without modifying the source used by the editable style copy.
+     * Preserve opacity for every surface and keep error banners independent of the Critical role.
+     *
+     * @param array<string,mixed> $base Local custom style including any automatic palette bindings.
+     * @param array<string,string|int> $design Validated Visu Core values.
+     * @return array<string,string|float> Finalized style with optional surface-specific design roles.
+     */
+    private function IPSViewDesignStyle(array $base, array $design): array
+    {
+        foreach ($this->IPSViewDesignOverrides($design) as $field => $value) {
+            $base[$field] = isset(self::IPSVIEW_STYLE_OPACITY_PROPERTIES[$field])
+                ? $this->IPSViewColorWithAlpha($value, $this->IPSViewCSSColorToRGB($base[$field])['alpha'])
+                : $value;
+        }
+
+        $resolved = $this->IPSViewFinalizeStyle($base);
+        if (isset($design['accentColor'], $design['onAccentColor'])) {
+            $resolved['AccentContrast'] = $design['onAccentColor'];
+        }
+        foreach (self::IPSVIEW_DESIGN_ROLES as $key => [$field]) {
+            if (isset($design[$key])) {
+                $resolved[$field] = (string) $design[$key];
+            }
+        }
+        return $resolved;
     }
 
     /**

@@ -19,7 +19,7 @@ require_once __DIR__ . '/IPSViewControlThemeHelper.php';
  * collapsed advanced section exposes all known native IPSView color fields grouped by family.
  * Disabled native overrides always inherit their current semantic base color.
  *
- * @version 1.1.4
+ * @version 1.2.0
  */
 trait IPSViewStyleConfigurationHelper
 {
@@ -32,6 +32,8 @@ trait IPSViewStyleConfigurationHelper
     }
 
     private const IPSVIEW_NATIVE_FORM_PANEL = 'IPSViewStyleNativeColorsPanel';
+    /** Chart defaults apply only to the base series, preserving minimum and maximum roles. */
+    private const IPSVIEW_DESIGN_CHART_FIELDS = ['ChartGraphFillColor', 'ChartGraphLineColor'];
 
     /** @var array<string,string> */
     private const IPSVIEW_NATIVE_OVERRIDE_PROPERTIES = [
@@ -254,7 +256,7 @@ trait IPSViewStyleConfigurationHelper
     }
 
     /**
-     * Resolves the complete known native IPSView color theme from the active shared style.
+     * Resolves the native theme. Explicit per-field overrides take priority over the optional chart design.
      *
      * @param ?string $document Optional raw or base64-encoded IPSView document used while resolving a media style.
      *
@@ -269,10 +271,11 @@ trait IPSViewStyleConfigurationHelper
             $styleColors[$styleField] = $this->IPSViewStyleNativeSourceColor($style, $styleField);
         }
 
-        return IPSViewControlThemeHelper::fromStyleColors(
-            $styleColors,
-            $this->IPSViewStyleNativeColorOverrides()
-        );
+        $overrides = $this->IPSViewStyleNativeColorOverrides();
+        if (isset($style['Chart'])) {
+            $overrides += array_fill_keys(self::IPSVIEW_DESIGN_CHART_FIELDS, $style['Chart']);
+        }
+        return IPSViewControlThemeHelper::fromStyleColors($styleColors, $overrides);
     }
 
     /**
@@ -421,7 +424,8 @@ trait IPSViewStyleConfigurationHelper
                 continue;
             }
 
-            $styleField = $definition['styleField'];
+            $styleField = isset($style['Chart']) && in_array($field, self::IPSVIEW_DESIGN_CHART_FIELDS, true)
+                ? 'Chart' : $definition['styleField'];
             $baseColor = $this->IPSViewStyleConfigurationColorToInt(
                 $this->IPSViewStyleNativeSourceColor($style, $styleField)
             );
@@ -627,6 +631,9 @@ trait IPSViewStyleConfigurationHelper
      */
     private function IPSViewStyleNativeStyleFieldCaption(string $styleField): string
     {
+        if ($styleField === 'Chart') {
+            return $this->IPSViewStyleConfigurationText('family.chart', 'Charts');
+        }
         $key = self::IPSVIEW_NATIVE_STYLE_FIELD_LABEL_KEYS[$styleField] ?? null;
         if ($key === null) {
             return $styleField;
