@@ -480,10 +480,10 @@
             ]
         },
         "VisuToolkitHelper": {
-            "version": "1.2.0",
-            "sha256": "1d910ac7d40a16e0f70a60ce757f283e3ce394aa794fc2f61ec0d7885f150be4",
+            "version": "1.2.1",
+            "sha256": "5a6f27943dfb754abb7afa8af990e97563b06453e055afde2c94bf0dfdccbecd",
             "path": "libs/helper/VisuToolkitHelper.php",
-            "source_sha": "4ec9307a2ef7e73e64c728662aa97ff809d8eada",
+            "source_sha": "219a500f8d050c1e1ccfba58fd188558607c5aa0",
             "assets": [
                 {
                     "path": "libs/helper/translations/VisuToolkitHelper.json",
