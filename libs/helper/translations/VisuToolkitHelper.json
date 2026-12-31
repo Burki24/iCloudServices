@@ -129,6 +129,50 @@
         "auto_hint": {
             "en": "After saving, Visu Toolkit supplies the colors listed below. Other colors and individual markers keep their settings. Switching off restores your colors.",
             "de": "Nach dem Speichern liefert das Visu Toolkit die hier aufgeführten Farben. Weitere Farben und individuelle Marker behalten ihre Einstellungen. Ausschalten stellt die eigenen Farben wieder her."
+        },
+        "mode": {
+            "en": "Design source",
+            "de": "Gestaltungsquelle"
+        },
+        "own": {
+            "en": "Use local design",
+            "de": "Eigene Gestaltung verwenden"
+        },
+        "use_colors": {
+            "en": "Use colors from Visu Toolkit",
+            "de": "Farben aus Visu Toolkit übernehmen"
+        },
+        "use_design": {
+            "en": "Use full design from Visu Toolkit",
+            "de": "Vollständiges Design aus Visu Toolkit übernehmen"
+        },
+        "mode_hint": {
+            "en": "Save to apply the selection. Local settings are retained.",
+            "de": "Die Auswahl wird nach dem Speichern wirksam. Eigene Einstellungen bleiben erhalten."
+        },
+        "old_core": {
+            "en": "This Visu Core only provides colors. Full designs require Visu Toolkit 1.5 or later.",
+            "de": "Diese Visu Zentrale liefert nur Farben. Für das vollständige Design ist Visu Toolkit ab Version 1.5 erforderlich."
+        },
+        "no_design": {
+            "en": "No custom design is available. Link a tile visualization with a custom design in Visu Core. Available toolkit colors still apply.",
+            "de": "Kein eigenes Design verfügbar. Wähle in der Visu Zentrale eine Kachelvisualisierung mit eigenem Design aus. Die verfügbaren Toolkit-Farben bleiben aktiv."
+        },
+        "partial": {
+            "en": "The design is incomplete. Missing settings keep their previous values.",
+            "de": "Das Design ist unvollständig. Für fehlende Werte gelten die bisherigen Einstellungen."
+        },
+        "palette": {
+            "en": "Colors from Visu Toolkit after saving",
+            "de": "Farben aus Visu Toolkit nach dem Speichern"
+        },
+        "fields": {
+            "en": "Design values after saving",
+            "de": "Übernommene Designwerte nach dem Speichern"
+        },
+        "received": {
+            "en": "Design parameters received",
+            "de": "Empfangene Designparameter"
         }
     }
 }

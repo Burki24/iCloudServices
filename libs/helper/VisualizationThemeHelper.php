@@ -13,10 +13,58 @@ if (!trait_exists(VisualizationThemeHelper::class, false)) {
      * light/dark fallbacks when a host does not provide them. Module-specific
      * components deliberately remain outside this helper.
      *
-     * @version 1.1.2
+     * @version 1.2.0
      */
     trait VisualizationThemeHelper
     {
+        /**
+         * Map the optional tile design to a replaceable layer above the local theme.
+         * Keep page, app bar and error surfaces separate from the card and status roles.
+         *
+         * @param array<string,string|int> $design Validated Visu Core design fields.
+         * @return array<string,string> CSS properties for initial rendering and live updates.
+         */
+        protected function VisualizationThemeDesignTokens(array $design): array
+        {
+            $colors = [
+                'primaryBackgroundColor'   => 'appbar-background',
+                'primaryTextColor'         => 'appbar-text',
+                'secondaryBackgroundColor' => 'page-background',
+                'secondaryTextColor'       => 'page-text',
+                'defaultCardColor'         => 'background',
+                'onDefaultCardColor'       => 'text',
+                'onDarkCardColor'          => 'on-dark-card',
+                'onLightCardColor'         => 'on-light-card',
+                'accentColor'              => 'accent',
+                'onAccentColor'            => 'on-accent',
+                'errorColor'               => 'error-background',
+                'onErrorColor'             => 'on-error',
+                'defaultChartColor'        => 'chart'
+            ];
+            $tokens = [];
+            foreach ($colors as $key => $token) {
+                $value = $design[$key] ?? null;
+                if (is_string($value) && preg_match('/^#[0-9A-Fa-f]{6}$/D', $value)) {
+                    $tokens['--symc-' . $token] = strtoupper($value);
+                }
+            }
+
+            // Preserve the 2:3:4 ratios of the standard 8/12/16 px radii. Zero means square corners.
+            $radius = $design['borderRadius'] ?? null;
+            if (is_int($radius) && $radius >= 0 && $radius <= 10) {
+                foreach (['small' => 2, 'medium' => 3, 'large' => 4] as $size => $factor) {
+                    $tokens['--symc-radius-' . $size] = ($radius * $factor) . 'px';
+                }
+            }
+            foreach (['titleSizeStrategy' => 'title-size-strategy', 'fixedTitleSizeIndex' => 'fixed-title-size-index'] as $key => $token) {
+                $index = $design[$key] ?? null;
+                if (is_int($index) && $index >= 0 && $index <= 2) {
+                    $tokens['--symc-' . $token] = (string) $index;
+                }
+            }
+            return $tokens;
+        }
+
         /**
          * Returns the shared Symcon-compatible visualization theme.
          *

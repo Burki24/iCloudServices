@@ -19,7 +19,7 @@ if (!class_exists(SVGPreviewHelper::class, false)) {
  * the properties and insert the form items only when their tile should expose
  * the shared customization UI.
  *
- * @version 1.0.4
+ * @version 1.1.0
  */
 trait VisualizationThemeConfigurationHelper
 {
@@ -347,6 +347,24 @@ trait VisualizationThemeConfigurationHelper
         unset($element);
 
         return false;
+    }
+
+    /**
+     * List editable tile properties actually supplied by the design layer for the form legend.
+     *
+     * @param array<string,string|int> $design Validated design fields.
+     * @return array<string,string> Property names mapped to their effective colors.
+     */
+    protected function VisualizationThemeDesignPropertyValues(array $design): array
+    {
+        $tokens = $this->VisualizationThemeDesignTokens($design);
+        $values = [];
+        foreach (self::VISUALIZATION_THEME_COLORS as $field) {
+            if (isset($tokens[$field['token']])) {
+                $values[$field['property']] = $tokens[$field['token']];
+            }
+        }
+        return $values;
     }
 
     /** Returns the base theme plus active configured or explicitly supplied overrides. */

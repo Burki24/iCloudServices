@@ -16,13 +16,19 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
      * Each role or palette key maps to [tile property, IPSView property]
      * or [] for CSS only. Without bindings the status-only contract applies.
      *
-     * @version 1.1.0
+     * @version 1.2.0
      */
     trait VisuToolkitHelper
     {
         use HelperTranslationHelper;
 
         private const VISU_TOOLKIT_MODULE = '{C0B877FD-7401-CC8A-068A-14DD88B619F5}';
+        private const VISU_TOOLKIT_TILE_MODULE = '{B5B875BB-9B76-45FD-4E67-2607E45B3AC4}';
+        private const VISU_TOOLKIT_DESIGN_COLORS = [
+            'primaryBackgroundColor', 'primaryTextColor', 'secondaryBackgroundColor', 'secondaryTextColor',
+            'accentColor', 'onAccentColor', 'defaultCardColor', 'onDefaultCardColor', 'onDarkCardColor',
+            'onLightCardColor', 'errorColor', 'onErrorColor', 'defaultChartColor'
+        ];
         private const VISU_TOOLKIT_TRANSLATION_SOURCES = [
             'source'     => 'Status colors from Visu Core',
             'source_ips' => 'Status colors from Visu Core (IPSView)',
@@ -54,7 +60,18 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             'enabled'    => 'Use Visu Toolkit colors',
             'legacy'     => 'Previous setting (status colors only)',
             'missing'    => 'Unavailable',
-            'auto_hint'  => 'After saving, Visu Toolkit supplies the colors listed below. Other colors and individual markers keep their settings. Switching off restores your colors.'
+            'auto_hint'  => 'After saving, Visu Toolkit supplies the colors listed below. Other colors and individual markers keep their settings. Switching off restores your colors.',
+            'mode'       => 'Design source',
+            'own'        => 'Use local design',
+            'use_colors' => 'Use colors from Visu Toolkit',
+            'use_design' => 'Use full design from Visu Toolkit',
+            'mode_hint'  => 'Save to apply the selection. Local settings are retained.',
+            'old_core'   => 'This Visu Core only provides colors. Full designs require Visu Toolkit 1.5 or later.',
+            'no_design'  => 'No custom design is available. Link a tile visualization with a custom design in Visu Core. Available toolkit colors still apply.',
+            'partial'    => 'The design is incomplete. Missing settings keep their previous values.',
+            'palette'    => 'Colors from Visu Toolkit after saving',
+            'fields'     => 'Design values after saving',
+            'received'   => 'Design parameters received'
         ];
         private const VISU_TOOLKIT_KEYS = ['info', 'ok', 'warning', 'error', 'event', 'task', 'neutral', 'all'];
         private const VISU_TOOLKIT_PALETTE = ['green', 'blue', 'yellow', 'orange', 'red', 'violet', 'gray', 'brown'];
@@ -70,6 +87,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         /**
          * Register independent selectors. A color source of -1 preserves the original
          * instance selection, 0 disables it and a positive ID enables automatic colors.
+         * VISU_TOOLKIT_DESIGN_OUTPUTS opts individual outputs into the additional design flag.
          */
         protected function RegisterVisuToolkitProperties(): void
         {
@@ -77,8 +95,14 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
                 // -1 preserves the original status-only assignment without migrating stored IDs.
                 $this->RegisterPropertyInteger('VisuToolkitColorSource', -1);
+                if ($this->VisuToolkitDesignPicker(false)) {
+                    $this->RegisterPropertyBoolean('VisuToolkitUseDesign', false);
+                }
                 if (defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES')) {
                     $this->RegisterPropertyInteger('IPSViewVisuToolkitColorSource', -1);
+                    if ($this->VisuToolkitDesignPicker(true)) {
+                        $this->RegisterPropertyBoolean('IPSViewVisuToolkitUseDesign', false);
+                    }
                 }
             }
             if (defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES')) {
@@ -86,7 +110,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             }
         }
 
-        /** Validate schema 1, dropping invalid roles and palette entries independently. No raw toolkit data is retained. */
+        /** Validate schema 1. An optional design key identifies capable cores even before a custom design is loaded. */
         protected static function VisuToolkitDecode(string $json): array
         {
             if (strlen($json) > 65536) {
@@ -99,11 +123,39 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             $roles = self::VisuToolkitFilter($data['roles'], self::VISU_TOOLKIT_KEYS);
             $palette = self::VisuToolkitFilter((array) ($data['palette'] ?? []), self::VISU_TOOLKIT_PALETTE);
             $threshold = $data['contrast'] ?? null;
-            return !$roles && !$palette ? [] : [
+            $result = [
                 'roles'    => $roles,
                 'palette'  => $palette,
                 'contrast' => is_float($threshold) && $threshold >= 0.5 && $threshold <= 0.9 ? $threshold : 0.72
             ];
+            if (array_key_exists('design', $data)) {
+                $design = is_array($data['design']) ? $data['design'] : [];
+                $result['design'] = self::VisuToolkitFilter($design, self::VISU_TOOLKIT_DESIGN_COLORS);
+                foreach (['borderRadius' => 10, 'titleSizeStrategy' => 2, 'fixedTitleSizeIndex' => 2] as $key => $limit) {
+                    $value = $design[$key] ?? null;
+                    if (is_int($value) && $value >= 0 && $value <= $limit) {
+                        $result['design'][$key] = $value;
+                    }
+                }
+            }
+            return !$roles && !$palette && empty($result['design']) ? [] : $result;
+        }
+
+        /** Use the shared designer selection unless the module supplies its own per-output hook. */
+        protected function VisuToolkitDesignEnabled(bool $ipsView): bool
+        {
+            return $this->VisuToolkitDesignPicker($ipsView)
+                && $this->ReadPropertyBoolean(($ipsView ? 'IPSView' : '') . 'VisuToolkitUseDesign');
+        }
+
+        /**
+         * Cached custom design for this output, using Symcon keys. Missing fields retain local defaults.
+         *
+         * @return array<string,string|int>
+         */
+        protected function VisuToolkitDesign(bool $ipsView): array
+        {
+            return $this->VisuToolkitState()['designs'][(int) $ipsView] ?? [];
         }
 
         /** Update subscriptions after ApplyChanges. Never replace unrelated messages or references. */
@@ -116,24 +168,29 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         protected function HandleVisuToolkitMessage(int $sender, int $message): bool
         {
             if ($sender === 0 && $message === (defined('IPS_KERNELSTARTED') ? IPS_KERNELSTARTED : 10001)) {
-                $this->VisuToolkitRefresh();
+                $this->VisuToolkitRefresh(kernelStart: true);
                 return false;
             }
-            if ($sender <= 0 || !in_array($sender, $this->VisuToolkitSelection(), true)
-                || !in_array($message, self::VisuToolkitMessages(), true)) {
+            if ($sender <= 0 || !in_array($message, self::VisuToolkitMessages(), true)) {
                 return false;
             }
-            if (!isset($this->VisuToolkitState()['sources'][$sender])) {
+            $state = $this->VisuToolkitState();
+            $selection = $this->VisuToolkitSelection();
+            $linked = array_intersect_key($state['visualizations'] ?? [], array_flip($selection));
+            $visualization = in_array($sender, $linked, true);
+            if (!$visualization && (!isset($state['sources'][$sender]) || !in_array($sender, $selection, true))) {
                 return false;
             }
             $this->VisuToolkitRefresh($message === OM_UNREGISTER ? $sender : 0, $sender);
-            return true;
+            return !$visualization || in_array($message, $state['ownedMessages'][$sender] ?? [], true);
         }
 
-        /** Return the selected, existing Visu Core IDs for modules reconciling their own references. */
+        /** Return selected cores and their tracked tile visualizations for modules reconciling references. */
         protected function VisuToolkitReferences(): array
         {
-            return array_values(array_filter(array_unique($this->VisuToolkitSelection()), fn (int $id): bool => $this->VisuToolkitCore($id) !== null));
+            $cores = array_filter(array_unique($this->VisuToolkitSelection()), fn (int $id): bool => $this->VisuToolkitCore($id) !== null);
+            $linked = array_intersect_key($this->VisuToolkitState()['visualizations'] ?? [], array_flip($cores));
+            return array_values(array_unique([...$cores, ...$linked]));
         }
 
         /** Append the instance selectors and the applied color legend to the existing designer panels. */
@@ -152,6 +209,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
                 $locks = [];
                 foreach (array_keys($selection) as $index) {
+                    $locks += $this->VisuToolkitDesignFields((bool) $index);
                     foreach ($this->VisuToolkitColors((bool) $index) as $key => $color) {
                         $property = static::VISU_TOOLKIT_BINDINGS[$key][$index] ?? '';
                         if ($property !== '') {
@@ -183,17 +241,21 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             return $style;
         }
 
-        /** CSS for additional static WebContent outputs with no HTML-SDK transport. */
+        /** Initial and static CSS. Only tiles get the Symcon theme layer. IPSView resolves its own style. */
         protected function VisuToolkitStatusCSS(bool $ipsView = false): string
         {
             $declarations = '';
-            foreach ($this->VisuToolkitTokens($ipsView) as $key => $value) {
+            $tokens = $this->VisuToolkitTokens($ipsView);
+            if (!$ipsView) {
+                $tokens += $this->VisuToolkitTileTheme($this->VisuToolkitDesign(false));
+            }
+            foreach ($tokens as $key => $value) {
                 $declarations .= $key . ':' . $value . ';';
             }
             return $declarations === '' ? '' : ':root{' . $declarations . '}';
         }
 
-        /** Install a separate style layer. Consume palette updates without rebuilding the host page. */
+        /** Replace the complete palette and design layer without rebuilding the host page. */
         protected function VisuToolkitTileHTML(string $html): string
         {
             if (!str_contains($html, '</body>') || ($this->VisuToolkitSelection()[0] <= 0 && !$this->VisuToolkitAvailable())) {
@@ -213,8 +275,17 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         if (data && data.type === 'visu-toolkit-status') {
             const rules = Object.entries(data.colors || {}).filter(([key, value]) =>
                 /^--(?:symc-(?:on-)?(?:success|info|danger|warning)|visu-toolkit-(?:info|ok|warning|error|event|task|neutral|all|green|blue|yellow|orange|red|violet|gray|brown))$/.test(key) && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value));
+            for (const [key, value] of Object.entries(data.theme || {})) {
+                if (typeof value !== 'string') continue;
+                const color = /^--symc-(?:(?:appbar-|page-)?(?:background|text)|on-(?:dark-card|light-card|accent|error)|accent|error-background|chart)$/.test(key)
+                    && /^#[0-9a-f]{6}$/i.test(value);
+                const radius = /^--symc-radius-(?:small|medium|large)$/.test(key) && /^(?:[0-9]|[1-3][0-9]|40)px$/.test(value);
+                const title = /^--symc-(?:title-size-strategy|fixed-title-size-index)$/.test(key) && /^[0-2]$/.test(value);
+                if (color || radius || title) rules.push([key, value]);
+            }
             sheet.textContent = ':root{' + rules.map(([key, value]) => key + ':' + value).join(';') + '}';
             window.dispatchEvent(new Event('visu-toolkit-colors'));
+            if (data.design) window.dispatchEvent(new CustomEvent('visu-toolkit-design', {detail: data.design}));
             return;
         }
         if (typeof original === 'function') return original.apply(this, arguments);
@@ -240,7 +311,7 @@ JS;
                 }
             }
             if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
-                $items = $this->VisuToolkitSourceItems($ipsView);
+                $items = $this->VisuToolkitSourceItems($ipsView, $style);
                 if ($this->VisuToolkitSource($ipsView) >= 0 || !$id) {
                     return $items;
                 }
@@ -311,6 +382,13 @@ JS;
             return $this->VisuToolkitBoundColors($ipsView, $this->VisuToolkitState()['sources'] ?? []);
         }
 
+        /** Use a single mapping for initial CSS and push messages, including mixed or older helper bundles. */
+        private function VisuToolkitTileTheme(array $design): array
+        {
+            return $design && method_exists($this, 'VisualizationThemeDesignTokens')
+                ? $this->VisualizationThemeDesignTokens($design) : [];
+        }
+
         private static function VisuToolkitFilter(array $input, array $keys): array
         {
             $colors = [];
@@ -323,7 +401,7 @@ JS;
             return $colors;
         }
 
-        private function VisuToolkitSwatches(array $labels): array
+        private function VisuToolkitSwatches(array $labels, string $caption = 'applied', array $details = []): array
         {
             $rows = [];
             $swatches = '';
@@ -336,10 +414,13 @@ JS;
             }
             $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="' . $y . '" viewBox="0 0 640 ' . $y
                 . '" font-family="sans-serif" font-size="16"><rect width="100%" height="100%" fill="white"/>' . $swatches . '</svg>';
+            if ($labels) {
+                array_unshift($rows, ['type' => 'Image', 'image' => 'data:image/svg+xml;base64,' . base64_encode($svg), 'width' => '100%']);
+            }
             return [
                 'type'    => 'ExpansionPanel',
-                'caption' => $this->VisuToolkitText('applied'),
-                'items'   => [['type' => 'Image', 'image' => 'data:image/svg+xml;base64,' . base64_encode($svg), 'width' => '100%'], ...$rows]
+                'caption' => $this->VisuToolkitText($caption),
+                'items'   => [...$details, ...$rows]
             ];
         }
 
@@ -361,13 +442,37 @@ JS;
             return $this->ReadPropertyInteger(($ipsView ? 'IPSView' : '') . 'VisuToolkitColorSource');
         }
 
+        /** The new selection is opt-in. Consumers with their own forms keep the original scalar Select. */
+        private function VisuToolkitDesignPicker(bool $ipsView): bool
+        {
+            return defined(static::class . '::VISU_TOOLKIT_DESIGN_OUTPUTS')
+                && is_array(static::VISU_TOOLKIT_DESIGN_OUTPUTS)
+                && in_array($ipsView ? 'ipsview' : 'tile', static::VISU_TOOLKIT_DESIGN_OUTPUTS, true)
+                && defined(static::class . '::VISU_TOOLKIT_BINDINGS')
+                && (!$ipsView || defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES'));
+        }
+
+        /** Read only effective properties from the same mappings as the two renderers. */
+        private function VisuToolkitDesignFields(bool $ipsView): array
+        {
+            if (!$this->VisuToolkitDesignPicker($ipsView) || ($ipsView && $this->IPSViewStyleSource() !== self::IPSVIEW_STYLE_SOURCE_CUSTOM)) {
+                return [];
+            }
+            $design = $this->VisuToolkitDesign($ipsView);
+            if ($ipsView) {
+                return $design && method_exists($this, 'IPSViewDesignPropertyValues') ? $this->IPSViewDesignPropertyValues($design) : [];
+            }
+            return $design && method_exists($this, 'VisualizationThemeDesignPropertyValues') && method_exists($this, 'VisualizationThemeDesignTokens')
+                ? $this->VisualizationThemeDesignPropertyValues($design) : [];
+        }
+
         private function VisuToolkitLockFields(array &$items, array $locks): void
         {
             if (!$locks) {
                 return;
             }
             foreach ($items as &$item) {
-                if (($item['type'] ?? '') === 'SelectColor' && isset($locks[$item['name'] ?? ''])) {
+                if (in_array($item['type'] ?? '', ['SelectColor', 'NumberSpinner'], true) && isset($locks[$item['name'] ?? ''])) {
                     $item['enabled'] = false;
                 }
                 if (isset($item['items'])) {
@@ -378,41 +483,13 @@ JS;
         }
 
         /** A single selection stores a concrete core ID, even when only one core exists. */
-        private function VisuToolkitSourceItems(bool $ipsView): array
+        private function VisuToolkitSourceItems(bool $ipsView, array $style): array
         {
             $prefix = $ipsView ? 'IPSView' : '';
             $legacy = $this->ReadPropertyInteger($prefix . 'VisuToolkitInstance');
             $source = $this->VisuToolkitSource($ipsView);
-            try {
-                $cores = $this->VisuToolkitAvailable() ? IPS_GetInstanceListByModuleID(self::VISU_TOOLKIT_MODULE) : [];
-            } catch (Throwable) {
-                $cores = [];
-            }
-            $options = [];
-            if ($legacy > 0) {
-                $options[] = ['value' => -1, 'caption' => $this->VisuToolkitText('legacy') . ' · #' . $legacy];
-            }
-            $options[] = ['value' => $legacy === 0 && $source < 0 ? -1 : 0, 'caption' => $this->VisuToolkitText('disabled')];
-            foreach ($cores as $id) {
-                $caption = $this->VisuToolkitText('enabled');
-                if (count($cores) > 1) {
-                    try {
-                        $caption = IPS_GetName($id) . ' · #' . $id;
-                    } catch (Throwable) {
-                        continue;
-                    }
-                }
-                $options[] = ['value' => $id, 'caption' => $caption];
-            }
-            if ($source > 0 && !in_array($source, $cores, true)) {
-                $options[] = ['value' => $source, 'caption' => $this->VisuToolkitText('missing') . ' · #' . $source];
-            }
-            $items = [[
-                'type'    => 'Select',
-                'name'    => $prefix . 'VisuToolkitColorSource',
-                'caption' => $this->VisuToolkitText('colors'),
-                'options' => $options
-            ]];
+            $picker = $this->VisuToolkitDesignPicker($ipsView);
+            $items = [$this->VisuToolkitSourceSelect($ipsView, $picker, $legacy, $source)];
             if ($source < 0 && $legacy > 0) {
                 return $items;
             }
@@ -421,18 +498,125 @@ JS;
                 return $items;
             }
             $colors = $this->VisuToolkitColors($ipsView);
-            if ($source > 0 && !$colors) {
+            if ($source > 0 && !$colors && (!$picker || empty($this->VisuToolkitState()['sources'][$source]))) {
                 $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('inactive')];
                 return $items;
             }
+            if ($picker) {
+                $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('mode_hint')];
+                if ($source > 0 && $this->VisuToolkitDesignEnabled($ipsView)) {
+                    if (isset($this->VisuToolkitState()['sources'][$source]['design'])) {
+                        array_push($items, ...$this->VisuToolkitDesignLegend($ipsView, $style));
+                    } else {
+                        $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('old_core')];
+                    }
+                }
+            }
             if ($colors) {
-                $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('auto_hint')];
+                if (!$picker) {
+                    $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('auto_hint')];
+                }
                 $labels = [];
                 foreach ($colors as $key => $hex) {
                     $labels[$this->VisuToolkitText($key) . ' · ' . $hex] = $hex;
                 }
-                $items[] = $this->VisuToolkitSwatches($labels);
+                $items[] = $this->VisuToolkitSwatches($labels, $picker ? 'palette' : 'applied');
             }
+            return $items;
+        }
+
+        /** Symcon multi-value Select commits the source and mode together on Apply, without a change script. */
+        private function VisuToolkitSourceSelect(bool $ipsView, bool $picker, int $legacy, int $source): array
+        {
+            $prefix = ($ipsView ? 'IPSView' : '') . 'VisuToolkit';
+            try {
+                $cores = $this->VisuToolkitAvailable() ? IPS_GetInstanceListByModuleID(self::VISU_TOOLKIT_MODULE) : [];
+            } catch (Throwable) {
+                $cores = [];
+            }
+            $option = static function (int $id, string $caption, bool $design = false) use ($picker, $prefix): array
+            {
+                $value = $picker ? [
+                    ['name' => $prefix . 'ColorSource', 'value' => $id],
+                    ['name' => $prefix . 'UseDesign', 'value' => $design]
+                ] : $id;
+                return ['value' => $value, 'caption' => $caption];
+            };
+            $options = [];
+            if ($legacy > 0) {
+                $options[] = $option(-1, $this->VisuToolkitText('legacy') . ' · #' . $legacy);
+            }
+            $options[] = $option($legacy === 0 && $source < 0 ? -1 : 0, $this->VisuToolkitText($picker ? 'own' : 'disabled'));
+            $missing = $source > 0 && !in_array($source, $cores, true);
+            foreach ($cores as $id) {
+                $name = '';
+                if (count($cores) > 1 || ($picker && $missing)) {
+                    try {
+                        $name = IPS_GetName($id) . ' · #' . $id;
+                    } catch (Throwable) {
+                        $name = '#' . $id;
+                    }
+                }
+                if (!$picker) {
+                    $options[] = $option($id, $name !== '' ? $name : $this->VisuToolkitText('enabled'));
+                    continue;
+                }
+                $suffix = $name === '' ? '' : ' · ' . $name;
+                $options[] = $option($id, $this->VisuToolkitText('use_colors') . $suffix);
+                $options[] = $option($id, $this->VisuToolkitText('use_design') . $suffix, true);
+            }
+            if ($missing) {
+                $design = $picker && $this->VisuToolkitDesignEnabled($ipsView);
+                $caption = $this->VisuToolkitText('missing') . ' · #' . $source;
+                if ($picker) {
+                    $caption = $this->VisuToolkitText($design ? 'use_design' : 'use_colors') . ' · ' . $caption;
+                }
+                $options[] = $option($source, $caption, $design);
+            }
+            $select = [
+                'type'    => 'Select',
+                'name'    => $prefix . ($picker ? 'DesignSelection' : 'ColorSource'),
+                'caption' => $this->VisuToolkitText($picker ? 'mode' : 'colors'),
+                'options' => $options
+            ];
+            if ($picker) {
+                $select['width'] = '100%';
+                $select['enabled'] = !$ipsView || $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM;
+            }
+            return $select;
+        }
+
+        /** Show the applied values beside the original localized control captions. */
+        private function VisuToolkitDesignLegend(bool $ipsView, array $style): array
+        {
+            $design = $this->VisuToolkitDesign($ipsView);
+            if (!$design) {
+                return [['type' => 'Label', 'caption' => $this->VisuToolkitText('no_design')]];
+            }
+            $fields = $this->VisuToolkitDesignFields($ipsView);
+            $total = count(self::VISU_TOOLKIT_DESIGN_COLORS) + 3;
+            $details = [['type' => 'Label', 'caption' => $this->VisuToolkitText('received') . ' · ' . count($design) . '/' . $total]];
+            $labels = [];
+            while ($style) {
+                $item = array_pop($style);
+                $value = $fields[$item['name'] ?? ''] ?? null;
+                if (isset($item['caption']) && $value !== null) {
+                    $label = $item['caption'] . ' · ' . $value;
+                    if (is_float($value)) {
+                        $details[] = ['type' => 'Label', 'caption' => $label . ' px'];
+                    } else {
+                        $labels[$label] = $value;
+                    }
+                }
+                if (isset($item['items'])) {
+                    array_push($style, ...$item['items']);
+                }
+            }
+            $items = [];
+            if (count($design) < $total) {
+                $items[] = ['type' => 'Label', 'caption' => $this->VisuToolkitText('partial')];
+            }
+            $items[] = $this->VisuToolkitSwatches(array_reverse($labels, true), 'fields', $details);
             return $items;
         }
 
@@ -481,20 +665,94 @@ JS;
             return method_exists($this, 'GetBuffer') ? (json_decode($this->GetBuffer('VisuToolkitColors'), true) ?: []) : [];
         }
 
-        private function VisuToolkitRefresh(int $removed = 0, int $changed = 0): void
+        /** The core reads the design on demand. Only the tile instance announces edits to its design file. */
+        private function VisuToolkitVisualization(int $core, int $removed, array &$source): int
+        {
+            try {
+                $id = IPS_GetProperty($core, 'Visualization');
+                if (is_int($id) && $id > 0 && $id !== $removed && IPS_InstanceExists($id)) {
+                    $instance = IPS_GetInstance($id);
+                    if (($instance['ModuleInfo']['ModuleID'] ?? null) === self::VISU_TOOLKIT_TILE_MODULE) {
+                        if (($instance['InstanceStatus'] ?? null) !== 102) {
+                            $source['design'] = [];
+                        }
+                        return $id;
+                    }
+                }
+            } catch (Throwable) {
+                // Older providers or concurrently removed instances still allow independent color fallback.
+            }
+            return 0;
+        }
+
+        /** Track only subscriptions we added. Preserve the previous cleanup rules for pre-upgrade buffers. */
+        private function VisuToolkitSubscriptions(array $old, array &$state): void
+        {
+            $ids = array_unique([...array_keys($state['sources'] ?? []), ...($state['visualizations'] ?? [])]);
+            $previous = array_keys($old['sources'] ?? []);
+            $owned = $old['ownedMessages'] ?? array_fill_keys($previous, self::VisuToolkitMessages());
+            $references = $old['ownedReferences'] ?? $previous;
+            $messages = $this->GetMessageList();
+            $ownStart = $old['ownStart'] ?? false;
+            if ($state && !in_array(IPS_KERNELSTARTED, $messages[0] ?? [], true)) {
+                $this->RegisterMessage(0, IPS_KERNELSTARTED);
+                $ownStart = true;
+            } elseif (!$state && $ownStart) {
+                $this->UnregisterMessage(0, IPS_KERNELSTARTED);
+            }
+            $refs = $this->GetReferenceList();
+            foreach (array_diff(array_keys($owned), $ids) as $id) {
+                foreach (array_intersect($owned[$id], $messages[$id] ?? []) as $message) {
+                    $this->UnregisterMessage($id, $message);
+                }
+                unset($owned[$id]);
+            }
+            foreach (array_intersect(array_diff($references, $ids), $refs) as $id) {
+                $this->UnregisterReference($id);
+            }
+            $references = array_intersect($references, $ids);
+            foreach ($ids as $id) {
+                foreach (array_diff(self::VisuToolkitMessages(), $messages[$id] ?? []) as $message) {
+                    $this->RegisterMessage($id, $message);
+                    $owned[$id][$message] = $message;
+                }
+                if (!in_array($id, $refs, true)) {
+                    $this->RegisterReference($id);
+                    $references[] = $id;
+                }
+            }
+            if ($state) {
+                $state['ownStart'] = $ownStart;
+                $state['ownedMessages'] = $owned;
+                $state['ownedReferences'] = array_values(array_unique($references));
+            }
+        }
+
+        private function VisuToolkitRefresh(int $removed = 0, int $changed = 0, bool $kernelStart = false): void
         {
             $selection = $this->VisuToolkitSelection();
             $old = $this->VisuToolkitState();
             if (!array_filter($selection) && !$old) {
                 return;
             }
-            $sources = [];
+            $outputs = [];
+            foreach ($selection as $index => $id) {
+                if ($id > 0 && $this->VisuToolkitSource((bool) $index) > 0 && $this->VisuToolkitDesignEnabled((bool) $index)
+                    && (!$index || $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM)) {
+                    $outputs[$index] = $id;
+                }
+            }
+            $sources = $visualizations = [];
             foreach (array_unique($selection) as $id) {
                 if ($id <= 0 || $id === $removed || ($status = $this->VisuToolkitCore($id)) === null) {
                     continue;
                 }
-                if ($changed && $changed !== $id && isset($old['sources'][$id])) {
+                $linked = $old['visualizations'][$id] ?? 0;
+                if ($changed && $changed !== $id && $changed !== $linked && isset($old['sources'][$id])) {
                     $sources[$id] = $old['sources'][$id];
+                    if ($linked) {
+                        $visualizations[$id] = $linked;
+                    }
                     continue;
                 }
                 $sources[$id] = [];
@@ -505,37 +763,32 @@ JS;
                 } catch (Throwable) {
                     // A broken optional provider must never interrupt the consuming module.
                 }
-            }
-            $messages = $this->GetMessageList();
-            $refs = $this->GetReferenceList();
-            foreach (array_diff(array_keys($old['sources'] ?? []), array_keys($sources)) as $id) {
-                foreach (array_intersect(self::VisuToolkitMessages(), $messages[$id] ?? []) as $message) {
-                    $this->UnregisterMessage($id, $message);
-                }
-                if (in_array($id, $refs, true)) {
-                    $this->UnregisterReference($id);
-                }
-            }
-            foreach (array_keys($sources) as $id) {
-                foreach (array_diff(self::VisuToolkitMessages(), $messages[$id] ?? []) as $message) {
-                    $this->RegisterMessage($id, $message);
-                }
-                if (!in_array($id, $refs, true)) {
-                    $this->RegisterReference($id);
+                if (!in_array($id, $outputs, true)) {
+                    unset($sources[$id]['design']);
+                } elseif (isset($sources[$id]['design'])) {
+                    $visualization = $this->VisuToolkitVisualization($id, $removed, $sources[$id]);
+                    if ($visualization) {
+                        $visualizations[$id] = $visualization;
+                    }
+                } elseif (!$sources[$id] && $linked && $linked !== $removed && IPS_InstanceExists($linked)) {
+                    // A temporarily unreadable core can recover on the next design edit.
+                    $visualizations[$id] = $linked;
                 }
             }
-            $ownStart = $old['ownStart'] ?? false;
-            if (array_filter($selection) && !in_array(IPS_KERNELSTARTED, $messages[0] ?? [], true)) {
-                $this->RegisterMessage(0, IPS_KERNELSTARTED);
-                $ownStart = true;
-            } elseif (!array_filter($selection) && $ownStart) {
-                $this->UnregisterMessage(0, IPS_KERNELSTARTED);
+            $designs = [];
+            foreach ($outputs as $index => $id) {
+                if (isset($visualizations[$id]) && !empty($sources[$id]['design'])) {
+                    $designs[$index] = $sources[$id]['design'];
+                }
             }
-            $state = array_filter($selection) ? ['sources' => $sources, 'ownStart' => $ownStart] : [];
+            $state = array_filter($selection) ? compact('sources', 'visualizations', 'designs') : [];
+            $this->VisuToolkitSubscriptions($old, $state);
             $tokens = $this->VisuToolkitTokens(false, $sources);
             $ipsColors = $this->VisuToolkitInherited(true, $sources) + $this->VisuToolkitTokens(true, $sources);
-            $tile = ($old['tile'] ?? []) !== $tokens;
-            $ips = ($old['ips'] ?? []) !== $ipsColors;
+            $tileDesignChanged = ($old['designs'][0] ?? []) !== ($designs[0] ?? []);
+            $tile = $tileDesignChanged || ($old['tile'] ?? []) !== $tokens;
+            $ipsDesignChanged = ($old['designs'][1] ?? []) !== ($designs[1] ?? []);
+            $ips = $ipsDesignChanged || ($old['ips'] ?? []) !== $ipsColors;
             if ($state) {
                 $state['tile'] = $tokens;
                 $state['ips'] = $ipsColors;
@@ -544,9 +797,18 @@ JS;
                 $this->SetBuffer('VisuToolkitColors', $state ? json_encode($state, JSON_THROW_ON_ERROR) : '');
             }
             if ($tile && method_exists($this, 'GetVisualizationTile')) {
-                $this->UpdateVisualizationValue(json_encode(['type' => 'visu-toolkit-status', 'colors' => $tokens], JSON_THROW_ON_ERROR));
+                $payload = ['type' => 'visu-toolkit-status', 'colors' => $tokens];
+                // Every color push replaces the entire stylesheet, including unchanged design tokens.
+                $theme = $this->VisuToolkitTileTheme($designs[0] ?? []);
+                if ($theme) {
+                    $payload['theme'] = $theme;
+                }
+                if ($tileDesignChanged) {
+                    $payload['design'] = (object) ($designs[0] ?? []);
+                }
+                $this->UpdateVisualizationValue(json_encode($payload, JSON_THROW_ON_ERROR));
             }
-            if ($changed && ($tile || $ips) && method_exists($this, 'RefreshVisuToolkitPages')) {
+            if (($changed || ($kernelStart && ($tileDesignChanged || $ipsDesignChanged))) && ($tile || $ips) && method_exists($this, 'RefreshVisuToolkitPages')) {
                 $this->RefreshVisuToolkitPages($tile, $ips);
             }
         }
