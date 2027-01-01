@@ -96,14 +96,39 @@ Konfiguration. Die Library erzeugt die IPSView-Einbindungen für Fotos und
 WoIst mit den neuen WebHook-Adressen. Wer eine WebHook-Adresse direkt
 gespeichert hat, übernimmt die aktuelle Adresse aus der IPSView-Ausgabe.
 
-## Verhalten
+## Visu Toolkit
 
-Die **Gestaltungsquelle** übernimmt wahlweise die Farben oder das vollständige Design
-der Visu Zentrale. WoIst, Anwesenheit und Fotos bieten die Auswahl getrennt
-für Kachel und IPSView an. Beim iCloud-Gerät gilt sie für die Gerätekachel.
-Die Farbzuordnung zeigt die verwendeten Werte und ihre Bedeutung.
-Eigene Farben bleiben gespeichert. Bestehende Verknüpfungen behalten bis
-zum ausdrücklichen Wechsel die bisherige Übernahme der Statusfarben.
+Beim iCloud-Gerät gilt die Auswahl für die Gerätekachel. WoIst, Anwesenheit und Fotos bieten die Auswahl getrennt für Kachel und IPSView an. Beide IPSView-Varianten der Anwesenheit verwenden dieselbe Gestaltungsquelle.
+
+Mit dem [Visu Toolkit von Heiko (pitti)](https://community.symcon.de/t/modul-visu-toolkit-html-kacheln-ohne-flackern/145216) kann eine **Visu Zentrale** die Farben mehrerer Ansichten steuern. Die Farben werden automatisch zugeordnet. Die eigene Gestaltung funktioniert auch ohne Toolkit.
+
+1. Richte im Visu Toolkit eine **Visu Zentrale** ein. Für das vollständige Design brauchst du Visu Toolkit ab Version 1.5 und eine Kachelvisualisierung mit eigenem Design. Wähle diese Visualisierung in der Zentrale aus.
+2. Öffne den Designer der gewünschten Ausgabe. Wähle unter **Gestaltungsquelle** die Zentrale und den gewünschten Umfang. Bei mehreren Zentralen helfen Name und Instanz-ID bei der Auswahl.
+3. Speichere mit **Übernehmen**. Prüfe danach im Designer, welche Farben die Zentrale liefert.
+
+| Gestaltungsquelle | Wirkung |
+| --- | --- |
+| **Eigene Gestaltung verwenden** | Das ist die Voreinstellung. Mit dieser Wahl gelten wieder die gespeicherten lokalen Einstellungen. |
+| **Farben aus Visu Toolkit übernehmen** | Die Ansicht übernimmt die passenden Palettenfarben und Farbrollen. |
+| **Vollständiges Design aus Visu Toolkit übernehmen** | Zusätzlich gelten die passenden Designwerte der Kachelvisualisierung, etwa für Hintergrund, Text und Akzent. |
+
+**Farbrollen** beschreiben, wofür eine Farbe steht. Das Toolkit unterscheidet Information (`info`), Erfolg (`ok`), Warnung (`warning`), Fehler (`error`), Ereignis (`event`), Aufgabe (`task`), Neutral (`neutral`) und Alle (`all`). Jede Ansicht nutzt die für sie passenden Rollen.
+
+Bei der Anwesenheit steht **Erfolg** für „Anwesend“ und **Neutral** für „Abwesend“. Für gut unterscheidbare Ringe sollten die beiden Farben deutlich voneinander abweichen.
+
+Beim vollständigen Design hat die **Design-Akzentfarbe** für Auswahl und Fokus Vorrang. Fehlt sie, gilt die bisherige Farbzuordnung.
+
+**Textkontrast der Auswahl automatisch korrigieren (Design-Akzentfarbe)** ist standardmäßig aus. Schalte die Option ein, wenn der Auswahltext auf der übernommenen Akzentfarbe schwer lesbar ist. Bei einem Kontrast unter 4,5:1 wechselt die Schrift zu Schwarz oder Weiß. Die gespeicherten Farben bleiben erhalten.
+
+**Wenn die Auswahl oder Farben fehlen**
+
+- Ohne kompatible Zentrale und ohne gespeicherte Zuordnung bleibt die Auswahl ausgeblendet.
+- Beim vollständigen Design bedeutet **16/16**, dass die Zentrale alle 16 Designparameter liefert. Welche davon die Ansicht verwendet, hängt vom Modul ab.
+- Fehlt das eigene Design, bleiben die verfügbaren Toolkit-Farben aktiv. Für fehlende Werte und bei Ausfall der Zentrale gelten die bisherigen Einstellungen.
+
+In IPSView gilt die Auswahl für den eigenen Stil. Vorlagen und Medien bleiben unverändert. Bestehende Verknüpfungen für Statusfarben behalten bis zum Wechsel ihre bisherige Wirkung.
+
+## Verhalten
 
 Beim iCloud-Gerät gestaltet der **Kachel-Designer** die Standortkarte und
 die Schaltfläche für den Suchton. In der Anwesenheit erklärt die IPSView-

@@ -385,14 +385,11 @@ das Ergebnis leer. Diesen Aufruf nutzt die optionale Adressanzeige der Anwesenhe
 
 ## Kachel- und IPSView-Designer
 
-Bei vorhandener Visu Zentrale erscheint die **Gestaltungsquelle** des Visu Toolkits im
-Kachel- und im IPSView-Designer. Wähle die gewünschte Instanz und speichere.
-Unter **Farbzuordnung** siehst du die übernommenen Werte. In IPSView gilt
-die Auswahl nur für den eigenen Stil. Stilvorlagen und Medien bleiben unverändert.
+[Visu Toolkit einrichten und Gestaltungsquelle wählen](../README.md#visu-toolkit)
 
-Wähle unter **Gestaltungsquelle** die eigenen Einstellungen, nur die Farben
-oder **Vollständiges Design aus Visu Toolkit übernehmen**. Dafür benötigt
-die Visu Zentrale ab Toolkit 1.5 eine Kachelvisualisierung mit eigenem Design.
+Öffne den **Kachel-Designer** oder den **IPSView-Designer**. Wähle unter **Gestaltungsquelle** die Zentrale und den gewünschten Umfang. Speichere mit **Übernehmen**. Unter **Farbzuordnung** siehst du die übernommenen Werte.
+
+Für IPSView gilt die Auswahl nur beim eigenen Stil. Stilvorlagen und Medien bleiben unverändert.
 Die Akzentfarbe hat bei Auswahl und Fokus Vorrang. Fehlt sie, bleibt die
 bisherige Farbzuordnung erhalten.
 
@@ -412,7 +409,7 @@ IPSView. Die automatische Farbquelle wählst du je Ausgabe. Zonen und
 OpenFreeMap behalten ihre Farben.
 
 Für gelieferte Werte sind die entsprechenden eigenen Farbfelder gesperrt.
-Mit **Aus** gelten wieder deine gespeicherten Farben. Fehlt ein Wert, greift
+Mit **Eigene Gestaltung verwenden** gelten wieder deine gespeicherten Farben. Fehlt ein Wert, greift
 die lokale Einstellung für dieses Feld. Bestehende Verknüpfungen behalten
 unter **Bisherige Einstellung (nur Statusfarben)** die bisherige Warnfarbe
 mit Vorrang für eigene Anpassungen.
