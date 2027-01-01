@@ -3,7 +3,7 @@
 iCloud Services verwendet denselben Versionsvertrag wie OpenHomeAlarm und
 SymconECharts. Die Berechnung liegt zentral in
 `Symcon_ModuleCI/library-metadata`; in dieser Library gibt es keine Kopie des
-Generators. Die Tests verwenden `Symcon_ModuleCI/php-tests@v1.0.0`,
+Generators. Die Tests verwenden `Symcon_ModuleCI/php-tests@v1.3.0`,
 die Stilprüfung `Symcon_ModuleCI/style@v1.2.0`.
 
 ## Ablauf auf `dev`

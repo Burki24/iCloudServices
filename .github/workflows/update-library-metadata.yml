@@ -48,7 +48,7 @@ jobs:
           node-version: '22'
 
       - name: Run shared module tests
-        uses: Burki24/Symcon_ModuleCI/php-tests@v1.0.0
+        uses: Burki24/Symcon_ModuleCI/php-tests@v1.3.0
         with:
           php-version: '8.5'
           php-extensions: curl, bcmath, dom, gd, exif

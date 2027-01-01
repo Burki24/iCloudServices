@@ -100,7 +100,7 @@ foreach ($subscriptions as $name => $subscription) {
     $checkHelper($meta, $name);
 }
 $workflow = file_get_contents($root . '/.github/workflows/tests.yml');
-$assert(str_contains($workflow, 'Burki24/Symcon_ModuleCI/php-tests@v1.0.0') && str_contains($workflow, "php-version: '8.5'") && str_contains($workflow, 'bcmath'), 'Pinned shared CI and dependencies');
+$assert(str_contains($workflow, 'Burki24/Symcon_ModuleCI/php-tests@v1.3.0') && str_contains($workflow, "php-version: '8.5'") && str_contains($workflow, 'bcmath'), 'Pinned shared CI and dependencies');
 $assert(str_contains($workflow, 'test-command: php tests/run.php') && str_contains(file_get_contents($root . '/tests/run.php'), "'sdk-contracts.php'"), 'CI must run the documented SDK contract tests');
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 foreach ($iterator as $file) {
