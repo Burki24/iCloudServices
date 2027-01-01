@@ -12,7 +12,7 @@ section { padding: .85rem; margin-block: .8rem; border: 1px solid var(--symc-bor
 #device-widget[data-location="missing"] #location-value { color: var(--visu-toolkit-info, var(--symc-text)); }
 #location-warning { color: var(--visu-toolkit-warning, var(--symc-warning)); }
 #device-error { color: var(--visu-toolkit-error, var(--symc-warning)); }
-button { min-height: var(--symc-responsive-touch-target); width: 100%; padding: .6rem 1rem; border: 1px solid var(--visu-toolkit-violet, var(--symc-border-strong)); border-radius: var(--symc-radius-small); background: color-mix(in srgb, var(--visu-toolkit-violet, var(--symc-accent)) 18%, transparent); color: var(--symc-text); cursor: pointer; }
+button { min-height: var(--symc-responsive-touch-target); width: 100%; padding: .6rem 1rem; border: 1px solid var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-border-strong))); border-radius: var(--symc-radius-small); background: var(--visu-toolkit-selection, color-mix(in srgb, var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent))) 18%, transparent)); color: var(--visu-toolkit-selection-text, var(--symc-text)); cursor: pointer; }
 button:hover:not(:disabled) { background: var(--symc-surface-hover); }
 button:disabled { opacity: .6; cursor: default; }
 [hidden] { display: none !important; }

@@ -33,6 +33,8 @@ class iCloudPresence extends IPSModuleStrict
     use \Burki24\SymconModuleHelper\ResponsiveVisualizationHelper;
     use \Burki24\SymconModuleHelper\HttpResponseHelper;
 
+    protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile', 'ipsview'];
+    protected const VISU_TOOLKIT_SELECTION_OUTPUTS = ['tile', 'ipsview'];
     protected const VISU_TOOLKIT_ROLES = ['info', 'ok', 'warning'];
     protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['info', 'ok', 'warning'];
 

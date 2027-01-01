@@ -385,16 +385,26 @@ das Ergebnis leer. Diesen Aufruf nutzt die optionale Adressanzeige der Anwesenhe
 
 ## Kachel- und IPSView-Designer
 
-Bei vorhandener Visu Zentrale erscheint **Farben aus Visu Toolkit** im
-Kachel- und im IPSView-Designer. Wähle je Ausgabe **Farben übernehmen**
-oder bei mehreren Zentralen die gewünschte Instanz und speichere.
+Bei vorhandener Visu Zentrale erscheint die **Gestaltungsquelle** des Visu Toolkits im
+Kachel- und im IPSView-Designer. Wähle die gewünschte Instanz und speichere.
 Unter **Farbzuordnung** siehst du die übernommenen Werte. In IPSView gilt
 die Auswahl nur für den eigenen Stil. Stilvorlagen und Medien bleiben unverändert.
+
+Wähle unter **Gestaltungsquelle** die eigenen Einstellungen, nur die Farben
+oder **Vollständiges Design aus Visu Toolkit übernehmen**. Dafür benötigt
+die Visu Zentrale ab Toolkit 1.5 eine Kachelvisualisierung mit eigenem Design.
+Die Akzentfarbe hat bei Auswahl und Fokus Vorrang. Fehlt sie, bleibt die
+bisherige Farbzuordnung erhalten.
+
+**Textkontrast der Auswahl automatisch korrigieren** ist standardmäßig aus.
+Bei übernommener Akzentfarbe und weniger als 4,5:1 Kontrast verwendet die
+Auswahl Schwarz oder Weiß. Gespeicherte Farben bleiben erhalten.
+Du kannst die Korrektur für Kachel und IPSView getrennt aktivieren.
 
 Blau kennzeichnet aktuelle Positionen und den Genauigkeitskreis. Neutral
 steht für letzte bekannte oder fehlende Positionen und den Offline-Filter.
 Erfolg markiert den Online-Filter, Alle die unbeschränkte Auswahl und
-Violett das ausgewählte Gerät. Information, Warnung und Fehler unterscheiden
+Violett ersatzweise das ausgewählte Gerät. Information, Warnung und Fehler unterscheiden
 eine leere Liste, Karten- oder Adresshinweise und Fehler beim Abruf oder
 Sortieren. Individuelle Gerätefarben haben weiter Vorrang. Bei verknüpftem
 Kartendesign bleiben die gespeicherten Kachelwerte die Grundlage für

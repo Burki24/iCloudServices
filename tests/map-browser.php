@@ -35,6 +35,16 @@ if (in_array('--toolkit', $argv, true)) {
     require __DIR__ . '/visu-core.php';
     IPS_SetProperty($id, 'VisuToolkitColorSource', $coreID);
     IPS_SetProperty($id, 'IPSViewVisuToolkitColorSource', $coreID);
+    if (in_array('--design', $argv, true)) {
+        $testColors['design'] = ['accentColor' => '#00CDAB', 'onAccentColor' => '#FFFFFF', 'defaultCardColor' => '#FFFFFF', 'onDefaultCardColor' => '#000000'];
+        if (in_array('--dark-fixture', $argv, true)) {
+            $testColors['design']['defaultCardColor'] = '#000000';
+            $testColors['design']['onDefaultCardColor'] = '#FFFFFF';
+        }
+        IPS_SetProperty($id, 'VisuToolkitUseDesign', true);
+        IPS_SetProperty($id, 'IPSViewVisuToolkitUseDesign', true);
+        IPS_SetProperty($id, 'IPSViewAutoSelectionContrast', true);
+    }
 }
 IPS_SetProperty($id, 'TileMarkerSize', 17);
 IPS_SetProperty($id, 'IPSViewMarkerSize', 13);
