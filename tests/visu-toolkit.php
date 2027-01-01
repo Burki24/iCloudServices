@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once (getenv('SYMCON_MODULE_CI_ROOT') ?: dirname(__DIR__, 2) . '/Symcon_ModuleCI') . '/php-tests/scripts/VisuToolkitCheck.php';
+VisuToolkitCheck::colors(dirname(__DIR__));
+
 ob_start();
 require __DIR__ . '/modules.php';
 ob_end_clean();
@@ -68,6 +71,7 @@ foreach ($ids as $name => $id) {
     $instance = IPS\InstanceManager::getInstanceInterface($id);
     $hasIPSView = $name !== 'Device';
     $form = static fn () => $lookup(json_decode($instance->GetConfigurationForm(), true, 128, JSON_THROW_ON_ERROR)['elements']);
+    VisuToolkitCheck::form(json_decode($instance->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR)['elements'], $coreID, $hasIPSView);
     $fields = $form();
     $check(isset($fields['VisuToolkitDesignSelection'], $fields['TileAutoSelectionContrast']) && isset($fields['IPSViewVisuToolkitDesignSelection'], $fields['IPSViewAutoSelectionContrast']) === $hasIPSView, $name . ' must offer a single selector per available output.');
     IPS_SetProperty($id, 'VisuToolkitInstance', $coreID);

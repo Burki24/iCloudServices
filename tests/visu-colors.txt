@@ -1,0 +1,45 @@
+iCloud WoIst/module.php | 0x377ab8 | 1
+iCloud WoIst/visualization/app.js | #168d80 | 1
+iCloud WoIst/visualization/app.js | #b47722 | 1
+iCloud WoIst/visualization/style.css | #168d80 | 1
+iCloud WoIst/visualization/style.css | #858b94 | 1
+iCloud WoIst/visualization/style.css | #b47722 | 1
+libs/DeviceWidget.php | #203950 | 1
+libs/DeviceWidget.php | #274561 | 2
+libs/DeviceWidget.php | #2d557b | 1
+libs/DeviceWidget.php | #32638a | 2
+libs/DeviceWidget.php | #485d75 | 1
+libs/DeviceWidget.php | #799ca8 | 1
+libs/DeviceWidget.php | #a9bfd2 | 1
+libs/DeviceWidget.php | #ab540c | 1
+libs/DeviceWidget.php | #c6e8e4 | 1
+libs/DeviceWidget.php | #edf3f8 | 1
+libs/PresenceWidget.php | #166246 | 1
+libs/PresenceWidget.php | #18354b | 2
+libs/PresenceWidget.php | #21815d | 1
+libs/PresenceWidget.php | #2c73ab | 1
+libs/PresenceWidget.php | #30455b | 3
+libs/PresenceWidget.php | #6453bc | 1
+libs/PresenceWidget.php | #758295 | 1
+libs/PresenceWidget.php | #aa650c | 1
+libs/PresenceWidget.php | #cbd3dd | 1
+libs/PresenceWidget.php | #d7efe5 | 1
+libs/PresenceWidget.php | #dceafa | 1
+libs/PresenceWidget.php | #e5eaf0 | 1
+libs/PresenceWidget.php | #f3f6fa | 1
+libs/PresenceWidget.php | #fff | 2
+libs/PresenceWidget.php | #ffffff | 1
+libs/WoIstColorGuide.php | #168d80 | 5
+libs/WoIstColorGuide.php | #193b46 | 1
+libs/WoIstColorGuide.php | #506268 | 1
+libs/WoIstColorGuide.php | #a8cde6 | 1
+libs/WoIstColorGuide.php | #b47722 | 2
+libs/WoIstColorGuide.php | #b7c7ce | 1
+libs/WoIstColorGuide.php | #ccd7da | 1
+libs/WoIstColorGuide.php | #d6e5ce | 1
+libs/WoIstColorGuide.php | #f3f6f7 | 2
+libs/WoIstColorGuide.php | #f6edaf | 1
+libs/WoIstColorGuide.php | #fbf0d7 | 1
+libs/WoIstColorGuide.php | #fff | 5
+libs/WoIstDesign.php | 0x168d80 | 1
+libs/WoIstDesign.php | 0xb47722 | 1
