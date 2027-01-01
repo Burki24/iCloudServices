@@ -16,7 +16,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
      * Each role or palette key maps to [tile property, IPSView property]
      * or [] for CSS only. Without bindings the status-only contract applies.
      *
-     * @version 1.2.1
+     * @version 1.3.0
      */
     trait VisuToolkitHelper
     {
@@ -71,6 +71,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
             'partial'    => 'The design is incomplete. Missing settings keep their previous values.',
             'palette'    => 'Colors from Visu Toolkit after saving',
             'fields'     => 'Design values after saving',
+            'contrast'   => 'Automatically correct selection text contrast (design accent)',
             'received'   => 'Design parameters received'
         ];
         private const VISU_TOOLKIT_KEYS = ['info', 'ok', 'warning', 'error', 'event', 'task', 'neutral', 'all'];
@@ -88,10 +89,16 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
          * Register independent selectors. A color source of -1 preserves the original
          * instance selection, 0 disables it and a positive ID enables automatic colors.
          * VISU_TOOLKIT_DESIGN_OUTPUTS opts individual outputs into the additional design flag.
+         * VISU_TOOLKIT_SELECTION_OUTPUTS adds selection colors and opt-in text contrast per designer.
          */
         protected function RegisterVisuToolkitProperties(): void
         {
             $this->RegisterPropertyInteger('VisuToolkitInstance', 0);
+            foreach ([false, true] as $ipsView) {
+                if ($this->VisuToolkitHasSelection($ipsView)) {
+                    $this->RegisterPropertyBoolean(($ipsView ? 'IPSView' : 'Tile') . 'AutoSelectionContrast', false);
+                }
+            }
             if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
                 // -1 preserves the original status-only assignment without migrating stored IDs.
                 $this->RegisterPropertyInteger('VisuToolkitColorSource', -1);
@@ -254,7 +261,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         protected function VisuToolkitStatusCSS(bool $ipsView = false): string
         {
             $declarations = '';
-            $tokens = $this->VisuToolkitTokens($ipsView);
+            $tokens = $this->VisuToolkitTokens($ipsView) + $this->VisuToolkitSelectionColors($ipsView);
             if (!$ipsView) {
                 $tokens += $this->VisuToolkitTileTheme($this->VisuToolkitDesign(false));
             }
@@ -283,7 +290,7 @@ if (!trait_exists(VisuToolkitHelper::class, false)) {
         }
         if (data && data.type === 'visu-toolkit-status') {
             const rules = Object.entries(data.colors || {}).filter(([key, value]) =>
-                /^--(?:symc-(?:on-)?(?:success|info|danger|warning)|visu-toolkit-(?:info|ok|warning|error|event|task|neutral|all|green|blue|yellow|orange|red|violet|gray|brown))$/.test(key) && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value));
+                /^--(?:symc-(?:on-)?(?:success|info|danger|warning)|visu-toolkit-(?:info|ok|warning|error|event|task|neutral|all|green|blue|yellow|orange|red|violet|gray|brown|design-accent|on-accent|selection|selection-text))$/.test(key) && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value));
             for (const [key, value] of Object.entries(data.theme || {})) {
                 if (typeof value !== 'string') continue;
                 const color = /^--symc-(?:(?:appbar-|page-)?(?:background|text)|on-(?:dark-card|light-card|accent|error)|accent|error-background|chart)$/.test(key)
@@ -321,6 +328,14 @@ JS;
             }
             if (defined(static::class . '::VISU_TOOLKIT_BINDINGS')) {
                 $items = $this->VisuToolkitSourceItems($ipsView, $style);
+                if ($this->VisuToolkitHasSelection($ipsView)) {
+                    $items[] = [
+                        'type'    => 'CheckBox',
+                        'name'    => ($ipsView ? 'IPSView' : 'Tile') . 'AutoSelectionContrast',
+                        'caption' => $this->VisuToolkitText('contrast'),
+                        'enabled' => !$ipsView || $this->IPSViewStyleSource() === self::IPSVIEW_STYLE_SOURCE_CUSTOM
+                    ];
+                }
                 if ($this->VisuToolkitSource($ipsView) >= 0 || !$id) {
                     return $items;
                 }
@@ -391,6 +406,19 @@ JS;
             return $this->VisuToolkitBoundColors($ipsView, $this->VisuToolkitState()['sources'] ?? []);
         }
 
+        /**
+         * CSS colors for a linked design. Use design-accent for outlines and on-accent
+         * for text on solid accents. Selection and selection-text form a pair, with
+         * an 18% accent over the card on tiles and a solid accent in IPSView.
+         * Returns no overrides for a missing accent, protected styles or palette-only mode.
+         *
+         * @return array<string,string>
+         */
+        protected function VisuToolkitSelectionColors(bool $ipsView): array
+        {
+            return $this->VisuToolkitSelectionTokens($ipsView, $this->VisuToolkitDesign($ipsView));
+        }
+
         /** Use a single mapping for initial CSS and push messages, including mixed or older helper bundles. */
         private function VisuToolkitTileTheme(array $design): array
         {
@@ -459,6 +487,65 @@ JS;
                 && in_array($ipsView ? 'ipsview' : 'tile', static::VISU_TOOLKIT_DESIGN_OUTPUTS, true)
                 && defined(static::class . '::VISU_TOOLKIT_BINDINGS')
                 && (!$ipsView || defined(static::class . '::VISU_TOOLKIT_IPSVIEW_ROLES'));
+        }
+
+        private function VisuToolkitHasSelection(bool $ipsView): bool
+        {
+            return $this->VisuToolkitDesignPicker($ipsView)
+                && defined(static::class . '::VISU_TOOLKIT_SELECTION_OUTPUTS')
+                && in_array($ipsView ? 'ipsview' : 'tile', static::VISU_TOOLKIT_SELECTION_OUTPUTS, true);
+        }
+
+        private function VisuToolkitSelectionTokens(bool $ipsView, array $design): array
+        {
+            $accent = $design['accentColor'] ?? null;
+            if ($accent === null || !$this->VisuToolkitHasSelection($ipsView)) {
+                return [];
+            }
+            $auto = $this->ReadPropertyBoolean(($ipsView ? 'IPSView' : 'Tile') . 'AutoSelectionContrast');
+            $colors = ['--visu-toolkit-design-accent' => $accent];
+            $onAccent = $design['onAccentColor'] ?? null;
+            if ($onAccent !== null || $auto) {
+                $colors['--visu-toolkit-on-accent'] = self::VisuToolkitSelectionText($accent, $onAccent, $auto);
+            }
+            $background = $accent;
+            $foreground = $onAccent;
+            if (!$ipsView) {
+                // Emit the composed sRGB value so the rendered color is also the measured color.
+                if (!isset($design['defaultCardColor'])) {
+                    return $colors;
+                }
+                $card = sscanf($design['defaultCardColor'], '#%02x%02x%02x');
+                $channels = sscanf($accent, '#%02x%02x%02x');
+                $background = vsprintf('#%02X%02X%02X', array_map(static fn (int $a, int $b): int => (int) round($a * 0.18 + $b * 0.82), $channels, $card));
+                $foreground = $design['onDefaultCardColor'] ?? null;
+            }
+            $colors['--visu-toolkit-selection'] = $background;
+            if ($foreground !== null || $auto) {
+                $colors['--visu-toolkit-selection-text'] = self::VisuToolkitSelectionText($background, $foreground, $auto);
+            }
+            return $colors;
+        }
+
+        private static function VisuToolkitSelectionText(string $background, ?string $foreground, bool $auto): string
+        {
+            if (!$auto && $foreground !== null) {
+                return $foreground;
+            }
+            $surface = self::VisuToolkitLuminance($background) + 0.05;
+            if ($foreground !== null) {
+                $text = self::VisuToolkitLuminance($foreground) + 0.05;
+                if (max($surface, $text) / min($surface, $text) >= 4.5) {
+                    return $foreground;
+                }
+            }
+            return $surface / 0.05 >= 1.05 / $surface ? '#000000' : '#FFFFFF';
+        }
+
+        private static function VisuToolkitLuminance(string $color): float
+        {
+            [$r, $g, $b] = self::VisuToolkitLinearRGB($color);
+            return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
         }
 
         /** Read only effective properties from the same mappings as the two renderers. */
@@ -792,8 +879,8 @@ JS;
             }
             $state = array_filter($selection) ? compact('sources', 'visualizations', 'designs') : [];
             $this->VisuToolkitSubscriptions($old, $state);
-            $tokens = $this->VisuToolkitTokens(false, $sources);
-            $ipsColors = $this->VisuToolkitInherited(true, $sources) + $this->VisuToolkitTokens(true, $sources);
+            $tokens = $this->VisuToolkitTokens(false, $sources) + $this->VisuToolkitSelectionTokens(false, $designs[0] ?? []);
+            $ipsColors = $this->VisuToolkitInherited(true, $sources) + $this->VisuToolkitTokens(true, $sources) + $this->VisuToolkitSelectionTokens(true, $designs[1] ?? []);
             $tileDesignChanged = ($old['designs'][0] ?? []) !== ($designs[0] ?? []);
             $tile = $tileDesignChanged || ($old['tile'] ?? []) !== $tokens;
             $ipsDesignChanged = ($old['designs'][1] ?? []) !== ($designs[1] ?? []);
@@ -872,14 +959,19 @@ JS;
             return $tokens;
         }
 
-        /** OKLab lightness for the toolkit threshold, with a minimum 4.5:1 text contrast. */
-        private static function VisuToolkitContrast(string $color, float $threshold): string
+        private static function VisuToolkitLinearRGB(string $color): array
         {
-            [$r, $g, $b] = array_map(static function (int $component): float
+            return array_map(static function (int $component): float
             {
                 $c = $component / 255;
                 return $c <= 0.04045 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
             }, sscanf($color, '#%02x%02x%02x'));
+        }
+
+        /** OKLab lightness for the toolkit threshold, with a minimum 4.5:1 text contrast. */
+        private static function VisuToolkitContrast(string $color, float $threshold): string
+        {
+            [$r, $g, $b] = self::VisuToolkitLinearRGB($color);
             $l = (0.4122214708 * $r + 0.5363325363 * $g + 0.0514459929 * $b) ** (1 / 3);
             $m = (0.2119034982 * $r + 0.6806995451 * $g + 0.1073969566 * $b) ** (1 / 3);
             $s = (0.0883024619 * $r + 0.2817188376 * $g + 0.6299787005 * $b) ** (1 / 3);

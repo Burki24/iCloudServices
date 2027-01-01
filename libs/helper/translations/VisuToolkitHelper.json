@@ -170,6 +170,10 @@
             "en": "Design values after saving",
             "de": "Übernommene Designwerte nach dem Speichern"
         },
+        "contrast": {
+            "en": "Automatically correct selection text contrast (design accent)",
+            "de": "Textkontrast der Auswahl automatisch korrigieren (Design-Akzentfarbe)"
+        },
         "received": {
             "en": "Design parameters received",
             "de": "Empfangene Designparameter"
