@@ -6,7 +6,8 @@ const path = require('node:path');
 const helper = process.env.SYMCON_MODULE_HELPER || path.resolve(__dirname, '../../Symcon_ModuleHelper');
 const run = require(path.join(helper, 'tests/map-browser.js'));
 
-const toolkit = process.argv.includes('--toolkit');
+const design = process.argv.includes('--design');
+const toolkit = design || process.argv.includes('--toolkit');
 
 async function checkToolkit(frame, tile) {
     const border = selector => frame.locator(selector).first().evaluate(node => getComputedStyle(node).borderInlineStartColor);
@@ -19,6 +20,18 @@ async function checkToolkit(frame, tile) {
     if (protectedStyle) return;
     assert.equal(await border('.device.unlocated'), 'rgb(144, 145, 146)');
     assert.equal(await border(tile ? '#status-filter' : '#status-buttons [aria-pressed="true"]'), 'rgb(85, 68, 51)');
+    if (design) {
+        await frame.locator(current).first().click();
+        const selected = frame.locator('.device[aria-pressed="true"]').first();
+        const colors = await selected.evaluate(node => {
+            const style = getComputedStyle(node);
+            return [style.outlineColor, style.backgroundColor, style.color];
+        });
+        const dark = await frame.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+        const background = tile ? (dark ? 'rgb(0, 37, 31)' : 'rgb(209, 246, 240)') : 'rgb(0, 205, 171)';
+        assert.deepEqual(colors, ['rgb(0, 205, 171)', background, dark ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)']);
+        await frame.locator('#fit').click();
+    }
     if (tile) {
         const change = colors => frame.evaluate(value => window.handleMessage({type: 'visu-toolkit-status', colors: value}), colors);
         await frame.locator(current).first().click();
@@ -37,7 +50,7 @@ async function checkToolkit(frame, tile) {
 
 const adapter = {
     root: path.resolve(__dirname, '..'),
-    php: ['tests/map-browser.php', ...(toolkit ? ['--toolkit'] : [])],
+    php: ['tests/map-browser.php', ...(toolkit ? ['--toolkit'] : []), ...(design ? ['--design'] : [])],
     tokenHeader: 'x-woist-token', stateSuffix: '', orderAction: 'ChangeDeviceOrder',
     row: '.device', sort: '#sort',
     items: envelope => envelope.state.devices,

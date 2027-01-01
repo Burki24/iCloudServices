@@ -44,14 +44,23 @@ IPSView-Ausgabe gibt es für dieses Modul nicht.
 
 ## Gerätekachel mit Standort
 
-Bei vorhandener Visu Zentrale erscheint **Farben aus Visu Toolkit** im
-Kachel-Designer. Wähle **Farben übernehmen**
-oder bei mehreren Zentralen die gewünschte Instanz und speichere.
+Bei vorhandener Visu Zentrale erscheint die **Gestaltungsquelle** des Visu Toolkits im
+Kachel-Designer. Wähle die gewünschte Instanz und speichere.
 Unter **Farbzuordnung** siehst du die übernommenen Werte.
+
+Wähle unter **Gestaltungsquelle** die eigenen Einstellungen, nur die Farben
+oder **Vollständiges Design aus Visu Toolkit übernehmen**. Dafür benötigt
+die Visu Zentrale ab Toolkit 1.5 eine Kachelvisualisierung mit eigenem Design.
+Die Akzentfarbe hat bei Auswahl und Fokus Vorrang. Fehlt sie, bleibt die
+bisherige Farbzuordnung erhalten.
+
+**Textkontrast der Auswahl automatisch korrigieren** ist standardmäßig aus.
+Bei übernommener Akzentfarbe und weniger als 4,5:1 Kontrast verwendet die
+Auswahl Schwarz oder Weiß. Gespeicherte Farben bleiben erhalten.
 
 Erfolg und Neutral kennzeichnen den Online- und Offline-Status. Information
 weist auf einen fehlenden Standort hin, Warnung auf eine veraltete oder
-nicht mehr verfügbare Position und Fehler auf Gerätefehler. Violett färbt
+nicht mehr verfügbare Position und Fehler auf Gerätefehler. Ohne Design-Akzentfarbe färbt Violett
 die Taste für die Tonwiedergabe. Die separate Tonvariable bleibt unverändert.
 
 Für gelieferte Werte sind die entsprechenden eigenen Farbfelder gesperrt.

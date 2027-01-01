@@ -1,5 +1,5 @@
 html:not(.ipsview-mode) {
-    --symc-accent-soft: color-mix(in srgb, var(--visu-toolkit-violet, var(--symc-accent)) 18%, transparent);
+    --symc-accent-soft: color-mix(in srgb, var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent))) 18%, transparent);
     --symc-warning-soft: color-mix(in srgb, var(--visu-toolkit-warning, var(--symc-warning)) 18%, transparent);
 }
 * { box-sizing: border-box; }
@@ -47,7 +47,7 @@ li + li { margin-top: 8px; }
     overflow-wrap: anywhere;
 }
 select option { background-color: var(--symc-background); color: var(--symc-text); }
-#map { --accent: var(--visu-toolkit-violet, var(--symc-accent)); }
+#map { --accent: var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent))); }
 #account-message, #transport-message, #order-message { border-inline-start-color: var(--visu-toolkit-error, var(--symc-warning)); }
 #empty { border-inline-start: 3px solid var(--visu-toolkit-info); }
 #filters select { border-color: var(--filter-color, var(--symc-border)); }
@@ -57,15 +57,15 @@ select option { background-color: var(--symc-background); color: var(--symc-text
 #position-filter[data-filter="stale"], #position-filter[data-filter="noLocation"] { --filter-color: var(--visu-toolkit-neutral); }
 #position-filter[data-filter="current"] { --filter-color: var(--visu-toolkit-blue); }
 #filters button[aria-pressed="true"] {
-    background: var(--ipsview-role-control-active-background, var(--symc-accent-soft, var(--symc-surface-hover)));
-    color: var(--ipsview-role-text-active, var(--symc-text));
+    background: var(--visu-toolkit-selection, var(--ipsview-role-control-active-background, var(--symc-accent-soft, var(--symc-surface-hover))));
+    color: var(--visu-toolkit-selection-text, var(--ipsview-role-text-active, var(--symc-text)));
     border-color: var(--filter-color, var(--symc-accent));
 }
 .order-tools { padding-top: 3px; }
 .device { display: block; width: 100%; text-align: start; background: var(--symc-background); border-inline-start: 4px solid var(--visu-toolkit-blue, var(--woist-current, #168d80)); }
 .device.stale { border-inline-start-color: var(--visu-toolkit-neutral, var(--woist-stale, #b47722)); }
 .device.unlocated { border-inline-start-color: var(--visu-toolkit-neutral, #858b94); }
-.device[aria-pressed="true"] { outline: 2px solid var(--visu-toolkit-violet, var(--symc-accent)); outline-offset: 1px; }
+.device[aria-pressed="true"] { outline: 2px solid var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent))); outline-offset: 1px; background: var(--visu-toolkit-selection, var(--symc-background)); color: var(--visu-toolkit-selection-text, var(--symc-text)); }
 .device-name { font-weight: 600; overflow-wrap: anywhere; }
 .device-meta { display: block; margin-top: 4px; line-height: 1.45; overflow-wrap: anywhere; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--symc-background); color: var(--symc-text); }
@@ -112,8 +112,8 @@ html.ipsview-mode button, html.ipsview-mode select, html.ipsview-mode #map {
 }
 html.ipsview-mode .device { background: var(--ipsview-role-page-background); }
 html.ipsview-mode .device[aria-pressed="true"] {
-    background: var(--ipsview-role-control-active-background);
-    color: var(--ipsview-role-text-active);
+    background: var(--visu-toolkit-selection, var(--ipsview-role-control-active-background));
+    color: var(--visu-toolkit-selection-text, var(--ipsview-role-text-active));
 }
 html.ipsview-mode button:disabled { opacity: var(--ipsview-role-disabled-opacity); }
 html.ipsview-mode .leaflet-popup-content-wrapper, html.ipsview-mode .leaflet-popup-tip {
@@ -141,3 +141,5 @@ html.ipsview-mode .message { border-inline-start-width: var(--ipsview-role-line-
     .workspace { grid-template-columns: minmax(0, 1fr) 16px clamp(190px, var(--list-width, min(25%, 340px)), 60%); gap: 0; }
     #divider { display: grid; }
 }
+
+.device[aria-pressed="true"] .device-meta:not(.address-warning) { color: var(--visu-toolkit-selection-text, var(--symc-subheading, var(--symc-muted))); }

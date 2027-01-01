@@ -113,7 +113,7 @@ foreach ($form['elements'] as $item) {
     }
 }
 $css = preg_replace('/\s+/', '', file_get_contents($root . '/iCloud WoIst/visualization/style.css'));
-foreach (['.device{background:var(--ipsview-role-page-background);}', 'background:var(--ipsview-role-control-active-background);', 'color:var(--ipsview-role-text-active);', 'background:var(--ipsview-role-popup-background);', 'color:var(--ipsview-role-icon);', 'border-color:var(--ipsview-role-line);', 'background:var(--ipsview-role-control-inactive-background);'] as $contract) {
+foreach (['.device{background:var(--ipsview-role-page-background);}', 'background:var(--visu-toolkit-selection,var(--ipsview-role-control-active-background));', 'color:var(--visu-toolkit-selection-text,var(--ipsview-role-text-active));', 'background:var(--ipsview-role-popup-background);', 'color:var(--ipsview-role-icon);', 'border-color:var(--ipsview-role-line);', 'background:var(--ipsview-role-control-inactive-background);'] as $contract) {
     $check(str_contains($css, $contract), 'Guide must agree with actual map HTML/CSS role usage: ' . $contract);
 }
 $javascript = file_get_contents($root . '/iCloud WoIst/visualization/app.js');

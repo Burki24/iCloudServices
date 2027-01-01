@@ -43,11 +43,21 @@ das Ressourcenbudget des Kontos gilt für alle diese Instanzen gemeinsam.
 
 ## Bedienung und Designer
 
-Bei vorhandener Visu Zentrale erscheint **Farben aus Visu Toolkit** im
-Kachel- und im IPSView-Designer. Wähle je Ausgabe **Farben übernehmen**
-oder bei mehreren Zentralen die gewünschte Instanz und speichere.
+Bei vorhandener Visu Zentrale erscheint die **Gestaltungsquelle** des Visu Toolkits im
+Kachel- und im IPSView-Designer. Wähle die gewünschte Instanz und speichere.
 Unter **Farbzuordnung** siehst du die übernommenen Werte. In IPSView gilt
 die Auswahl nur für den eigenen Stil. Stilvorlagen und Medien bleiben unverändert.
+
+Wähle unter **Gestaltungsquelle** die eigenen Einstellungen, nur die Farben
+oder **Vollständiges Design aus Visu Toolkit übernehmen**. Dafür benötigt
+die Visu Zentrale ab Toolkit 1.5 eine Kachelvisualisierung mit eigenem Design.
+Die Akzentfarbe hat bei Auswahl und Fokus Vorrang. Fehlt sie, bleibt die
+bisherige Farbzuordnung erhalten.
+
+**Textkontrast der Auswahl automatisch korrigieren** ist standardmäßig aus.
+Bei übernommener Akzentfarbe und weniger als 4,5:1 Kontrast verwendet die
+Auswahl Schwarz oder Weiß. Gespeicherte Farben bleiben erhalten.
+Du kannst die Korrektur für Kachel und IPSView getrennt aktivieren.
 
 Information kennzeichnet das leere Album, Warnung eine fehlende
 Bildvorschau und Fehler eine gestörte Verbindung oder Synchronisierung.

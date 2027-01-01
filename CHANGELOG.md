@@ -2,6 +2,9 @@
 
 ## Neu
 
+- Bei vollständiger Designübernahme aus dem Visu Toolkit hat die Akzentfarbe
+  für Auswahl und Fokus Vorrang. Die automatische Textkorrektur für die Auswahl
+  lässt sich je Ausgabe einschalten und ist zunächst deaktiviert.
 - **Farben aus Visu Toolkit** übernimmt auf Wunsch alle passenden Farben
   gemeinsam für die jeweilige Ausgabe von WoIst, Anwesenheit, Fotos und
   Gerätekachel. Die Legende erklärt die Zuordnung. Bisherige Verknüpfungen,

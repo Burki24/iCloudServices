@@ -1,5 +1,5 @@
 html:not(.ipsview-mode) {
-    --symc-accent-soft: color-mix(in srgb, var(--visu-toolkit-violet, var(--symc-accent)) 18%, transparent);
+    --symc-accent-soft: color-mix(in srgb, var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent))) 18%, transparent);
 }
 * { box-sizing: border-box; }
 body { color: var(--symc-text); background: var(--symc-background); }
@@ -16,7 +16,7 @@ body { color: var(--symc-text); background: var(--symc-background); }
 #members:empty { display: none; }
 .member { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; text-align: start; border: 1px solid var(--symc-border); border-inline-start: 3px solid var(--status-color); border-radius: var(--widget-radius, 12px); padding: 10px; color: var(--symc-text); background: var(--symc-surface); cursor: pointer; width: 100%; min-width: 0; font: inherit; }
 #summary, .member { font-size: min(1rem, max(14px, 12cqh)); }
-.member[aria-pressed="true"] { outline: 2px solid var(--visu-toolkit-violet, var(--symc-accent)); outline-offset: -2px; background: var(--symc-accent-soft); }
+.member[aria-pressed="true"] { outline: 2px solid var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent))); outline-offset: -2px; background: var(--visu-toolkit-selection, var(--symc-accent-soft)); }
 .avatar { --avatar-size: var(--widget-picture-size, 48px); width: var(--avatar-size); height: var(--avatar-size); border-radius: 50%; object-fit: cover; background: var(--symc-surface-raised); display: grid; place-items: center; font-weight: 600; color: var(--symc-heading); }
 .avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .copy { min-width: 0; display: grid; gap: 4px; }
@@ -129,3 +129,6 @@ html:not(.ipsview-mode) .avatar {
         radial-gradient(ellipse 37% 40% at 50% 94%, currentColor 98%, transparent 100%);
     opacity: .55;
 }
+
+.member[aria-pressed="true"] .name { color: var(--visu-toolkit-selection-text, var(--symc-heading)); }
+.member[aria-pressed="true"] :is(.detail, .reason) { color: var(--visu-toolkit-selection-text, var(--symc-subheading)); }

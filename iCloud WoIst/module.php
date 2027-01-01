@@ -56,6 +56,8 @@ class iCloudWoIst extends IPSModuleStrict
     use \ICloudServices\WoIstDeviceSelection;
     use \ICloudServices\WoIstDeviceOrder;
 
+    protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile', 'ipsview'];
+    protected const VISU_TOOLKIT_SELECTION_OUTPUTS = ['tile', 'ipsview'];
     protected const VISU_TOOLKIT_ROLES = ['warning'];
     protected const VISU_TOOLKIT_IPSVIEW_ROLES = ['warning'];
 

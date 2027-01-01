@@ -8,9 +8,9 @@ body { color: var(--symc-text); background: var(--symc-background); }
 #photo-caption { min-width: 0; max-height: 3em; overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
 nav { display: flex; flex: none; gap: 5px; }
 button { min-width: 38px; min-height: 36px; font: inherit; cursor: pointer; border: 1px solid var(--symc-border); border-radius: 7px; background: var(--symc-surface); color: var(--symc-text); }
-button:hover, button[aria-pressed="true"] { background: var(--symc-surface-raised); color: var(--photo-active-text, var(--symc-heading)); }
-button:focus-visible { outline: 2px solid var(--visu-toolkit-violet, var(--symc-accent)); }
-button[aria-pressed="true"] { border-color: var(--visu-toolkit-violet, var(--symc-border)); }
+button:hover, button[aria-pressed="true"] { background: var(--visu-toolkit-selection, var(--symc-surface-raised)); color: var(--visu-toolkit-selection-text, var(--photo-active-text, var(--symc-heading))); }
+button:focus-visible { outline: 2px solid var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-accent))); }
+button[aria-pressed="true"] { border-color: var(--visu-toolkit-design-accent, var(--visu-toolkit-violet, var(--symc-border))); }
 button:disabled { opacity: .5; cursor: default; }
 #photo-error { flex: none; margin: 0; max-height: 3em; overflow: auto; font-size: .85rem; color: var(--visu-toolkit-error, var(--symc-warning)); }
 #photo-error[data-role="warning"] { color: var(--visu-toolkit-warning, var(--symc-warning)); }

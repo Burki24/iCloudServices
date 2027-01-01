@@ -98,7 +98,7 @@ gespeichert hat, übernimmt die aktuelle Adresse aus der IPSView-Ausgabe.
 
 ## Verhalten
 
-**Farben aus Visu Toolkit** übernimmt mit einer Auswahl alle passenden Farben
+Die **Gestaltungsquelle** übernimmt wahlweise die Farben oder das vollständige Design
 der Visu Zentrale. WoIst, Anwesenheit und Fotos bieten die Auswahl getrennt
 für Kachel und IPSView an. Beim iCloud-Gerät gilt sie für die Gerätekachel.
 Die Farbzuordnung zeigt die verwendeten Werte und ihre Bedeutung.

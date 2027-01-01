@@ -22,6 +22,8 @@ class iCloudDevice extends IPSModuleStrict
     use \Burki24\SymconModuleHelper\VariablePresentationHelper;
     use \ICloudServices\DeviceWidget;
 
+    protected const VISU_TOOLKIT_DESIGN_OUTPUTS = ['tile'];
+    protected const VISU_TOOLKIT_SELECTION_OUTPUTS = ['tile'];
     protected const VISU_TOOLKIT_ROLES = ['warning'];
 
     // The existing status-only assignments stay active until a color source is selected.

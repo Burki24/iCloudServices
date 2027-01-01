@@ -38,6 +38,9 @@ trait DesignerColorGuide
             return $guide;
         }
         foreach ($this->VisuToolkitColors($ipsView) as $key => $color) {
+            if ($key === 'violet' && method_exists($this, 'VisuToolkitSelectionColors') && $this->VisuToolkitSelectionColors($ipsView)) {
+                continue;
+            }
             $guide['items'][] = [
                 'type'    => 'Label',
                 'caption' => $this->VisuToolkitColorLabel($key) . ' · ' . $color . ' — ' . $this->Translate($uses[$key])

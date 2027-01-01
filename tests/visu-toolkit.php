@@ -69,7 +69,7 @@ foreach ($ids as $name => $id) {
     $hasIPSView = $name !== 'Device';
     $form = static fn () => $lookup(json_decode($instance->GetConfigurationForm(), true, 128, JSON_THROW_ON_ERROR)['elements']);
     $fields = $form();
-    $check(isset($fields['VisuToolkitColorSource']) && isset($fields['IPSViewVisuToolkitColorSource']) === $hasIPSView, $name . ' must offer a single selector per available output.');
+    $check(isset($fields['VisuToolkitDesignSelection'], $fields['TileAutoSelectionContrast']) && isset($fields['IPSViewVisuToolkitDesignSelection'], $fields['IPSViewAutoSelectionContrast']) === $hasIPSView, $name . ' must offer a single selector per available output.');
     IPS_SetProperty($id, 'VisuToolkitInstance', $coreID);
     IPS_ApplyChanges($id);
     $legacy = $instance->GetVisualizationTile();
@@ -98,6 +98,30 @@ foreach ($ids as $name => $id) {
         }
     }
     $savedColors = $testColors;
+    $testColors['design'] = ['accentColor' => '#00CDAB', 'onAccentColor' => '#FFFFFF', 'defaultCardColor' => '#FFFFFF', 'onDefaultCardColor' => '#000000'];
+    IPS_SetProperty($id, 'VisuToolkitUseDesign', true);
+    if ($hasIPSView) {
+        IPS_SetProperty($id, 'IPSViewVisuToolkitUseDesign', true);
+    }
+    IPS_ApplyChanges($id);
+    $check(str_contains($instance->GetVisualizationTile(), '--visu-toolkit-design-accent:#00CDAB;'), $name . ' inherits the design accent.');
+    if ($hasIPSView) {
+        $check(str_contains($ipsCSS($instance, $name), '--visu-toolkit-selection-text:#FFFFFF;'), $name . ' keeps the supplied foreground by default.');
+        IPS_SetProperty($id, 'IPSViewAutoSelectionContrast', true);
+        IPS_ApplyChanges($id);
+        foreach ($name === 'Presence' ? [false, true] : [false] as $compact) {
+            $check(str_contains($ipsCSS($instance, $name, $compact), '--visu-toolkit-selection-text:#000000;'), $name . ' corrects IPSView text.');
+        }
+        IPS_SetProperty($id, 'IPSViewVisuToolkitUseDesign', false);
+    }
+    $check(str_contains($instance->GetVisualizationTile(), '--visu-toolkit-on-accent:#FFFFFF;'), $name . ' keeps tile contrast independent.');
+    IPS_SetProperty($id, 'TileAutoSelectionContrast', true);
+    $testColors['design']['onDefaultCardColor'] = '#FFFFFF';
+    IPS_ApplyChanges($id);
+    $check(str_contains($instance->GetVisualizationTile(), '--visu-toolkit-selection-text:#000000;'), $name . ' corrects white on a light tile.');
+    $testColors = $savedColors;
+    IPS_SetProperty($id, 'VisuToolkitUseDesign', false);
+    IPS_ApplyChanges($id);
     if ($name === 'Presence') {
         $check(str_contains($tile, '[data-tone="neutral"] { --status-color: var(--visu-toolkit-neutral, var(--symc-info))'), 'Absence uses neutral with the existing local information color as fallback.');
         $check(str_contains($tile, '#empty { color: var(--visu-toolkit-info,'), 'Information is reserved for the empty list.');
